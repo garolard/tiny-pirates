@@ -1,0 +1,57 @@
+// @ts-check
+// pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a living sea; waves move every hull and every shot.
+// Systems (game/): waves (the sea's shape), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
+// battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
+// Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
+import { createEngine, world, settings, swarm, followRig, THREE } from 'threedog';
+import { createPicture } from './picture/index.js';
+import { createFx } from './game/fx.js';
+import { createShips } from './game/ships.js';
+import { createCannons } from './game/cannons.js';
+import { createPlayer } from './game/player.js';
+import { createBots } from './game/bots.js';
+import { createBattle } from './game/battle.js';
+import { createHud } from './game/hud.js';
+
+const engine = createEngine({
+  bindings: { anchor: ['KeyE'], aim: ['Mouse0'] },   // WASD / arrows move by default: W/S sails, A/D rudder
+  canvas: typeof document !== 'undefined' ? /** @type {HTMLCanvasElement} */ (document.getElementById('view')) : undefined,
+  lights: false, ao: false, autoExposure: false, pixelSize: 2,   // pixel art: one art pixel = 2 screen pixels, no AO smear, fixed exposure
+  ui: { loading: { title: 'pirates' }, title: { title: 'PIRATES' } }, saveKey: 'pirates',
+});
+engine.use(world(), swarm(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
+engine.saves.autosave(0.5);
+engine.use(createPicture());
+
+Object.assign(globalThis, { engine });   // tests, shots and the console rely on it (before start, so the dev bridge can wait)
+await engine.start();   // modules (picture, swarm) are ready from here
+
+const fx = createFx(engine);
+const ships = createShips(engine, { fx });
+const cannons = createCannons(engine, { ships, fx });
+const player = createPlayer(engine, { ships, cannons });
+const bots = createBots(engine, { ships });
+const battle = createBattle(engine, { ships, cannons, bots, fx });
+const hud = createHud(engine, { ships, battle, player });
+
+// one fixed step, in order: who steers, then the ships move, then the guns fire, then the battle is judged
+engine.onFixed(dt => { player.fixed(); bots.fixed(dt); ships.fixed(dt); cannons.fixed(dt); battle.fixed(); });
+engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); });
+
+// camera: a fixed tilted orthographic view, pixel-snapped, following a point a little ahead of the player's bow (it does not bob with the hull)
+const focus = new THREE.Object3D();
+focus.name = 'camera-focus';
+engine.scene.add(focus);
+engine.onFrame(dt => {
+  const sh = ships.player;
+  if (!sh) return;
+  const ahead = sh.alive ? Math.min(6, sh.speed * 0.7) : 0;
+  const k = Math.min(1, dt * 3);
+  focus.position.x += (sh.x + Math.sin(sh.h) * ahead - focus.position.x) * k;
+  focus.position.z += (sh.z + Math.cos(sh.h) * ahead - focus.position.z) * k;
+});
+engine.cameras.add(followRig({ target: focus, yaw: 0, pitch: 0.85, lockPitch: true, mouseLook: false, ground: 'none', distance: 80, maxDistance: 80, height: 0,
+  pixelSnap: { pixelsPerMeter: 12 } }));
+
+battle.setup();   // the title screen already shows the fleet; Start / Continue set it up again through session:start or the save
+Object.assign(globalThis, { ships, cannons, battle, player });

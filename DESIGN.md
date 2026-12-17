@@ -1,0 +1,60 @@
+# pirates: design
+
+<!-- The short entry to this game's design (keep it under about 12 KB). Detail lives in docs/design/<system>.md, one file per system.
+     npm run map copies this file into GAMEMAP.md. Update it in the same commit as the gameplay change. -->
+
+**Pitch**: captain one sloop on a living pixel-art sea and sink an enemy squadron with broadsides, timing shots against the swell (inspired by the sea battles of classic pirate games, all original art and code).
+
+**For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
+
+**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · islands with collision · ammo types · sound (for this version).
+
+**Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
+
+**Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings) → release a staggered broadside → reload that side while turning the other one toward the next ship.
+
+**Why this version**: the thinnest slice that proves feel (helm, waves, broadside aim) and look (voxel ships on a pixel sea) before adding wind or a world map. Checked with scenarios (anchor, lose) and live shots.
+
+**Pillars**
+- The sea is alive: waves lift, tilt and push every ship and decide where balls splash.
+- Controls stay simple: WASD, E, one mouse button.
+- Pixel-art voxel look: low-res render, hard pixels, no AO/bloom smear.
+
+## Loved / Not for this game
+<!-- What moves the user in this game, and what is reasonable elsewhere but wrong for this work. The shot check's taste judgement reads this list and
+     the rest of DESIGN.md, never a technique example. One line each; add to it whenever the user reacts to a shot. -->
+- Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
+- Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions, teal wave faces and broken ridge foam.
+- Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement.
+- Not for this game: (not written yet)
+
+## Picture and controls
+<!-- Settled in the first session (see CLAUDE.md "First session"); nothing here is a default to keep silently. -->
+<!-- Optional: the one line the shot's picture check reads a wish from (the table below is for people, it is not read). Words:
+     bright, dark, high-contrast, low-contrast, saturated, muted, strong-light, dark-nights, bright-nights, no-glare, no-pitch-black. -->
+Picture intent (optional): bright, saturated
+
+| Item | Choice | Options (engine name) |
+|---|---|---|
+| Reference images | references/ (pixel-art top-down sea, turquoise shallows, voxel-ish ships) | 1-3 images or games whose picture to aim for (art/reference/) |
+| Style | pixel art at pixelSize 2, orthographic tilted camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
+| Ground shading | none: sea only (picture/sea.js, TSL) | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
+| Character body | voxel ships built in code (picture/shipModel.js) | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
+| Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
+| Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
+| Sky and time of day | fixed sunny day, no sky visible (top-down) | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
+| Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
+| Post effects | posterize only (no AO, no bloom) | none · bloom · outline · ao · color grading — `engine.gfx.post.add` · own TSL effect (`engine.gfx.post.add({ name, slot, node })`, recipe 22) |
+| Camera and controls | followRig, ortho pixelSnap 12 px/m, looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
+
+## Systems
+| System | One line | Detail |
+|---|---|---|
+| Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets | game/waves.js, picture/sea.js |
+| Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
+| Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
+| Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
+| Bots | Close in, circle at preferred range, lead and miss by distance and roll | game/bots.js |
+| Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
+| FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD | game/fx.js, game/hud.js |
+

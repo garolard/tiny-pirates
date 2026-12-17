@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "threedog": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "node_modules/@threedog/tools/bin/threedog.mjs",
+        "mcp"
+      ]
+    }
+  }
+}

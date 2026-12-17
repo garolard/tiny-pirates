@@ -1,0 +1,101 @@
+// @ts-check
+// Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splashes, cannon smoke, muzzle flashes, wood splinters).
+// Only the eyes read these; they live in two swarms because a swarm is a cheap instanced pool that steps on the fixed clock and stops while paused.
+// hint-off(particles): voxel cubes, not sprites, are the look (DESIGN.md "Picture and controls")
+import { THREE } from 'threedog';
+import { waveHeight } from './waves.js';
+
+const KIND = { splash: 0, smoke: 1, splinter: 2, flash: 3 };
+
+/** @param {any} engine */
+export function createFx(engine) {
+  const foamGeo = new THREE.BoxGeometry(1, 0.25, 1), cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+  const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const cubeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  foamMat.name = 'foam'; cubeMat.name = 'fx-cubes';
+
+  const foam = engine.swarm({ name: 'foam', capacity: 2400, geometry: foamGeo, material: foamMat, fields: ['vx', 'vz', 'life', 'max', 'size', 'scale', 'yaw'], color: true });
+  const cubes = engine.swarm({ name: 'fx', capacity: 1200, geometry: cubeGeo, material: cubeMat, fields: ['vx', 'vy', 'vz', 'life', 'max', 'size', 'kind', 'spin', 'scale', 'yaw', 'roll'], color: true });
+  if (cubes.mesh) cubes.mesh.castShadow = true;
+
+  foam.onStep((d, i, dt) => {
+    d.x[i] += d.vx[i] * dt; d.z[i] += d.vz[i] * dt;
+    const k = Math.max(0, 1 - 1.2 * dt); d.vx[i] *= k; d.vz[i] *= k;
+    d.y[i] = waveHeight(d.x[i], d.z[i], engine.time.now('world')) + 0.02;
+    const left = (d.life[i] -= dt) / d.max[i];
+    d.scale[i] = d.size[i] * Math.min(1, left * 1.6);
+    return left > 0;
+  });
+
+  cubes.onStep((d, i, dt) => {
+    const kind = d.kind[i];
+    const left = (d.life[i] -= dt) / d.max[i];
+    if (kind === KIND.smoke) {
+      const k = Math.max(0, 1 - 1.8 * dt); d.vx[i] *= k; d.vz[i] *= k; d.vy[i] = d.vy[i] * k + 0.9 * dt;
+      d.scale[i] = d.size[i] * (0.5 + Math.sin(Math.PI * Math.min(1, (1 - left) * 1.3)) * 0.9);
+    } else if (kind === KIND.flash) {
+      d.scale[i] = d.size[i] * left;
+    } else {
+      d.vy[i] -= 9.8 * dt;
+      d.scale[i] = d.size[i] * Math.min(1, left * 3);
+    }
+    d.x[i] += d.vx[i] * dt; d.y[i] += d.vy[i] * dt; d.z[i] += d.vz[i] * dt;
+    d.yaw[i] += d.spin[i] * dt; d.roll[i] += d.spin[i] * 0.7 * dt;
+    if (kind === KIND.splash || kind === KIND.splinter) {
+      const w = waveHeight(d.x[i], d.z[i], engine.time.now('world'));
+      if (d.vy[i] < 0 && d.y[i] < w) {
+        if (kind === KIND.splinter) { foamAt(d.x[i], d.z[i], 0, 0, 0.3, 0x8a5428, 6); }
+        return false;
+      }
+    }
+    return left > 0;
+  });
+
+  const R = () => engine.random.next();
+  /** @param {number} x @param {number} z @param {number} vx @param {number} vz @param {number} [size] @param {number} [color] @param {number} [life] */
+  function foamAt(x, z, vx, vz, size = 0.3 + R() * 0.2, color = 0xf0fbff, life = 2.2 + R() * 1.6) {
+    foam.spawn({ x, y: waveHeight(x, z, engine.time.now('world')), z, vx, vz, life, max: life, size, scale: size, yaw: R() * 0.3, color });
+  }
+
+  return {
+    /** wake and bubbles: foam that rides the surface */
+    foam: (x, z, vx, vz) => foamAt(x, z, vx, vz),
+    /** a ball hits the water @param {number} x @param {number} z @param {number} [big] */
+    splash(x, z, big = 1) {
+      const y = waveHeight(x, z, engine.time.now('world'));
+      for (let i = 0; i < 14 * big; i++) {
+        const a = R() * Math.PI * 2, r = R() * 1.6;
+        const life = 0.9 + R() * 0.6;
+        cubes.spawn({ x: x + Math.cos(a) * 0.3, y, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * r, vz: Math.sin(a) * r, vy: 4 + R() * 5 * big,
+          life, max: life, size: 0.22 + R() * 0.2, kind: KIND.splash, spin: (R() - 0.5) * 6, color: R() < 0.5 ? 0xeefcff : 0x9fe2f0 });
+      }
+      for (let i = 0; i < 10 * big; i++) { const a = R() * Math.PI * 2, r = R() * 1.2; foamAt(x + Math.cos(a) * r, z + Math.sin(a) * r, Math.cos(a) * 1.5, Math.sin(a) * 1.5); }
+    },
+    /** cannon smoke at a gun port, pushed outward @param {number} x @param {number} y @param {number} z @param {number} dx @param {number} dz */
+    smoke(x, y, z, dx, dz) {
+      for (let i = 0; i < 6; i++) {
+        const life = 1.6 + R() * 1.4, sp = 2 + R() * 3;
+        cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: 0.5 + R() * 0.5,
+          kind: KIND.smoke, spin: (R() - 0.5) * 2, color: R() < 0.5 ? 0xe9e6df : 0xc9c5bc });
+      }
+      const life = 0.18;
+      cubes.spawn({ x: x + dx * 0.4, y, z: z + dz * 0.4, life, max: life, size: 0.6, kind: KIND.flash, color: 0xffc040 });
+      cubes.spawn({ x: x + dx * 0.8, y, z: z + dz * 0.8, life, max: life, size: 0.4, kind: KIND.flash, color: 0xfff1a0 });
+    },
+    /** a ball hits a hull: splinters and a puff of dark smoke @param {number} x @param {number} y @param {number} z */
+    hit(x, y, z) {
+      for (let i = 0; i < 12; i++) {
+        const a = R() * Math.PI * 2, r = 2 + R() * 4, life = 1.2 + R() * 0.8;
+        cubes.spawn({ x, y, z, vx: Math.cos(a) * r, vz: Math.sin(a) * r, vy: 3 + R() * 4, life, max: life, size: 0.12 + R() * 0.14,
+          kind: KIND.splinter, spin: (R() - 0.5) * 14, color: R() < 0.6 ? 0x8a5428 : 0xd9a23a });
+      }
+      for (let i = 0; i < 4; i++) {
+        const life = 1.8 + R();
+        cubes.spawn({ x, y: y + 0.3, z, vx: (R() - 0.5) * 1.5, vy: 0.6, vz: (R() - 0.5) * 1.5, life, max: life, size: 0.6 + R() * 0.4, kind: KIND.smoke, spin: 1, color: 0x55504a });
+      }
+      const life = 0.15;
+      cubes.spawn({ x, y, z, life, max: life, size: 0.8, kind: KIND.flash, color: 0xffb030 });
+    },
+    clear() { foam.each((d, i) => { foam.free(d.id[i]); }); cubes.each((d, i) => { cubes.free(d.id[i]); }); },
+  };
+}

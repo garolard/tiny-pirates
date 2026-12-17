@@ -1,0 +1,126 @@
+{
+  "hash": "4f2da1a4",
+  "configHash": "4042d22c",
+  "lockfileHash": "bf5d85c3",
+  "browserHash": "538441e5",
+  "optimized": {
+    "@threedog/post-effects": {
+      "src": "../../../node_modules/@threedog/post-effects/index.js",
+      "file": "@threedog_post-effects.js",
+      "fileHash": "ccd996bb",
+      "needsInterop": false
+    },
+    "three/addons/controls/OrbitControls.js": {
+      "src": "../../../node_modules/three/examples/jsm/controls/OrbitControls.js",
+      "file": "three_addons_controls_OrbitControls__js.js",
+      "fileHash": "8e58888f",
+      "needsInterop": false
+    },
+    "three/addons/controls/TransformControls.js": {
+      "src": "../../../node_modules/three/examples/jsm/controls/TransformControls.js",
+      "file": "three_addons_controls_TransformControls__js.js",
+      "fileHash": "bf9eebae",
+      "needsInterop": false
+    },
+    "three/tsl": {
+      "src": "../../../node_modules/three/build/three.tsl.js",
+      "file": "three_tsl.js",
+      "fileHash": "ab62b02a",
+      "needsInterop": false
+    },
+    "three/webgpu": {
+      "src": "../../../node_modules/three/build/three.webgpu.js",
+      "file": "three_webgpu.js",
+      "fileHash": "14498a5b",
+      "needsInterop": false
+    },
+    "threedog": {
+      "src": "../../../node_modules/threedog/index.js",
+      "file": "threedog.js",
+      "fileHash": "316fdaef",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "DRACOLoader-89Y_f28u": {
+      "file": "DRACOLoader-89Y_f28u.js",
+      "isDynamicEntry": true
+    },
+    "GLTFExporter-DsNk__7g": {
+      "file": "GLTFExporter-DsNk__7g.js",
+      "isDynamicEntry": true
+    },
+    "HDRLoader-Cr79E78i": {
+      "file": "HDRLoader-Cr79E78i.js",
+      "isDynamicEntry": true
+    },
+    "KTX2Loader-CqZL7NWV": {
+      "file": "KTX2Loader-CqZL7NWV.js",
+      "isDynamicEntry": true
+    },
+    "RectAreaLightTexturesLib-cZG-yI25": {
+      "file": "RectAreaLightTexturesLib-cZG-yI25.js",
+      "isDynamicEntry": true
+    },
+    "catalogClaims-ZoFMDDV4": {
+      "file": "catalogClaims-ZoFMDDV4.js",
+      "isDynamicEntry": false
+    },
+    "chunkStream-CWgukrzX": {
+      "file": "chunkStream-CWgukrzX.js",
+      "isDynamicEntry": false
+    },
+    "dist-B75ENtSj": {
+      "file": "dist-B75ENtSj.js",
+      "isDynamicEntry": true
+    },
+    "dist-b0lD60rv": {
+      "file": "dist-b0lD60rv.js",
+      "isDynamicEntry": true
+    },
+    "dist-roMxS5xz": {
+      "file": "dist-roMxS5xz.js",
+      "isDynamicEntry": true
+    },
+    "inspectTools-tURzUqTz": {
+      "file": "inspectTools-tURzUqTz.js",
+      "isDynamicEntry": true
+    },
+    "layers-BLODwVDe": {
+      "file": "layers-BLODwVDe.js",
+      "isDynamicEntry": false
+    },
+    "lightmap-BKg5XI4c": {
+      "file": "lightmap-BKg5XI4c.js",
+      "isDynamicEntry": true
+    },
+    "probes-BYIxXDJ9": {
+      "file": "probes-BYIxXDJ9.js",
+      "isDynamicEntry": false
+    },
+    "rapier-D6lQlhW3": {
+      "file": "rapier-D6lQlhW3.js",
+      "isDynamicEntry": true
+    },
+    "recast-navigation.wasm-compat-DYv8kHGb": {
+      "file": "recast-navigation.wasm-compat-DYv8kHGb.js",
+      "isDynamicEntry": true
+    },
+    "three.core-o2tAhsiZ": {
+      "file": "three.core-o2tAhsiZ.js",
+      "isDynamicEntry": false
+    },
+    "three.module-D9zDLc4q": {
+      "file": "three.module-D9zDLc4q.js",
+      "isDynamicEntry": false
+    },
+    "three.tsl-DaFyz3MU": {
+      "file": "three.tsl-DaFyz3MU.js",
+      "isDynamicEntry": false
+    },
+    "three.webgpu-DB9jiMUE": {
+      "file": "three.webgpu-DB9jiMUE.js",
+      "isDynamicEntry": false
+    }
+  }
+}

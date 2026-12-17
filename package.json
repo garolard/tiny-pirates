@@ -1,0 +1,31 @@
+{
+  "name": "pirates",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "threedog dev",
+    "build": "threedog build",
+    "preview": "threedog preview",
+    "test": "threedog test",
+    "check": "threedog check",
+    "map": "threedog map",
+    "shot": "threedog shot",
+    "perf": "threedog perf",
+    "bake": "threedog bake",
+    "assets": "threedog assets",
+    "doctor": "threedog doctor"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0",
+    "threedog": "^3.2.0",
+    "@threedog/post-effects": "^3.2.0"
+  },
+  "devDependencies": {
+    "@threedog/tools": "^3.2.0"
+  }
+}

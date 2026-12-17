@@ -1,0 +1,9 @@
+{
+  "name": "Lose: drifting with no fire against the squadron, the sloop is eventually sunk and the battle reads lost",
+  "url": "/",
+  "state": { "fresh": 1, "play": 1 },
+  "steps": [
+    { "until": { "battle.over": "lost" }, "within": 400 },
+    { "expect": { "battle.ships.0.alive": false } }
+  ]
+}
