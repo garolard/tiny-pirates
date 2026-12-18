@@ -140,8 +140,9 @@ export function createShips(engine, { fx: effects }) {
         for (let i = 0; i < count; i++) {
           const sgn = engine.random.next() < 0.5 ? -1 : 1, back = engine.random.next() < 0.55;
           const along = back ? -sh.length * 0.48 : sh.length * (0.3 + 0.12 * engine.random.next());
-          const out = back ? sh.beam * 0.3 * (engine.random.next() - 0.5) : sgn * sh.beam * 0.5;
-          effects.foam(sh.x + fx * along + rx * out, sh.z + fz * along + rz * out, back ? 0 : sgn * 1.1 * rx, back ? 0 : sgn * 1.1 * rz);
+          const out = sgn * sh.beam * (back ? engine.random.next() * 0.42 : 0.43);
+          const spread = sgn * (back ? 0.9 : 2.4) * Math.min(1, Math.abs(sh.speed) / 5);
+          effects.foam(sh.x + fx * along + rx * out, sh.z + fz * along + rz * out, spread * rx, spread * rz);
         }
       }
       if (!sh.alive && sh.sinkT < SINK_SECONDS && engine.random.next() < 0.5) effects.foam(sh.x + (engine.random.next() - 0.5) * sh.beam * 2, sh.z + (engine.random.next() - 0.5) * sh.length, 0, 0);

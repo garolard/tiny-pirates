@@ -20,10 +20,10 @@ export function createFx(engine) {
 
   foam.onStep((d, i, dt) => {
     d.x[i] += d.vx[i] * dt; d.z[i] += d.vz[i] * dt;
-    const k = Math.max(0, 1 - 1.2 * dt); d.vx[i] *= k; d.vz[i] *= k;
+    const k = Math.max(0, 1 - 0.74 * dt); d.vx[i] *= k; d.vz[i] *= k;
     d.y[i] = waveHeight(d.x[i], d.z[i], engine.time.now('world')) + 0.02;
     const left = (d.life[i] -= dt) / d.max[i];
-    d.scale[i] = d.size[i] * Math.min(1, left * 1.6);
+    d.scale[i] = d.size[i] * Math.min(1, left * 1.4);
     return left > 0;
   });
 
@@ -59,7 +59,10 @@ export function createFx(engine) {
 
   return {
     /** wake and bubbles: foam that rides the surface */
-    foam: (x, z, vx, vz) => foamAt(x, z, vx, vz),
+    foam(x, z, vx, vz) {
+      const size = 0.22 + R() * 0.32;
+      foamAt(x, z, vx, vz, size, size < 0.34 ? 0xe9fffa : size < 0.45 ? 0x94edea : 0x4abed6);
+    },
     /** a ball hits the water @param {number} x @param {number} z @param {number} [big] */
     splash(x, z, big = 1) {
       const y = waveHeight(x, z, engine.time.now('world'));
