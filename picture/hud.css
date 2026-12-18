@@ -1,8 +1,14 @@
-.pz-foe { position:absolute; transform:translate(-50%,-100%); width:64px; }
-.pz-foe .pz-bar { height:6px; border-width:1px; gap:1px; }
-.pz-foe span { display:block; text-align:center; background:#08182ee6; padding:2px; font-size:11px; white-space:nowrap; margin-bottom:2px; }
-.pz-arrow { position:absolute; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-bottom:14px solid #e03a2a;
-  filter: drop-shadow(2px 2px 0 #1b0f06); transform-origin:50% 50%; }
+.pz-foe, .pz-arrow { position:absolute; text-align:center; font-size:11px; }
+.pz-foe { transform:translate(-50%,-100%); background:#07182ef0; width:max-content; max-width:130px; }
+.pz-foe .pz-bar { height:6px; border-width:2px; gap:1px; }
+.pz-foe span { display:block; padding:3px 8px; }
+.pz-arrow { transform:translate(-50%,-50%); background:#07182ee6; padding:3px 5px; }
+.pz-arrow i {
+  position:absolute; width:18px; height:15px; left:calc(50% - 9px); top:calc(50% - 8px);
+  transform:rotate(var(--bearing)) translateY(-26px); background:#08192b;
+  clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);
+}
+.pz-arrow i::after { content:''; position:absolute; inset:3px; background:#ff6549; clip-path:inherit; }
 .pz-banner { left:50%; top:38%; transform:translate(-50%,-50%); text-align:center; padding:18px 28px; pointer-events:auto; }
 .pz-banner h1 { margin:0 0 8px; font-size:34px; letter-spacing:3px; }
 .pz-banner button { font:inherit; font-size:16px; color:#fff7e0; background:#2f6f5a; border:3px solid #1b0f06; padding:6px 14px; cursor:pointer;

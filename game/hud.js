@@ -52,8 +52,10 @@ export function createHud(engine, { ships, battle, player }) {
     let f = foes.get(sh.id);
     if (!f) {
       const el = document.createElement('div'); el.className = 'pz-foe';
-      el.innerHTML = `<span>${sh.name}</span><div class="pz-bar">${'<i class="pz-seg"></i>'.repeat(10)}</div>`;
+      el.innerHTML = `<span></span><div class="pz-bar">${'<i class="pz-seg"></i>'.repeat(10)}</div>`;
+      el.querySelector('span').textContent = sh.name;
       const arrow = document.createElement('div'); arrow.className = 'pz-arrow';
+      arrow.innerHTML = '<i></i><span></span>';
       hud.append(el, arrow);
       f = { el, bar: /** @type {HTMLElement} */ (el.querySelector('.pz-bar')), arrow };
       foes.set(sh.id, f);
@@ -88,18 +90,25 @@ export function createHud(engine, { ships, battle, player }) {
       if (s.team !== 'enemy') continue;
       const f = foeEl(s);
       const show = s.alive || s.sinkT < 2;
-      v.set(s.x, s.heave + s.model.height + 0.4, s.z).project(cam);
+      v.set(s.x, s.heave, s.z).project(cam);
       const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
       const on = sx > 0 && sx < W && sy > 0 && sy < H;
       f.el.style.display = show && on ? '' : 'none';
-      f.el.style.left = `${Math.round(sx)}px`; f.el.style.top = `${Math.round(sy)}px`;
-      fill(f.bar, s.hp / s.maxHp);
+      if (show && on) {
+        const mastZ = s.z - Math.abs(Math.cos(s.h)) * s.length * 0.25;
+        v.set(s.x, s.heave + s.model.height, mastZ).project(cam);
+        f.el.style.left = `${Math.round(Math.max(66, Math.min(W - 66, sx)))}px`;
+        f.el.style.top = `${Math.max(32, Math.round((1 - v.y) * H / 2) - 7)}px`;
+        fill(f.bar, s.hp / s.maxHp);
+      }
       f.arrow.style.display = s.alive && !on ? '' : 'none';
-      if (s.alive && !on) {
+      if (s.alive && !on && sh) {
         const cx = W / 2, cy = H / 2, dx = sx - cx, dy = sy - cy;
-        const k = Math.min((W / 2 - 30) / Math.abs(dx || 1e-3), (H / 2 - 90) / Math.abs(dy || 1e-3));
-        f.arrow.style.left = `${Math.round(cx + dx * k - 8)}px`; f.arrow.style.top = `${Math.round(cy + dy * k - 7)}px`;
-        f.arrow.style.transform = `rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)`;
+        const k = Math.min(Math.max(1, cx - 40) / Math.abs(dx || 1e-3), Math.max(1, cy - 105) / Math.abs(dy || 1e-3));
+        f.arrow.style.left = `${Math.round(cx + dx * k)}px`;
+        f.arrow.style.top = `${Math.round(cy + dy * k)}px`;
+        f.arrow.style.setProperty('--bearing', `${Math.atan2(dy, dx) + Math.PI / 2}rad`);
+        f.arrow.lastElementChild.textContent = Math.round(Math.hypot(s.x - sh.x, s.z - sh.z)) + ' m';
       }
     }
     for (const [id, f] of foes) if (!ships.get(id)) { f.el.remove(); f.arrow.remove(); foes.delete(id); }
