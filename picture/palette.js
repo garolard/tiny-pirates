@@ -15,23 +15,23 @@ export const SEA = {
 };
 
 export const WOOD = {
-  hullDark: 0x4e2a14,
-  hull: 0x6e3c1c,
-  hullLight: 0x8a5428,
-  trim: 0xd9a23a,
-  deck: 0xb77d45,
-  deckDark: 0x9a6536,
-  mast: 0x3e2410,
+  hullDark: 0x361b29,
+  hull: 0x6f3022,
+  hullLight: 0xaa4e28,
+  trim: 0xffbf4b,
+  deck: 0xe19a50,
+  deckDark: 0xc47a3f,
+  mast: 0x502726,
   port: 0x1b120c,
   waterline: 0xe8f0f0,
 };
 
-export const SAIL = { cloth: 0xf2e7c9, shade: 0xd8c9a4 };
+export const SAIL = { cloth: 0xfff9df, shade: 0xe4c287 };
 
 /** Team colors: flag, sail emblem */
 export const TEAMS = {
-  player: { flag: 0x15110f, emblem: 0x15110f, mark: 0xf4f0e6 },
-  enemy: { flag: 0xc0262d, emblem: 0xc0262d, mark: 0xf2c230 },
+  player: { flag: 0x142039, emblem: 0x142039, mark: 0xf4f0e6 },
+  enemy: { flag: 0xea2338, emblem: 0xea2338, mark: 0xf2c230 },
 };
 
 export const LIGHT = {

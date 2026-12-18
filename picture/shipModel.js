@@ -9,8 +9,8 @@ export const VOXEL = 0.25;   // meters per voxel
 
 /** Hull shapes in voxels. length along +Z (bow at +Z), beam across X (odd), masts as fractions of the length, sails' heights */
 export const HULLS = {
-  sloop: { length: 28, beam: 9, masts: [0.38, 0.66], mastTop: 19, guns: 4 },
-  brig: { length: 30, beam: 9, masts: [0.36, 0.66], mastTop: 18, guns: 4 },
+  sloop: { length: 28, beam: 9, masts: [0.32, 0.7], mastTop: 19, guns: 4 },
+  brig: { length: 30, beam: 9, masts: [0.32, 0.7], mastTop: 18, guns: 4 },
   galleon: { length: 38, beam: 11, masts: [0.3, 0.55, 0.78], mastTop: 21, guns: 5 },
 };
 
@@ -22,6 +22,7 @@ function halfWidth(u, hw) {
   return hw * Math.pow(Math.cos(t * Math.PI / 2), 0.75);
 }
 
+const SKULL = ['01110', '11111', '10101', '01110'];
 const LAYER = { '-1': 0.35, 0: 0.68, 1: 0.88, 2: 1.0, 3: 1.0 };
 
 /**
@@ -62,7 +63,15 @@ export function buildShip(kind, team, material) {
     if (z >= foreStart && xe > 0) for (let x = -xe + 1; x <= xe - 1; x++) hull.set(x, 4, z, WOOD.deck);
   }
   // stern windows and transom rail
-  for (let x = -(edge.get(0) ?? 1) + 1; x <= (edge.get(0) ?? 1) - 1; x++) { hull.set(x, 5, 0, WOOD.hull); if (x % 2 === 0) hull.set(x, 3, 0, WOOD.trim); }
+  for (let x = -(edge.get(0) ?? 1) + 1; x <= (edge.get(0) ?? 1) - 1; x++) { hull.set(x, 5, 0, WOOD.hull); hull.set(x, 3, 0, x % 2 === 0 ? 0xffc857 : WOOD.port); }
+  for (const side of [-1, 1]) {
+    const x = side * edge.get(1);
+    hull.set(x, 6, 1, 0xffcb58);
+    hull.set(x, 7, 1, WOOD.mast);
+    for (let z = 2; z < L - 3; z += 5) hull.set(side * edge.get(z), 4, z, WOOD.trim);
+  }
+  hull.box(-1, 5, 2, 1, 5, 3, WOOD.hullDark);
+  hull.set(0, 6, 3, WOOD.trim);
   // bowsprit
   for (let i = 0; i < 6; i++) hull.set(0, 4 + Math.floor(i / 3), L + i - 1, WOOD.mast);
 
@@ -74,6 +83,8 @@ export function buildShip(kind, team, material) {
     const xe = edge.get(z) ?? hw;
     for (const s of [1, -1]) {
       hull.set(s * xe, 2, z, WOOD.port);
+      hull.set(s * (xe + 1), 2, z, 0x38354a);
+      hull.set(s * xe, 4, z, WOOD.port);
       guns.push({ x: s * (xe + 0.9) * VOXEL, y: 1.6 * VOXEL, z: (z + 0.5 - L / 2) * VOXEL, side: s });
     }
   }
@@ -81,34 +92,39 @@ export function buildShip(kind, team, material) {
   // masts and yards
   const sailGrids = [];
   H.masts.forEach((f, mi) => {
-    const zm = Math.round(L * f), top = H.mastTop - (mi === 0 || mi === H.masts.length - 1 ? 2 : 0);
+    const zm = Math.round(L * f), top = H.mastTop - (mi === 0 ? 0 : 2);
     for (let y = 4; y <= top; y++) hull.set(0, y, zm, WOOD.mast);
-    const span = hw + 1;
-    const yards = [top - 1, Math.round((top + 6) / 2), 7];
-    for (const yy of [yards[0], yards[1]]) for (let x = -span; x <= span; x++) hull.set(x, yy, zm, WOOD.mast);
-    // two sails per mast: top sail between yards 0 and 1, course below yard 1 down to layer 7
-    for (const [yTop, yBot, wide] of [[yards[0] - 1, yards[1] + 1, span - 1], [yards[1] - 1, yards[2], span]]) {
+    const span = hw + (mi === 0 ? 3 : 2);
+    const mid = Math.round((top + 6) / 2);
+    for (const [yard, bottom, wide] of [[top - 1, mid + 1, span - 2], [mid, 6, span]]) {
       const g = new VoxelGrid();
-      const rows = yTop - yBot + 1;
-      for (let y = yBot; y <= yTop; y++) {
-        const r = (yTop - y) / Math.max(1, rows - 1);          // 0 at the yard, 1 at the foot
-        for (let x = -wide; x <= wide; x++) {
-          const belly = Math.round(r * 2.6 * (1 - Math.pow(x / (wide + 1), 2)));   // the cloth bellies forward in the wind, most at the foot
-          const shade = (Math.abs(x) === wide || r > 0.85) ? SAIL.shade : SAIL.cloth;
-          let c = shade;
-          const cx = x / wide, cy = r * 2 - 1;   // -1..1 across and down the cloth
-          if (team === 'enemy' && wide >= span && (Math.abs(cx - cy) < 0.24 || Math.abs(cx + cy) < 0.24)) c = colors.emblem;   // a red saltire
-          if (team === 'player' && wide >= span && Math.abs(cy) < 0.45 && Math.abs(cx) < 0.3) c = Math.abs(cy) < 0.15 && x === 0 ? colors.mark : colors.emblem;   // a black patch
-          for (let b = 0; b <= Math.min(1, belly); b++) g.set(x, y, zm + 1 + belly - b, c);   // two voxels deep where it curves, so it reads from above
+      for (let x = -wide; x <= wide; x++) {
+        const edge = Math.abs(x) / wide;
+        const z = zm + 1 - Math.round(edge * edge * 2);
+        hull.set(x, yard, z, edge === 1 ? WOOD.trim : WOOD.mast);
+        for (let y = bottom; y < yard; y++) {
+          const row = yard - 1 - y;
+          const fold = row > 0 && y > bottom ? 1 : 0;
+          let c = edge === 1 || y === bottom ? SAIL.shade : SAIL.cloth;
+          if (wide === span) {
+            if (team === 'enemy' && Math.abs(Math.abs(x) - Math.abs(y - (yard + bottom - 1) / 2) * 2) < 1.1) c = colors.emblem;
+            if (team === 'player' && Math.abs(x) <= 2 && SKULL[row]?.[x + 2] === '1') c = colors.emblem;
+          }
+          g.set(x, y, z + fold, c);
+          if (fold) g.set(x, y, z, c);
         }
       }
-      sailGrids.push({ grid: g, yTop: yTop + 1 });
+      sailGrids.push({ grid: g, yTop: yard });
     }
-    // flag at the top of the tallest mast
-    if (mi === Math.floor(H.masts.length / 2)) {
+    // signal flag on the foremast, clear of the main course
+    if (mi === H.masts.length - 1) {
       const fg = new VoxelGrid();
-      for (let x = 1; x <= 4; x++) for (let y = 0; y < 3; y++) fg.set(x, y, 0, (x === 2 && y === 1) ? colors.mark : colors.flag);
-      sailGrids.push({ grid: fg, yTop: top + 1, flag: { z: zm, y: top - 2 } });
+      for (let x = 1; x <= 8; x++) for (let y = 0; y < 4; y++) {
+        if (x === 8 && (y === 1 || y === 2)) continue;
+        const mark = (x === 3 || x === 4) && (y === 1 || y === 2);
+        fg.set(x, y, Math.round(Math.sin(x * 0.8)), mark ? colors.mark : colors.flag);
+      }
+      sailGrids.push({ grid: fg, yTop: top + 1, flag: { z: zm, y: top - 1 } });
     }
   });
 
