@@ -21,6 +21,27 @@ export const sound = {
 };
 
 export const sounds = {
+  bell(a, p, out) {
+    for (const delay of [0, 0.26]) {
+      for (const [freq, vol] of [[659, 0.09], [1319, 0.045], [1750, 0.023], [2814, 0.018]]) {
+        a.playTone({ out, delay, freq, vol, dur: 1.65 });
+      }
+      a.playNoise({ out, delay, freq: 3300, vol: 0.12, dur: 0.08 });
+    }
+    return 2;
+  },
+  result(a, { won }, out) {
+    const notes = won ? [0, 4, 7, 12, 7, 12, 16] : [7, 3, 0, -2, -5, -12];
+    const beat = won ? 0.19 : 0.28;
+    notes.forEach((note, i) => {
+      const freq = 293.66 * 2 ** (note / 12), delay = 0.3 + i * beat;
+      const dur = i === notes.length - 1 ? 1.7 : beat * 3;
+      a.playTone({ out, delay, freq, type: 'triangle', dur, vol: 0.17 });
+      a.playTone({ out, delay, freq: freq * 0.5, dur, vol: 0.1 });
+      a.playTone({ out, delay: delay + 0.02, freq: freq * 1.005, dur, vol: 0.06 });
+    });
+    return 3.5;
+  },
   chain(a, { down }, out) {
     for (let i = 0; i < 6; i++) {
       const delay = down ? i * 0.057 : i * 0.09;
@@ -71,6 +92,16 @@ export const sounds = {
 };
 
 export function createSound(engine, ships) {
+  let ending;
+  engine.events.on('session:start', () => {
+    ending?.stop({ fade: 0.1 });
+    engine.audio.playSfx('bell', { bus: 'ui' });
+  });
+  for (const result of ['won', 'lost']) {
+    engine.events.on('battle:' + result, () => {
+      ending = engine.audio.playSfx('result', { bus: 'music', params: { won: result === 'won' } });
+    });
+  }
   engine.events.on('ship:anchor', ({ id, anchored }) => {
     if (id === ships.player?.id) engine.audio.playSfx('chain', { params: { down: anchored } });
   });
