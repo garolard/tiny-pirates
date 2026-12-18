@@ -32,7 +32,7 @@ export function createFx(engine) {
     const left = (d.life[i] -= dt) / d.max[i];
     if (kind === KIND.smoke) {
       const k = Math.max(0, 1 - 1.8 * dt); d.vx[i] *= k; d.vz[i] *= k; d.vy[i] = d.vy[i] * k + 0.9 * dt;
-      d.scale[i] = d.size[i] * (0.5 + Math.sin(Math.PI * Math.min(1, (1 - left) * 1.3)) * 0.9);
+      d.scale[i] = d.size[i] * (0.36 * left + Math.sin(Math.PI * (1 - left)) * 0.94);
     } else if (kind === KIND.flash) {
       d.scale[i] = d.size[i] * left;
     } else {
@@ -80,13 +80,17 @@ export function createFx(engine) {
     /** cannon smoke at a gun port, pushed outward @param {number} x @param {number} y @param {number} z @param {number} dx @param {number} dz */
     smoke(x, y, z, dx, dz) {
       for (let i = 0; i < 6; i++) {
-        const life = 1.6 + R() * 1.4, sp = 2 + R() * 3;
-        cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: 0.5 + R() * 0.5,
+        const life = 1.2 + R() * 1.1, sp = 2 + R() * 4;
+        cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: 0.38 + R() * 0.44,
           kind: KIND.smoke, spin: (R() - 0.5) * 2, color: R() < 0.5 ? 0xe9e6df : 0xc9c5bc });
       }
-      const life = 0.18;
-      cubes.spawn({ x: x + dx * 0.4, y, z: z + dz * 0.4, life, max: life, size: 0.6, kind: KIND.flash, color: 0xffc040 });
-      cubes.spawn({ x: x + dx * 0.8, y, z: z + dz * 0.8, life, max: life, size: 0.4, kind: KIND.flash, color: 0xfff1a0 });
+      const life = 0.21;
+      for (let i = -2; i <= 2; i++) {
+        cubes.spawn({ x, y, z, vx: dx * 8 - dz * i * 2, vy: 1 + Math.abs(i), vz: dz * 8 + dx * i * 2,
+          life, max: life, size: 0.32, kind: KIND.flash, color: 0xff7623 });
+      }
+      cubes.spawn({ x: x + dx * 0.4, y, z: z + dz * 0.4, life, max: life, size: 0.95, kind: KIND.flash, color: 0xffc040 });
+      cubes.spawn({ x: x + dx * 0.8, y, z: z + dz * 0.8, life, max: life, size: 0.72, kind: KIND.flash, color: 0xfff1a0 });
     },
     /** a ball hits a hull: splinters and a puff of dark smoke @param {number} x @param {number} y @param {number} z */
     hit(x, y, z) {
