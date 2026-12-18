@@ -67,12 +67,15 @@ export function createFx(engine) {
     splash(x, z, big = 1) {
       const y = waveHeight(x, z, engine.time.now('world'));
       for (let i = 0; i < 14 * big; i++) {
-        const a = R() * Math.PI * 2, r = R() * 1.6;
+        const a = R() * Math.PI * 2, r = R() * 2.3;
         const life = 0.9 + R() * 0.6;
-        cubes.spawn({ x: x + Math.cos(a) * 0.3, y, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * r, vz: Math.sin(a) * r, vy: 4 + R() * 5 * big,
-          life, max: life, size: 0.22 + R() * 0.2, kind: KIND.splash, spin: (R() - 0.5) * 6, color: R() < 0.5 ? 0xeefcff : 0x9fe2f0 });
+        cubes.spawn({ x: x + Math.cos(a) * 0.3, y, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * r, vz: Math.sin(a) * r, vy: (7 - r * 2 + R() * 2) * big,
+          life, max: life, size: 0.15 + R() * 0.24, kind: KIND.splash, spin: (R() - 0.5) * 6, color: R() < 0.5 ? 0xeefcff : 0x9fe2f0 });
       }
-      for (let i = 0; i < 10 * big; i++) { const a = R() * Math.PI * 2, r = R() * 1.2; foamAt(x + Math.cos(a) * r, z + Math.sin(a) * r, Math.cos(a) * 1.5, Math.sin(a) * 1.5); }
+      for (let i = 0; i < 10 * big; i++) {
+        const a = (i + R() * 0.35) * Math.PI / (5 * big), r = 0.22 + R() * 0.18;
+        foamAt(x + Math.cos(a) * r, z + Math.sin(a) * r, Math.cos(a) * 2.4, Math.sin(a) * 2.4);
+      }
     },
     /** cannon smoke at a gun port, pushed outward @param {number} x @param {number} y @param {number} z @param {number} dx @param {number} dz */
     smoke(x, y, z, dx, dz) {
