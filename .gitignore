@@ -149,3 +149,5 @@ dist
 # Claude Code local state
 .claude/
 .DS_Store
+# Reference images (copyrighted): never commit
+references/
