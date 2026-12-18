@@ -19,11 +19,12 @@ export function createPlayer(engine, { ships, cannons }) {
   });
 
   const aim = { active: false, label: '', color: '', x: 0, z: 0, has: false, lastRefusal: '', refusedAt: -10 };
+  engine.events.on('session:start', () => { aim.active = false; aim.refusedAt = -10; });
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
 
-  function fixed() {
+  function fixed(over) {
     const sh = ships.player;
-    if (!sh || !sh.alive) { aim.active = false; return; }
+    if (over || !sh || !sh.alive) { aim.active = false; return; }
     const ax = engine.input.axis;
     sh.ctrl.throttle = ax.y;
     sh.ctrl.turn = ax.x;

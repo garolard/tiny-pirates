@@ -35,7 +35,7 @@ export function createHud(engine, { ships, battle, player }) {
       <kbd data-keys="moveLeft moveRight"></kbd> Turn <kbd data-keys="anchor"></kbd> Anchor
       <span><kbd data-keys="aim"></kbd> Hold to aim · Release to fire</span></span><span id="pz-aim"></span></div>
     <div class="pz-msg" id="pz-msg"></div>
-    <div class="pz-panel pz-banner" id="pz-banner" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s" style="margin-bottom:12px"></div><button id="pz-again">Sail again</button></div>`;
+    <div class="pz-panel pz-banner" id="pz-banner" role="dialog" aria-labelledby="pz-banner-t" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s"></div><button id="pz-again">Sail again</button></div>`;
   root.append(hud);
   const $ = id => /** @type {HTMLElement} */ (hud.querySelector('#' + id));
   const keys = hud.querySelectorAll('kbd');
@@ -129,9 +129,12 @@ export function createHud(engine, { ships, battle, player }) {
     const key = String(over);
     if (key !== last) {
       last = key;
+      hud.classList.toggle('finished', !!over);
+      $('pz-banner').classList.toggle('lost', over === 'lost');
       $('pz-banner').style.display = over ? '' : 'none';
       $('pz-banner-t').textContent = over === 'won' ? 'VICTORY!' : over === 'lost' ? 'SUNK!' : '';
-      $('pz-banner-s').textContent = over === 'won' ? 'The enemy squadron rests on the sea floor.' : over === 'lost' ? 'SLOOP goes down with all hands.' : '';
+      $('pz-banner-s').textContent = over === 'won' ? 'The enemy squadron rests on the sea floor.' : over === 'lost' ? 'Your sloop went down with all hands.' : '';
+      if (over) $('pz-again').focus();
     }
   }
 

@@ -11,10 +11,10 @@
 - `npx threedog check`: passed, 0 warnings.
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).
 - `npx threedog verify lose`: PASS (a passive player is sunk; battle.over = lost).
-- Victory banner, aim preview, wakes, splashes: seen in live screenshots (not scripted).
+- Battle results and replay: scripted in tests/specs/results.mjs. Aim preview, wakes and splashes checked visually.
 
 **Open problems**
-- No scripted win scenario (scenario files cannot aim the mouse; needs a `js --file` test running `ship.fire`).
+- Victory and defeat UI tests use direct damage. No scripted win via mouse aiming yet.
 
 **Decisions not to overturn**
 - One wave function for ships and shader (game/waves.js): changing one side alone desyncs ships from the water.

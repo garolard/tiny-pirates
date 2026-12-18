@@ -9,10 +9,6 @@
   clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);
 }
 .pz-arrow i::after { content:''; position:absolute; inset:3px; background:#ff6549; clip-path:inherit; }
-.pz-banner { left:50%; top:38%; transform:translate(-50%,-50%); text-align:center; padding:18px 28px; pointer-events:auto; }
-.pz-banner h1 { margin:0 0 8px; font-size:34px; letter-spacing:3px; }
-.pz-banner button { font:inherit; font-size:16px; color:#fff7e0; background:#2f6f5a; border:3px solid #1b0f06; padding:6px 14px; cursor:pointer;
-  box-shadow: inset 0 -3px 0 #1d4a3b; text-shadow: 2px 2px 0 #1b0f06; }
 .pz-hud {
   position:absolute; inset:0; pointer-events:none; color:#fff1cf;
   font:700 12px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums;
@@ -69,3 +65,19 @@
   .pz-reload { width:46px; }
   .pz-panel { font-size:11px; }
 }
+
+.pz-hud.finished > :not(.pz-banner) { visibility:hidden; }
+.pz-panel.pz-banner {
+  left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:auto;
+  width:min(340px,80vw); padding:22px 12px; text-align:center;
+  box-shadow:inset 0 0 0 2px #e2a958, 0 6px #071328aa, 0 0 0 100vmax #03122888;
+}
+.pz-banner::before { content:''; display:block; margin:auto; width:100px; height:72px; background:url('/colors.svg') center / contain no-repeat; }
+.pz-banner h1 { margin:6px 0; font: bold 34px Georgia,serif; letter-spacing:.09em; color:var(--gold); }
+.pz-banner.lost h1 { color:#ff8869; }
+.pz-banner button {
+  margin-top:20px; font:bold 16px Georgia,serif; color:#341d20; background:#ffc75b;
+  border:2px solid #071328; padding:10px 24px 12px; cursor:pointer;
+  box-shadow:inset 0 3px #fff3a4, inset 0 -5px #c46b2d;
+}
+.pz-banner button:is(:hover,:focus-visible) { outline:2px solid #ffe6a2; }

@@ -41,7 +41,7 @@ const battle = createBattle(engine, { ships, cannons, bots, fx });
 const hud = createHud(engine, { ships, battle, player });
 
 // one fixed step, in order: who steers, then the ships move, then the guns fire, then the battle is judged
-engine.onFixed(dt => { player.fixed(); bots.fixed(dt); ships.fixed(dt); cannons.fixed(dt); battle.fixed(); });
+engine.onFixed(dt => { player.fixed(battle.state.over); bots.fixed(dt); ships.fixed(dt); cannons.fixed(dt); battle.fixed(); });
 engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); });
 
 // camera: a fixed tilted orthographic view, pixel-snapped, following a point a little ahead of the player's bow (it does not bob with the hull)
