@@ -4,7 +4,7 @@
 
 **Done** (item, its files)
 - Sea with shared wave function: game/waves.js, picture/sea.js
-- Sea ambience and timber creaks: game/sound.js
+- Sea ambience, timber creaks and combat audio: game/sound.js
 - Voxel ships, lights, posterize: picture/
 - Ships, cannons, player helm + aim, bots, battle, fx, HUD: game/*.js, wired in main.js
 
@@ -22,4 +22,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-1. Wind direction and points of sail. 2. Islands/reefs with collision. 3. Sound (cannons, sea ambience). 4. Ammo types (chain, grape).
+1. Wind direction and points of sail. 2. Islands/reefs with collision. 3. Ammo types (chain, grape).

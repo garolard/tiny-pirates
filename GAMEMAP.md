@@ -63,7 +63,7 @@ Picture intent (optional): bright, saturated
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
 | Bots | Close in, circle at preferred range, lead and miss by distance and roll | game/bots.js |
 | Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
-| Sound | Synthesized wind, water, timber creaks and speed-dependent bow wash through the ambience mixer (picked, not asked) | game/sound.js |
+| Sound | Synthesized wind, water, timber creaks and speed-dependent bow wash through the ambience mixer, positional broadside and impact effects (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel icons, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 
 Design files: (none)
@@ -102,12 +102,12 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 |---|---|---|
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 73 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
-| game/cannons.js | 138 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/cannons.js | 143 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/fx.js | 102 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 107 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 209 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
-| game/sound.js | 35 | @ts-check |
+| game/sound.js | 83 | @ts-check |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 68 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |

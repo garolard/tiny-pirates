@@ -111,7 +111,11 @@ export function createCannons(engine, { ships, fx }) {
       return false;
     }
     const w = waveHeight(d.x[i], d.z[i], engine.time.now('world'));
-    if (d.vy[i] < 0 && d.y[i] < w) { fx.splash(d.x[i], d.z[i]); return false; }
+    if (d.vy[i] < 0 && d.y[i] < w) {
+      fx.splash(d.x[i], d.z[i]);
+      engine.audio.playSfx('splash', { at: [d.x[i], w, d.z[i]] });
+      return false;
+    }
     return (d.life[i] -= dt) > 0;
   });
 
@@ -127,6 +131,7 @@ export function createCannons(engine, { ships, fx }) {
       const fx0 = Math.sin(sh.h), fz0 = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h), g = q.gun;
       const x = sh.x + rx * g.x + fx0 * g.z, z = sh.z + rz * g.x + fz0 * g.z, y = sh.heave + g.y + Math.sin(sh.roll) * g.x;
       balls.spawn({ x, y, z, vx: q.v[0], vy: q.v[1], vz: q.v[2], owner: ships.list.indexOf(sh), life: 6, dmg: sh.team === 'player' ? 6 + engine.random.next() * 4 : 3.5 + engine.random.next() * 3 });   // enemy crews are worse gunners
+      engine.audio.playSfx('cannon', { at: [x, y, z] });
       fx.smoke(x, y, z, rx * g.side, rz * g.side);
     }
   }
