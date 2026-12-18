@@ -51,7 +51,7 @@ engine.onFrame(dt => {
   focus.position.z += (sh.z + Math.cos(sh.h) * ahead - focus.position.z) * k;
 });
 engine.cameras.add(followRig({ target: focus, yaw: 0, pitch: 0.85, lockPitch: true, mouseLook: false, ground: 'none', distance: 80, maxDistance: 80, height: 0,
-  pixelSnap: { pixelsPerMeter: 12 } }));
+  pixelSnap: { pixelsPerMeter: 8 } }));
 
 battle.setup();   // the title screen already shows the fleet; Start / Continue set it up again through session:start or the save
 Object.assign(globalThis, { ships, cannons, battle, player });
