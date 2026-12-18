@@ -4,6 +4,7 @@
 // battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
 import { createEngine, world, settings, swarm, followRig, THREE } from 'threedog';
+import './picture/menus.css';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
 import { createShips } from './game/ships.js';
@@ -17,7 +18,10 @@ const engine = createEngine({
   bindings: { anchor: ['KeyE'], aim: ['Mouse0'] },   // WASD / arrows move by default: W/S sails, A/D rudder
   canvas: typeof document !== 'undefined' ? /** @type {HTMLCanvasElement} */ (document.getElementById('view')) : undefined,
   lights: false, ao: false, autoExposure: false, pixelSize: 2,   // pixel art: one art pixel = 2 screen pixels, no AO smear, fixed exposure
-  ui: { loading: { title: 'pirates' }, title: { title: 'PIRATES' } }, saveKey: 'pirates',
+  ui: {
+    loading: { title: 'PIRATES' }, title: { title: 'PIRATES' },
+  },
+  saveKey: 'pirates',
 });
 engine.use(world(), swarm(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
@@ -53,5 +57,5 @@ engine.onFrame(dt => {
 engine.cameras.add(followRig({ target: focus, yaw: 0, pitch: 0.85, lockPitch: true, mouseLook: false, ground: 'none', distance: 80, maxDistance: 80, height: 0,
   pixelSnap: { pixelsPerMeter: 8 } }));
 
-battle.setup();   // the title screen already shows the fleet; Start / Continue set it up again through session:start or the save
+battle.setup();   // prime the fleet for tools; Start / Continue restore it through session:start or the save
 Object.assign(globalThis, { ships, cannons, battle, player });

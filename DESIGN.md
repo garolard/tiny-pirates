@@ -26,7 +26,7 @@
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
 - Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions, teal wave faces and broken ridge foam.
 - Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement. Wind ripples break the reflections into small glints over blue channels and mint shoals.
-- Not for this game: (not written yet)
+- Title (picked, not asked): original pixel lettering and crossed blades over a live view of the north island. The sloop here is scenery.
 
 ## Picture and controls
 <!-- Settled in the first session (see CLAUDE.md "First session"); nothing here is a default to keep silently. -->

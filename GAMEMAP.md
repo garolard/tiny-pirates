@@ -33,7 +33,7 @@ Content: none (no content/ folder)
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
 - Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions, teal wave faces and broken ridge foam.
 - Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement. Wind ripples break the reflections into small glints over blue channels and mint shoals.
-- Not for this game: (not written yet)
+- Title (picked, not asked): original pixel lettering and crossed blades over a live view of the north island. The sloop here is scenery.
 
 #### Picture and controls
 <!-- Settled in the first session (see CLAUDE.md "First session"); nothing here is a default to keep silently. -->
@@ -105,12 +105,13 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/player.js | 106 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 209 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
-| main.js | 58 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
-| picture/index.js | 59 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
+| main.js | 62 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
 | picture/islands.js | 80 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
-| picture/sea.js | 131 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 132 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 160 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
+| picture/title.js | 35 | @ts-check |
 | picture/voxel.js | 69 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
 
 ## NPCs (content/npcs.js)
@@ -156,6 +157,8 @@ Code that breaks saves or manages world models: none (rule R33).
 | ship:hit | ships.js | — |
 | ship:sunk | ships.js | — |
 | ships:loaded | ships.js | — |
+| ui:close | — | title.js |
+| ui:open | — | title.js |
 
 ## Saves
 

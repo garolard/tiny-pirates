@@ -7,6 +7,7 @@ import {
   uniform, atan, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
 } from 'three/tsl';
+import { titleTime } from './title.js';
 import { COAST, SPACING } from './islands.js';
 import { WAVES, WAVE_MAX, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
@@ -121,7 +122,7 @@ export function createSea(engine, ctx) {
       const f = engine.view?.focus;
       if (f) mesh.position.set(Math.round(f.x / CELL) * CELL, 0, Math.round(f.z / CELL) * CELL);
       uOffset.value.set(mesh.position.x, mesh.position.z);
-      const t = engine.time.now('world');
+      const t = engine.ui.isOpen('title') ? titleTime(engine) : engine.time.now('world');
       uT.value = t; uSea.value = seaState(t);
       camera.getWorldDirection(fwd); uView.value.copy(fwd);
       uSun.value.copy(sunDir);

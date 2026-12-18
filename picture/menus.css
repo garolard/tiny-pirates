@@ -1,0 +1,46 @@
+.threedog-root .threedog-title {
+  --art: min(45vw, 75vh, 590px);
+  background: linear-gradient(90deg, #04152cdc, #04152c94 32%, transparent 65%),
+              radial-gradient(ellipse at 68% 48%, transparent 40%, #04152c88);
+  box-sizing: border-box;
+  padding-right: 44%;
+  gap: 4vh;
+}
+.threedog-title-name {
+  width: var(--art);
+  height: calc(var(--art) * .51);
+  background: url('/colors.svg') center top / 39% auto no-repeat, url('/pirates.svg') center bottom / contain no-repeat;
+  color: transparent;
+  filter: drop-shadow(0 5px 0 #06132a66);
+}
+.threedog-root .threedog-title-items { width: min(260px, 55vw); gap: 14px; }
+.threedog-root .threedog-title-items .threedog-btn {
+  background: #0e273e;
+  color: #ffecbf;
+  border: 3px solid #071328;
+  box-shadow: inset 0 0 0 2px #c38947, inset 0 -6px #08182b, 0 4px #07132888;
+  padding: 10px 24px 12px;
+  font: bold 16px/1.35 Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  position: relative;
+}
+.threedog-title-items .threedog-btn::before, .threedog-title-items .threedog-btn::after {
+  content: ''; position:absolute; top:calc(50% - 3px); left:16px; width:6px; height:6px;
+  background:#da9d50; transform:rotate(45deg);
+}
+.threedog-title-items .threedog-btn::after { left:auto; right:16px; }
+.threedog-root .threedog-title-items .threedog-btn:is(:hover, :focus-visible, .is-cursor) {
+  color: #341d20;
+  background: #ffc75b;
+  box-shadow: inset 0 3px #fff3a4, inset 0 -5px #c46b2d, 0 4px #07132888;
+  outline: 2px solid #ffe6a2;
+}
+@media (max-aspect-ratio: 6/5) {
+  .threedog-root .threedog-title { --art:min(78vw, 70vh); padding:0; background:#05193288; }
+}
+@media (max-height:460px) {
+  .threedog-root .threedog-title { --art:min(43vw, 63vh); gap:10px; }
+  .threedog-root .threedog-title-items { gap:8px; }
+  .threedog-root .threedog-title-items .threedog-btn { padding:5px 16px 7px; }
+}
