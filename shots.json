@@ -1,1 +1,5 @@
-[{ "name": "start" }]
+[
+  { "name": "start" },
+  { "name": "battle", "play": true },
+  { "name": "coast", "cam": "0,14,-246,0,1,-264,55", "play": true }
+]

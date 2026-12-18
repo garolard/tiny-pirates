@@ -45,7 +45,7 @@ Picture intent (optional): bright, saturated
 |---|---|---|
 | Reference images | references/ (pixel-art top-down sea, turquoise shallows, voxel-ish ships) | 1-3 images or games whose picture to aim for (art/reference/) |
 | Style | pixel art at pixelSize 2, orthographic tilted camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
-| Ground shading | none: sea only (picture/sea.js, TSL) | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
+| Ground shading | TSL sea and voxel palm islands outside the return current (picked, not asked), with no land collisions | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
@@ -106,9 +106,10 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/ships.js | 209 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 58 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
-| picture/index.js | 57 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
+| picture/index.js | 59 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
+| picture/islands.js | 80 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
-| picture/sea.js | 125 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 131 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 160 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/voxel.js | 69 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
 

@@ -4,9 +4,10 @@
 import { THREE } from 'threedog';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import {
-  uniform, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
+  uniform, atan, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
 } from 'three/tsl';
+import { COAST, SPACING } from './islands.js';
 import { WAVES, WAVE_MAX, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
 
@@ -53,7 +54,11 @@ export function createSea(engine, ctx) {
   const ripple = mx_noise_float(vec3(p.mul(vec2(0.85, 2.8)).sub(vec2(uT.mul(0.4), uT)), uT.mul(0.35)));
   const bed = p.add(n.xz.mul(1.65)).add(ripple.mul(0.2));
   // depth zones: a slow fractal field decides deep, mid, shallow, sand; banded into steps like painted pixel art
-  const field = mx_fractal_noise_float(vec3(bed.mul(0.012), 0.0), 3, 2.0, 0.5);
+  // Snap the bearing to the nearest island so every beach gets a lagoon and a broken surf line.
+  const bearing = floor(atan(p.x, p.y.negate().add(0.0001)).div(SPACING).add(0.5)).mul(SPACING);
+  const shore = length(p.sub(vec2(sin(bearing), cos(bearing).negate()).mul(COAST))).add(ripple.mul(0.5));
+  const lagoon = smoothstep(7, 24, shore).oneMinus();
+  const field = mx_fractal_noise_float(vec3(bed.mul(0.012), 0.0), 3, 2.0, 0.5).add(lagoon.mul(0.8));
   const shallowRaw = smoothstep(0.04, 0.53, field);
   const shallow = floor(shallowRaw.mul(7).add(mx_cell_noise_float(vec3(floor(bed.mul(1.5)), 0)).mul(0.35))).div(7);   // dithered band edges
   let base = mix(col(SEA.deep), col(SEA.mid), smoothstep(-0.42, 0.08, field));
@@ -83,7 +88,8 @@ export function createSea(engine, ctx) {
   const slope = W.gz.sub(W.gx.mul(0.36)).add(grain.mul(0.09));
   const lip = smoothstep(0.005, 0.048, slope.abs()).oneMinus();
   const spray = crest.add(grain.mul(0.28)).add(ripple.mul(0.18));
-  const foam = smoothstep(0.28, 0.68, lip.mul(smoothstep(0.32, 0.85, spray)));
+  const surf = smoothstep(0.12, 0.65, shore.add(grain).add(W.h).sub(8.4).abs()).oneMinus();
+  const foam = smoothstep(0.28, 0.68, lip.mul(smoothstep(0.32, 0.85, spray))).max(surf);
 
   // Slivers of sky break up across wind ripples. Only the smallest facets flash white.
   const reflected = reflect(uView, n);
