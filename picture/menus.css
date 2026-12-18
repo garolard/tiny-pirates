@@ -44,3 +44,13 @@
   .threedog-root .threedog-title-items { gap:8px; }
   .threedog-root .threedog-title-items .threedog-btn { padding:5px 16px 7px; }
 }
+.threedog-root .threedog-win {
+  border: 3px solid #071328;
+  box-shadow: inset 0 0 0 2px #d4a25a, 0 6px 0 #07132888, 0 0 0 100vmax #03122888;
+  padding: 18px 22px;
+  scrollbar-color: #c99750 #091c32;
+}
+.threedog-root .threedog-win-head { font: bold 22px Georgia, serif; }
+.threedog-root .threedog-win .is-active { background:#294053; }
+.threedog-root .threedog-win .threedog-btn:hover { background:#30526b; }
+.threedog-root:has(.threedog-win:not([hidden])) .threedog-title { visibility:hidden; }

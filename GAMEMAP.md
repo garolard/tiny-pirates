@@ -105,7 +105,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/player.js | 106 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 209 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
-| main.js | 62 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| main.js | 64 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
 | picture/islands.js | 80 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |

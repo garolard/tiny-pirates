@@ -20,6 +20,8 @@ const engine = createEngine({
   lights: false, ao: false, autoExposure: false, pixelSize: 2,   // pixel art: one art pixel = 2 screen pixels, no AO smear, fixed exposure
   ui: {
     loading: { title: 'PIRATES' }, title: { title: 'PIRATES' },
+    theme: { bg: '#0d2439', fg: '#fff3d4', muted: '#a6c8d6', accent: '#ffd178', good: '#70efd4',
+      line: '#375369', loadingBg: '#08182b', radius: '0px', radiusSmall: '0px' },
   },
   saveKey: 'pirates',
 });
