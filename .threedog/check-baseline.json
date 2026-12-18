@@ -1,6 +1,0 @@
-{
- "saved": "2026-12-16T18:46:40.365Z",
- "warnings": [
-  "R40|game/player.js|a pointer-to-object raycast of its own: ray.setFromCamera(ndc, cam);"
- ]
-}

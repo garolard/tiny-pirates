@@ -142,3 +142,10 @@ dist
 .svelte-kit
 
 # End of https://www.toptal.com/developers/gitignore/api/node
+
+### Game / editor / OS ###
+# threedog engine: this machine's caches, builds, shots, baselines, logs
+.threedog/
+# Claude Code local state
+.claude/
+.DS_Store
