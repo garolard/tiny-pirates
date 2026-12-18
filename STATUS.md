@@ -4,6 +4,7 @@
 
 **Done** (item, its files)
 - Sea with shared wave function: game/waves.js, picture/sea.js
+- Sea ambience and timber creaks: game/sound.js
 - Voxel ships, lights, posterize: picture/
 - Ships, cannons, player helm + aim, bots, battle, fx, HUD: game/*.js, wired in main.js
 

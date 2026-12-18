@@ -7,7 +7,7 @@
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · islands with collision · ammo types · sound (for this version).
+**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · islands with collision · ammo types.
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
@@ -56,5 +56,6 @@ Picture intent (optional): bright, saturated
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
 | Bots | Close in, circle at preferred range, lead and miss by distance and roll | game/bots.js |
 | Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
+| Sound | Synthesized wind, water, timber creaks and speed-dependent bow wash through the ambience mixer (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel icons, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 

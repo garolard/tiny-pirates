@@ -3,7 +3,7 @@
 // Systems (game/): waves (the sea's shape), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
 // battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
-import { createEngine, world, settings, swarm, followRig, THREE } from 'threedog';
+import { createEngine, world, ambience, settings, swarm, followRig, THREE } from 'threedog';
 import './picture/menus.css';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
@@ -13,8 +13,10 @@ import { createPlayer } from './game/player.js';
 import { createBots } from './game/bots.js';
 import { createBattle } from './game/battle.js';
 import { createHud } from './game/hud.js';
+import { sound, sounds, createSound } from './game/sound.js';
 
 const engine = createEngine({
+  audio: sound,
   bindings: { anchor: ['KeyE'], aim: ['Mouse0'] },   // WASD / arrows move by default: W/S sails, A/D rudder
   canvas: typeof document !== 'undefined' ? /** @type {HTMLCanvasElement} */ (document.getElementById('view')) : undefined,
   lights: false, ao: false, autoExposure: false, pixelSize: 2,   // pixel art: one art pixel = 2 screen pixels, no AO smear, fixed exposure
@@ -25,7 +27,8 @@ const engine = createEngine({
   },
   saveKey: 'pirates',
 });
-engine.use(world(), swarm(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
+engine.assets.manifest({ name: 'sea-sounds', sounds });
+engine.use(world(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
 engine.use(createPicture());
 
@@ -34,6 +37,7 @@ await engine.start();   // modules (picture, swarm) are ready from here
 
 const fx = createFx(engine);
 const ships = createShips(engine, { fx });
+createSound(engine, ships);
 const cannons = createCannons(engine, { ships, fx });
 const player = createPlayer(engine, { ships, cannons });
 const bots = createBots(engine, { ships });
