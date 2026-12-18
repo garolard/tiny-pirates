@@ -95,7 +95,8 @@ export function createSea(engine, ctx) {
   // Slivers of sky break up across wind ripples. Only the smallest facets flash white.
   const reflected = reflect(uView, n);
   const horizon = smoothstep(-0.2, 0.4, reflected.y.add(ripple.mul(0.24))).oneMinus();
-  const sky = col(0x74c9ff).mul(horizon.mul(0.14));
+  // A warm reflected fill keeps the red channel above zero through tone mapping and posterization.
+  const sky = col(0x74c9ff).mul(horizon.mul(0.14)).add(col(0x2a120d));
   const glitterDir = normalize(vec3(uSun.x, uSun.y, uSun.z.negate()));
   const spec = dot(reflected, glitterDir).add(ripple.mul(0.12));
   const glint = smoothstep(0.90, 1.08, spec).mul(0.13)

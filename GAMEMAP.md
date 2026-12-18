@@ -113,7 +113,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
 | picture/islands.js | 80 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
-| picture/sea.js | 132 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 133 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 160 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/title.js | 35 | @ts-check |
 | picture/voxel.js | 69 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
