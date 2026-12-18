@@ -107,7 +107,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 107 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 209 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
-| game/sound.js | 128 | @ts-check |
+| game/sound.js | 129 | @ts-check |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 68 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
@@ -152,6 +152,7 @@ Code that breaks saves or manages world models: none (rule R33).
 
 | Event | Emitted by the game | Listened to by the game |
 |---|---|---|
+| audio:ready | — | sound.js |
 | battle: | — | sound.js |
 | battle:lost | battle.js | — |
 | battle:won | battle.js | — |

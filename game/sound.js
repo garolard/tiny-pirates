@@ -105,7 +105,8 @@ export function createSound(engine, ships) {
   engine.events.on('ship:anchor', ({ id, anchored }) => {
     if (id === ships.player?.id) engine.audio.playSfx('chain', { params: { down: anchored } });
   });
-  engine.audio.reverb({ sends: { sfx: 0.5 }, wet: 0.32, decay: 1.6, size: 0.85 });
+  const reverb = () => engine.audio.reverb({ sends: { sfx: 0.5 }, wet: 0.32, decay: 1.6, size: 0.85 });
+  if (engine.audio.running) reverb(); else engine.events.once('audio:ready', reverb);
   // Leave headroom for several staggered broadsides landing on the same frame.
   engine.audio.addNode('sfx', ctx => {
     const limiter = ctx.createDynamicsCompressor();

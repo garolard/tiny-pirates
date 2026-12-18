@@ -1,0 +1,15 @@
+export const specs = [{
+  name: 'Audio unlock and broadside',
+  url: '/?fresh=1',
+  async run({ check, ev, page, frames }) {
+    await page.locator('.threedog-title button').first().click({ timeout: 5000 });
+    await page.waitForFunction(() => engine.audio.running && engine.input.enabled, null, { timeout: 5000 });
+    await frames(30);
+    const mix = await ev(() => engine.audio.info);
+    check('Sea layers are active after Start', mix.voices.water && mix.voices.wind && mix.voices.wash, mix);
+    check('Guns and impacts have a reverb send', mix.reverb?.built, mix);
+    await ev(() => engine.ops.run('ship.fire', { ship: 'player', x: -18, z: 0 }));
+    await frames(8);
+    check('A broadside starts cannon voices', await ev(() => engine.audio.info.voices.cannon > 0));
+  },
+}];
