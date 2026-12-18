@@ -21,6 +21,17 @@ export const sound = {
 };
 
 export const sounds = {
+  chain(a, { down }, out) {
+    for (let i = 0; i < 6; i++) {
+      const delay = down ? i * 0.057 : i * 0.09;
+      const freq = down ? 1250 - i * 80 : 850 + i * 80;
+      a.playTone({ out, delay, freq, vol: 0.065, dur: 0.16 });
+      a.playTone({ out, delay, freq: freq * 2.37, vol: 0.03, dur: 0.08 });
+      a.playNoise({ out, delay, freq: 2800, vol: 0.13, dur: 0.07 });
+    }
+    a.playNoise({ out, delay: down ? 0.34 : 0.55, freq: down ? 820 : 390, vol: 0.47, dur: down ? 0.83 : 0.23 });
+    return 1.2;
+  },
   cannon(a, { pitch }, out) {
     // Powder crack, the report of the barrel and a low rolling echo.
     a.playNoise({ out, freq: 2400 * pitch, vol: 0.45, dur: 0.13 });
@@ -60,6 +71,9 @@ export const sounds = {
 };
 
 export function createSound(engine, ships) {
+  engine.events.on('ship:anchor', ({ id, anchored }) => {
+    if (id === ships.player?.id) engine.audio.playSfx('chain', { params: { down: anchored } });
+  });
   engine.audio.reverb({ sends: { sfx: 0.5 }, wet: 0.32, decay: 1.6, size: 0.85 });
   // Leave headroom for several staggered broadsides landing on the same frame.
   engine.audio.addNode('sfx', ctx => {
