@@ -50,45 +50,50 @@ export function createSea(engine, ctx) {
   mat.normalNode = transformNormalToView(n);
 
   // Bend the view of the bottom as each wave passes.
-  const bed = p.add(n.xz.mul(2.4));
+  const ripple = mx_noise_float(vec3(p.mul(vec2(0.85, 2.8)).sub(vec2(uT.mul(0.4), uT)), uT.mul(0.35)));
+  const bed = p.add(n.xz.mul(1.65)).add(ripple.mul(0.2));
   // depth zones: a slow fractal field decides deep, mid, shallow, sand; banded into steps like painted pixel art
-  const field = mx_fractal_noise_float(vec3(bed.mul(0.0095), 0.0), 3, 2.0, 0.5);
-  const shallowRaw = smoothstep(0.1, 0.5, field);
-  const shallow = floor(shallowRaw.mul(5).add(mx_cell_noise_float(vec3(floor(bed.mul(1.5)), 0)).mul(0.35))).div(5);   // dithered band edges
-  let base = mix(col(SEA.deep), col(SEA.mid), smoothstep(-0.35, -0.02, field));
+  const field = mx_fractal_noise_float(vec3(bed.mul(0.012), 0.0), 3, 2.0, 0.5);
+  const shallowRaw = smoothstep(0.04, 0.53, field);
+  const shallow = floor(shallowRaw.mul(7).add(mx_cell_noise_float(vec3(floor(bed.mul(1.5)), 0)).mul(0.35))).div(7);   // dithered band edges
+  let base = mix(col(SEA.deep), col(SEA.mid), smoothstep(-0.42, 0.08, field));
   base = mix(base, col(SEA.shallow), clamp(shallow.mul(1.6), 0, 1));
   base = mix(base, col(SEA.sand), clamp(shallow.sub(0.6).mul(2.5), 0, 1));
   // reef and weed blobs on the sand
   const reefN = mx_noise_float(vec3(bed.mul(0.3), 3.7));
-  const reef = step(0.38, reefN).mul(step(0.55, shallowRaw));
+  const reef = step(0.3, reefN).mul(step(0.55, shallowRaw));
   base = mix(base, col(SEA.reef), reef.mul(0.6));
   base = mix(base, col(SEA.coral), step(0.3, mx_noise_float(vec3(bed.mul(0.5), 9.1))).mul(reef).mul(step(0.75, shallowRaw)).mul(0.5));
   // Dark lee faces, transmitted light through the thin upper ridge.
   const lee = smoothstep(-0.04, 0.29, W.gx.mul(uSun.x).add(W.gz.mul(uSun.z)));
-  base = mix(base, col(0x102957), smoothstep(0, 0.85, crest.negate()).mul(0.55));
-  base = base.mul(lee.mul(0.57).oneMinus());
+  base = mix(base, col(0x102957), smoothstep(0, 0.85, crest.negate()).mul(0.34));
+  base = base.mul(lee.mul(0.38).oneMinus());
   const rim = smoothstep(0.22, 0.85, crest).mul(lee.mul(0.65).oneMinus());
-  base = mix(base, col(0x42e1cb), rim.mul(0.64));
+  base = mix(base, col(0x42e1cb), rim.mul(0.46));
 
   // caustics: thin lines of a moving cell pattern, strongest in the shallows
   const cA = mx_worley_noise_vec2(vec3(bed.mul(0.13).add(vec2(uT.mul(0.02), uT.mul(0.012))), uT.mul(0.12)));
   const cB = mx_worley_noise_vec2(vec3(bed.mul(0.19).sub(vec2(uT.mul(0.015), 0)), uT.mul(0.09).add(7)));
   const caustic = smoothstep(0, 0.03, cA.y.sub(cA.x)).oneMinus()
     .max(smoothstep(0, 0.025, cB.y.sub(cB.x)).oneMinus().mul(0.6))
-    .mul(float(0.012).add(shallowRaw.mul(shallowRaw).mul(0.36)));
+    .mul(float(0.009).add(shallowRaw.mul(shallowRaw).mul(0.21)));
 
   // The travelling ridge crosses zero slope along the main swell direction.
   const grain = mx_noise_float(vec3(p.mul(1.4), uT.mul(0.6)));
-  const slope = W.gz.sub(W.gx.mul(0.36)).add(grain.mul(0.05));
-  const lip = smoothstep(0.004, 0.036, slope.abs()).oneMinus();
-  const foam = lip.mul(smoothstep(0.43, 0.88, crest.add(grain.mul(0.21))));
+  const slope = W.gz.sub(W.gx.mul(0.36)).add(grain.mul(0.09));
+  const lip = smoothstep(0.005, 0.048, slope.abs()).oneMinus();
+  const spray = crest.add(grain.mul(0.28)).add(ripple.mul(0.18));
+  const foam = smoothstep(0.28, 0.68, lip.mul(smoothstep(0.32, 0.85, spray)));
 
-  // Grazing faces reflect a bright strip of sky. Sun flecks follow the tilting facets.
+  // Slivers of sky break up across wind ripples. Only the smallest facets flash white.
   const reflected = reflect(uView, n);
-  const horizon = smoothstep(0.06, 0.36, reflected.y).oneMinus();
-  const sky = col(0x90dafa).mul(horizon.mul(0.32));
-  const spec = dot(reflected, uSun).max(0);
-  const glint = spec.pow(48).mul(0.24).add(spec.pow(320).mul(1.2));
+  const horizon = smoothstep(-0.2, 0.4, reflected.y.add(ripple.mul(0.24))).oneMinus();
+  const sky = col(0x74c9ff).mul(horizon.mul(0.14));
+  const glitterDir = normalize(vec3(uSun.x, uSun.y, uSun.z.negate()));
+  const spec = dot(reflected, glitterDir).add(ripple.mul(0.12));
+  const glint = smoothstep(0.90, 1.08, spec).mul(0.13)
+    .add(step(1.035, spec).mul(0.8))
+    .add(smoothstep(0.58, 0.72, ripple).mul(smoothstep(-0.25, 0.5, crest)).mul(0.65));
 
   mat.colorNode = mix(base, col(SEA.foam), foam);
   mat.emissiveNode = sky.add(col(SEA.caustic).mul(caustic.mul(0.42)))

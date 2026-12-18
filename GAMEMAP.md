@@ -32,7 +32,7 @@ Content: none (no content/ folder)
      the rest of DESIGN.md, never a technique example. One line each; add to it whenever the user reacts to a shot. -->
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
 - Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions, teal wave faces and broken ridge foam.
-- Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement.
+- Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement. Wind ripples break the reflections into small glints over blue channels and mint shoals.
 - Not for this game: (not written yet)
 
 #### Picture and controls
@@ -108,7 +108,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | main.js | 58 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/index.js | 57 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
-| picture/sea.js | 120 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 125 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 144 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/voxel.js | 69 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
 

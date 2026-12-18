@@ -3,15 +3,15 @@
 // deep blue water between, warm wood ships with cream sails, white foam and caustic lines.
 
 export const SEA = {
-  deep: 0x15467f,       // open water between the shallows
-  mid: 0x1f74a8,
-  shallow: 0x37a9bd,    // over sand
-  sand: 0x86d3c1,       // the brightest shallow
-  reef: 0x2f6f5a,       // weed and coral blobs on the sand
-  coral: 0x9b6a6a,
+  deep: 0x193572,       // open water between the shallows
+  mid: 0x187cac,
+  shallow: 0x1cc3cc,    // over sand
+  sand: 0x79e8c9,       // the brightest shallow
+  reef: 0x148b87,       // weed and coral blobs on the sand
+  coral: 0xf08c79,
   foam: 0xeefcff,
   caustic: 0xb8f4ff,
-  background: 0x15467f,
+  background: 0x193572,
 };
 
 export const WOOD = {
