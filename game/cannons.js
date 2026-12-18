@@ -8,7 +8,7 @@ import { KINDS } from './ships.js';
 
 export const MUZZLE = 27;        // m/s
 export const RANGE = { min: 8, max: 58 };
-const GRAVITY = 9.8;
+const GRAVITY = 9.8, STAGGER = 0.09, BALL_LIFE = 6;
 const ARC = { min: (35 * Math.PI) / 180, max: (145 * Math.PI) / 180 };   // the broadside's arc off the bow
 
 /** @param {any} engine @param {{ ships: any, fx: any }} deps */
@@ -42,7 +42,7 @@ export function createCannons(engine, { ships, fx }) {
     const aimX = sh.x + ax * dist, aimZ = sh.z + az * dist;
     // the roll at this moment: the firing side up sends balls long, down sends them short
     const tilt = sh.roll * side * 0.9;
-    const guns = sh.model.guns.filter(g => g.side === side).map(g => {
+    const guns = sh.model.guns.filter(g => g.side === side).map((g, index) => {
       const mx = sh.x + rx * g.x + fx * g.z, mz = sh.z + rz * g.x + fz * g.z, my = sh.heave + g.y + Math.sin(sh.roll) * g.x;
       // each gun aims at the point shifted by its place along the hull, so a volley lands in a line
       const gx = aimX + fx * g.z - mx, gz = aimZ + fz * g.z - mz, d = Math.hypot(gx, gz);
@@ -51,20 +51,22 @@ export function createCannons(engine, { ships, fx }) {
       let yaw = Math.atan2(gx, gz);
       if (opts.spread) { elev += (engine.random.next() - 0.5) * 0.03; yaw += (engine.random.next() - 0.5) * 0.04; }
       const hz = Math.cos(elev) * MUZZLE;
-      return { gun: g, x: mx, y: my, z: mz, v: [Math.sin(yaw) * hz + fx * sh.speed, Math.sin(elev) * MUZZLE, Math.cos(yaw) * hz + fz * sh.speed] };
+      return { gun: g, delay: index * STAGGER, x: mx, y: my, z: mz, v: [Math.sin(yaw) * hz + fx * sh.speed, Math.sin(elev) * MUZZLE, Math.cos(yaw) * hz + fz * sh.speed] };
     });
     return { side, clamped, aimX, aimZ, dist, guns };
   }
 
   /** Where a launched ball meets the water (for the preview) */
-  function trace(x, y, z, v, steps = 70) {
+  function trace(x, y, z, v, delay = 0) {
     const pts = [];
     let [vx, vy, vz] = v;
-    const t = engine.time.now('world'), dt = 0.06;
+    const t = engine.time.now('world') + delay, dt = engine.time.dt('world');
+    const steps = dt > 0 ? Math.ceil(BALL_LIFE / dt) : 0;
     for (let i = 0; i < steps; i++) {
-      x += vx * dt; y += vy * dt; z += vz * dt; vy -= GRAVITY * dt;
+      vy -= GRAVITY * dt;
+      x += vx * dt; y += vy * dt; z += vz * dt;
       pts.push([x, y, z]);
-      if (vy < 0 && y < waveHeight(x, z, t)) break;
+      if (vy < 0 && y < waveHeight(x, z, t + (i + 1) * dt)) break;
     }
     return pts;
   }
@@ -83,7 +85,7 @@ export function createCannons(engine, { ships, fx }) {
     run(e, { ship, x, z }) {
       const sh = ships.get(ship), p = plan(sh, x, z, { spread: true });
       sh.reload[String(p.side)] = KINDS[sh.kind].reload;
-      p.guns.forEach((g, i) => queue.push({ at: clock + i * 0.09 + engine.random.next() * 0.04, ship: sh, gun: g.gun, v: g.v }));
+      p.guns.forEach(g => queue.push({ at: clock + g.delay + engine.random.next() * 0.04, ship: sh, gun: g.gun, v: g.v }));
       sh.rollV -= p.side * 0.35;   // recoil heels the ship away from the guns
       engine.events.emit('ship:fire', { id: sh.id, side: p.side, x: p.aimX, z: p.aimZ });
       return { side: p.side, guns: p.guns.length };
@@ -130,7 +132,7 @@ export function createCannons(engine, { ships, fx }) {
       if (!sh.alive) continue;
       const fx0 = Math.sin(sh.h), fz0 = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h), g = q.gun;
       const x = sh.x + rx * g.x + fx0 * g.z, z = sh.z + rz * g.x + fz0 * g.z, y = sh.heave + g.y + Math.sin(sh.roll) * g.x;
-      balls.spawn({ x, y, z, vx: q.v[0], vy: q.v[1], vz: q.v[2], owner: ships.list.indexOf(sh), life: 6, dmg: sh.team === 'player' ? 6 + engine.random.next() * 4 : 3.5 + engine.random.next() * 3 });   // enemy crews are worse gunners
+      balls.spawn({ x, y, z, vx: q.v[0], vy: q.v[1], vz: q.v[2], owner: ships.list.indexOf(sh), life: BALL_LIFE, dmg: sh.team === 'player' ? 6 + engine.random.next() * 4 : 3.5 + engine.random.next() * 3 });   // enemy crews are worse gunners
       engine.audio.playSfx('cannon', { at: [x, y, z] });
       fx.smoke(x, y, z, rx * g.side, rz * g.side);
     }

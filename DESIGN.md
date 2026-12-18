@@ -11,7 +11,7 @@
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
-**Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings) → release a staggered broadside → reload that side while turning the other one toward the next ship.
+**Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → reload that side while turning the other one toward the next ship.
 
 **Why this version**: the thinnest slice that proves feel (helm, waves, broadside aim) and look (voxel ships on a pixel sea) before adding wind or a world map. Checked with scenarios (anchor, lose) and live shots.
 

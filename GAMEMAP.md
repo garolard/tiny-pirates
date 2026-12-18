@@ -18,7 +18,7 @@ Content: none (no content/ folder)
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
-**Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings) → release a staggered broadside → reload that side while turning the other one toward the next ship.
+**Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → reload that side while turning the other one toward the next ship.
 
 **Why this version**: the thinnest slice that proves feel (helm, waves, broadside aim) and look (voxel ships on a pixel sea) before adding wind or a world map. Checked with scenarios (anchor, lose) and live shots.
 
@@ -102,10 +102,10 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 |---|---|---|
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 73 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
-| game/cannons.js | 143 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/cannons.js | 145 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
-| game/player.js | 107 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
+| game/player.js | 109 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 210 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 129 | @ts-check |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |

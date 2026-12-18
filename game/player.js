@@ -74,11 +74,13 @@ export function createPlayer(engine, { ships, cannons }) {
     const marks = new Path2D();
     const arc = new Path2D();
     pl.guns.forEach((g, index) => {
-      const points = cannons.trace(g.x, g.y, g.z, g.v);
+      // Each gun leaves from a moving deck. Use the current course until its turn in the volley.
+      const advance = sh.speed * g.delay;
+      const points = cannons.trace(g.x + Math.sin(sh.h) * advance, g.y, g.z + Math.cos(sh.h) * advance, g.v, g.delay);
       const middle = index === Math.floor(pl.guns.length / 2);
       points.forEach(([x, y, z], i) => {
         const last = i === points.length - 1;
-        if (!middle && !last) return;
+        if (!last && (!middle || i % 3)) return;
         screen.set(x, y, z).project(cam);
         const px = Math.round((1 + screen.x) * w / 2), py = Math.round((1 - screen.y) * h / 2);
         if (middle) arc.lineTo(px, py);
@@ -97,7 +99,7 @@ export function createPlayer(engine, { ships, cannons }) {
       ctx.setLineDash([]);
       ctx.stroke(marks);
     }
-    aim.label = side + '  /  ' + status;
+    aim.label = side + '  /  ' + Math.round(pl.dist) + ' m  /  ' + status;
     aim.color = color;
   }
 
