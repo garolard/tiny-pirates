@@ -31,4 +31,4 @@ export function createTitleScene(engine, ctx, material) {
   ctx.track(engine.events.on('ui:open', show));
 }
 
-export const titleTime = engine => engine.time.now('real') * 0.55;
+export const titleTime = engine => engine.time.now('ambient') * 0.55;
