@@ -3,59 +3,43 @@
 // the controls line and the end-of-battle banner. Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
-const CSS = `
-.pz-hud { position:absolute; inset:0; pointer-events:none; font: bold 13px/1.2 "Courier New", ui-monospace, monospace; color:#fff7e0;
-  text-shadow: 2px 2px 0 #1b0f06; image-rendering: pixelated; letter-spacing: 0.5px; }
-.pz-panel { position:absolute; background:#0a2136f5; border:2px solid #071423; box-shadow: inset 0 0 0 1px #be9652, 3px 3px 0 #0006; padding:6px 8px; }
-.pz-bar { height:12px; background:#2a1608; border:2px solid #2a1608; display:flex; gap:2px; }
-.pz-seg { flex:1; background:#d23a2a; box-shadow: inset 0 -3px 0 #8e1f16, inset 0 2px 0 #ff8a6a; }
-.pz-seg.off { background:#3d2414; box-shadow:none; }
-.pz-top { left:12px; top:12px; width:260px; }
-.pz-bl { left:12px; bottom:12px; width:200px; }
-.pz-br { right:12px; bottom:12px; width:220px; }
-.pz-row { display:flex; justify-content:space-between; align-items:center; margin:3px 0; }
-.pz-reload { height:8px; background:#2a1608; flex:1; margin-left:8px; border:2px solid #2a1608; }
-.pz-reload > i { display:block; height:100%; background:#f2c230; }
-.pz-reload.ready > i { background:#55e8c5; }
-.pz-foe { position:absolute; transform:translate(-50%,-100%); width:64px; }
-.pz-foe .pz-bar { height:6px; border-width:1px; gap:1px; }
-.pz-foe span { display:block; text-align:center; background:#08182ee6; padding:2px; font-size:11px; white-space:nowrap; margin-bottom:2px; }
-.pz-arrow { position:absolute; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-bottom:14px solid #e03a2a;
-  filter: drop-shadow(2px 2px 0 #1b0f06); transform-origin:50% 50%; }
-.pz-help { left:50%; bottom:12px; transform:translateX(-50%); font-size:12px; padding:4px 10px; opacity:0.92; white-space:nowrap; }
-@media(max-width:1060px) { .pz-help { bottom:112px; max-width:90%; white-space:normal; text-align:center; } }
-.pz-banner { left:50%; top:38%; transform:translate(-50%,-50%); text-align:center; padding:18px 28px; pointer-events:auto; }
-.pz-banner h1 { margin:0 0 8px; font-size:34px; letter-spacing:3px; }
-.pz-banner button { font:inherit; font-size:16px; color:#fff7e0; background:#2f6f5a; border:3px solid #1b0f06; padding:6px 14px; cursor:pointer;
-  box-shadow: inset 0 -3px 0 #1d4a3b; text-shadow: 2px 2px 0 #1b0f06; }
-.pz-anchor.on { color:#7fd0ff; }
-.pz-msg { left:50%; top:62%; transform:translateX(-50%); font-size:14px; background:none; border:none; box-shadow:none; }
-`;
+import { KINDS } from './ships.js';
+import '../picture/hud.css';
+
+const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
+const gun = icon('<path fill="#a5c5ce" d="M0 3h4v1h4v1h4v1h2v4H6V9H3V8H0z"/><path fill="#ffbe58" d="M0 3h2v5H0zm7 7h8v2H7zm1 2h4v3H8z"/>');
 
 /** @param {any} engine @param {{ ships: any, battle: any, player: any }} deps */
 export function createHud(engine, { ships, battle, player }) {
   const root = engine.ui.root;
-  const style = document.createElement('style'); style.textContent = CSS;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
-    <div class="pz-panel pz-top"><div class="pz-row"><span id="pz-name">SLOOP</span><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div></div>
+
+    <div class="pz-panel pz-row pz-top">
+      ${icon('<path fill="#fff3cd" d="M8 0h1v11H2V9h2V7h1V5h2V3h1zm2 3h1v2h1v2h1v2h1v2h-4z"/><path fill="#e24735" d="M9 0h5v2H9z"/><path fill="#fcbb59" d="M0 12h16v1h-2v2H3v-1H1v-1H0z"/><path fill="#60ded6" d="M2 15h12v1H2z"/>')}
+      <div class="pz-hull"><div class="pz-row"><b>Sloop</b><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div></div>
+    </div>
+    <div class="pz-panel pz-row pz-enemies">
+      ${icon('<path fill="#fc6656" d="M2 1h2v1h10v1h-1v1h-2v2h2v1h1v1H4v7H2z"/><path fill="#ffdb88" d="M2 0h2v2H2zm0 2h1v13H2z"/>')}
+      <b>Enemies</b><span id="pz-foes"></span>
+    </div>
     <div class="pz-panel pz-bl">
-      <div class="pz-row"><span>SAILS</span><span id="pz-sail"></span></div>
-      <div class="pz-row"><span>SPEED</span><span id="pz-speed"></span></div>
-      <div class="pz-row pz-anchor" id="pz-anchor"><span>ANCHOR</span><span id="pz-anchor-t"></span></div>
+      <div class="pz-row">${icon('<path fill="#ffe5ae" d="M7 1h2v12H0v-2h2V9h2V6h2V4h1zm3 3h1v2h1v2h1v2h1v3h-4zM1 14h14v1H1z"/>')}<span>Sails <span id="pz-sail"></span></span><strong id="pz-speed"></strong></div>
+      <div class="pz-row" id="pz-anchor">${icon('<path fill="#ffce76" fill-rule="evenodd" d="M6 0h4v1h1v3h-1v1H9v1h4v2H9v5h2v-1h2V9h3v3h-1v1h-2v1h-2v1H9v1H7v-1H5v-1H3v-1H1v-1H0V9h3v3h2v1h2V8H3V6h4V5H6V4H5V1h1zm1 2v1h2V2z"/>')}<span>Anchor</span><strong id="pz-anchor-t"></strong></div>
     </div>
     <div class="pz-panel pz-br">
-      <div class="pz-row"><span>PORT</span><div class="pz-reload" id="pz-r1"><i></i></div></div>
-      <div class="pz-row"><span>STARBOARD</span><div class="pz-reload" id="pz-r-1"><i></i></div></div>
-      <div class="pz-row"><span>ENEMIES</span><span id="pz-foes"></span></div>
+      <div class="pz-row">${gun}<span>Port</span><div class="pz-reload" id="pz-r1"><i></i></div></div>
+      <div class="pz-row">${gun}<span>Starboard</span><div class="pz-reload" id="pz-r-1"><i></i></div></div>
     </div>
-    <div id="pz-help" class="pz-panel pz-help">W/S sails · A/D rudder · E anchor · hold mouse to aim · release to fire</div>
-    <div class="pz-panel pz-msg" id="pz-msg"></div>
+    <div class="pz-help" id="pz-help"><span id="pz-keys"><kbd data-keys="moveForward moveBack"></kbd> Sails
+      <kbd data-keys="moveLeft moveRight"></kbd> Turn <kbd data-keys="anchor"></kbd> Anchor
+      <span><kbd data-keys="aim"></kbd> Hold to aim · Release to fire</span></span><span id="pz-aim"></span></div>
+    <div class="pz-msg" id="pz-msg"></div>
     <div class="pz-panel pz-banner" id="pz-banner" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s" style="margin-bottom:12px"></div><button id="pz-again">Sail again</button></div>`;
-  root.append(style, hud);
+  root.append(hud);
   const $ = id => /** @type {HTMLElement} */ (hud.querySelector('#' + id));
-  const help = $('pz-help'), controls = help.textContent;
-  const SEGS = 20;
+  const keys = hud.querySelectorAll('kbd');
+  const SEGS = 15;
   $('pz-hpbar').innerHTML = '<i class="pz-seg"></i>'.repeat(SEGS);
   $('pz-again').addEventListener('click', () => engine.ops.run('battle.restart', {}, { source: 'player' }), { signal: engine.signal });
 
@@ -81,16 +65,16 @@ export function createHud(engine, { ships, battle, player }) {
   function frame() {
     const sh = ships.player;
     hud.style.display = engine.input.enabled || battle.state.over ? '' : 'none';
+    if (hud.style.display === 'none') return;
     if (sh) {
-      $('pz-hp').textContent = `${Math.ceil(sh.hp)}/${sh.maxHp}`;
+      $('pz-hp').textContent = `${Math.ceil(sh.hp)} / ${sh.maxHp}`;
       fill($('pz-hpbar'), sh.hp / sh.maxHp);
-      const notches = Math.round(sh.sail * 4);
-      $('pz-sail').textContent = sh.anchored ? 'FURLED' : '▮'.repeat(notches) + '▯'.repeat(4 - notches);
+      $('pz-sail').textContent = sh.anchored ? 'furled' : Math.round(sh.sail * 100) + '%';
       $('pz-speed').textContent = `${(Math.abs(sh.speed) * 1.94).toFixed(1)} kn`;
       $('pz-anchor').classList.toggle('on', sh.anchored);
-      $('pz-anchor-t').textContent = sh.anchored ? 'DOWN (E)' : 'UP (E)';
+      $('pz-anchor-t').textContent = sh.anchored ? 'Down' : 'Up';
       for (const side of ['1', '-1']) {
-        const r = $('pz-r' + side), k = sh.reload[side], max = { sloop: 2.6, brig: 3.8, galleon: 4.6 }[sh.kind];
+        const r = $('pz-r' + side), k = sh.reload[side], max = KINDS[sh.kind].reload;
         /** @type {HTMLElement} */ (r.firstElementChild).style.width = `${(1 - k / max) * 100}%`;
         r.classList.toggle('ready', k <= 0);
       }
@@ -120,11 +104,13 @@ export function createHud(engine, { ships, battle, player }) {
     }
     for (const [id, f] of foes) if (!ships.get(id)) { f.el.remove(); f.arrow.remove(); foes.delete(id); }
 
-    const caption = player.aim.label || controls;
-    if (help.textContent !== caption) {
-      help.textContent = caption;
-      help.style.color = player.aim.label ? player.aim.color : '';
+    $('pz-keys').hidden = !!player.aim.label;
+    for (const key of keys) {
+      const label = key.dataset.keys.split(' ').map(action => engine.input.label(action).split('/')[0] || '–').join('/');
+      if (key.textContent !== label) key.textContent = label;
     }
+    $('pz-aim').textContent = player.aim.label;
+    $('pz-aim').style.color = player.aim.color;
 
     // a refused shot says why, briefly
     const msg = engine.time.now('real') - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : '';

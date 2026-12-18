@@ -63,7 +63,7 @@ Picture intent (optional): bright, saturated
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
 | Bots | Close in, circle at preferred range, lead and miss by distance and roll | game/bots.js |
 | Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
-| FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD | game/fx.js, game/hud.js |
+| FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel icons, exact sail trim and key hints (picked, not asked) | game/fx.js, game/hud.js |
 
 Design files: (none)
 
@@ -101,7 +101,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/bots.js | 73 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 138 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/fx.js | 102 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
-| game/hud.js | 145 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
+| game/hud.js | 131 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 106 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 209 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
