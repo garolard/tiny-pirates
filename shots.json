@@ -1,8 +1,8 @@
 [
   {"name": "start"},
   {"name": "battle", "play": true},
-  {"name": "coast", "cam": "0,14,-198,0,1,-216,55", "play": true},
-  {"name": "redoubt", "cam": "82,24,-176,82,1,-200,34", "play": true},
+  {"name": "coast", "cam": "-11,16,300,-11,1,272,55", "play": true},
+  {"name": "redoubt", "cam": "-17,24,242,-17,1,218,34", "play": true},
   {"name": "dusk", "time": "17:32", "weather": "clear", "cam": "18,38,19,18,1,-17,48", "play": true},
   {"name": "night", "time": "23:00", "weather": "clear", "cam": "18,38,19,18,1,-17,48", "play": true},
   {"name": "storm", "time": "13:00", "weather": "storm", "play": true},

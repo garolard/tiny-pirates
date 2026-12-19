@@ -50,7 +50,7 @@
   position:absolute; left:50%; bottom:var(--pad); transform:translateX(-50%); text-align:center;
   padding:8px 12px; background:#071b30e0; box-shadow:0 2px #07132899; white-space:nowrap;
 }
-.pz-help kbd { display:inline-block; padding:2px 4px; background:#284258; border-bottom:2px solid #577487; color:var(--gold); font:bold 12px monospace; }
+.pz-help kbd, .pz-chart kbd { display:inline-block; padding:2px 4px; background:#284258; border-bottom:2px solid #577487; color:var(--gold); font:bold 12px monospace; }
 .pz-help kbd:not(:first-child), #pz-keys span { margin-left:9px; white-space:nowrap; }
 .pz-msg { bottom:24%; color:#ffb08e; }
 @media(max-width:980px) {
@@ -91,3 +91,8 @@
   box-shadow:inset 0 3px #fff3a4, inset 0 -5px #c46b2d;
 }
 .pz-banner button:is(:hover,:focus-visible) { outline:2px solid #ffe6a2; }
+/* The sea chart (game/map.js): centered over the view, crisp pixels */
+.pz-chart { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; background:#06172a66; }
+.pz-chart[hidden] { display:none; }
+.pz-chart .pz-panel { position:static; }
+.pz-chart canvas { display:block; margin-top:8px; width:min(78vh, 86vw); height:auto; aspect-ratio:1; image-rendering:pixelated; border:2px solid var(--ink, #06172a); }

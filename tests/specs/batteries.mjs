@@ -22,8 +22,9 @@ export const specs = [{
       cannons.fixed(6, false);
       const blocked = cannons.balls.count;
       wall.remove();
-      const island = engine.scene.getObjectByName('bastion-2').position;
-      Object.assign(sh, { x: island.x * 0.9, z: island.z * 0.9 });
+      // Off the first island battery, 15 m out along the way it faces.
+      const tower = engine.scene.getObjectByName('bastion-2'), b = tower.rotation.y;
+      Object.assign(sh, { x: tower.position.x + Math.sin(b) * 15, z: tower.position.z + Math.cos(b) * 15 });
       cannons.fixed(1 / 60, false);
       return { hit, lit, angle: gun.rotation.x, reload, over, blocked, outer: cannons.balls.count };
     });
@@ -31,6 +32,6 @@ export const specs = [{
     check('Harbor gun depresses and hits an exposed ship', result.angle > 0 && result.hit?.id === 'player', result);
     check('No extra shots during reload or after victory', !result.reload && !result.over, result);
     check('Guns hold fire behind cover', !result.blocked, result);
-    check('Approaching an armed outer island draws fire', result.outer === 1, result);
+    check('Approaching an armed island draws fire', result.outer === 1, result);
   },
 }];

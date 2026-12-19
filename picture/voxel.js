@@ -1,5 +1,6 @@
 // @ts-check
 // A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer faces, flat normals and vertex colors.
+// meshColumns does the same for a height map (island terrain), far faster than a VoxelGrid of that size.
 import { THREE } from 'threedog';
 import { GLASS, WINDOW } from './palette.js';
 
@@ -65,6 +66,48 @@ export function meshVoxels(grid, { size, origin = [0, 0, 0], jitter = 0.06 }) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('lamp', new THREE.Float32BufferAttribute(lamps, 1));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+
+/**
+ * Columns of voxels from a height map, for terrain too large for VoxelGrid: one top face per column and side faces only where a neighbor is lower.
+ * heights[i + j * w] is the top cell (y) of column (x0 + i, z0 + j), or NaN for no column; every column starts at `bottom`.
+ * color(x, y, z, top) picks a cell's color (top: the cell is the column's highest).
+ * @param {{ x0: number, z0: number, w: number, d: number, heights: Float32Array, bottom: number, size: number, jitter?: number,
+ *   color: (x: number, y: number, z: number, top: boolean) => number }} o
+ */
+export function meshColumns({ x0, z0, w, d, heights, bottom, size, jitter = 0.1, color }) {
+  const pos = [], nor = [], col = [], idx = [];
+  const c = new THREE.Color();
+  const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= d ? NaN : heights[i + j * w]);
+  const quad = (f, x, y, z, hex) => {
+    c.setHex(hex, THREE.SRGBColorSpace);
+    const k = f.shade * (1 + (hash3(x, y, z) - 0.5) * 2 * jitter);
+    const base = pos.length / 3;
+    for (const v of f.c) {
+      pos.push((x + v[0]) * size, (y + v[1]) * size, (z + v[2]) * size);
+      nor.push(...f.n);
+      col.push(c.r * k, c.g * k, c.b * k);
+    }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
+    const h = heights[i + j * w];
+    if (Number.isNaN(h)) continue;
+    const x = x0 + i, z = z0 + j;
+    quad(FACES[2], x, h, z, color(x, h, z, true));
+    for (const f of [FACES[0], FACES[1], FACES[4], FACES[5]]) {
+      const n = at(i + f.n[0], j + f.n[2]);
+      for (let y = Math.max(bottom, Number.isNaN(n) ? bottom : n + 1); y <= h; y++) quad(f, x, y, z, color(x, y, z, y === h));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('lamp', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1));
   g.setIndex(idx);
   g.computeBoundingSphere();
   return g;

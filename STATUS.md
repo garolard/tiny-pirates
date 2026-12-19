@@ -4,6 +4,7 @@
 
 **Done** (item, its files)
 - Sea with shared wave function: game/waves.js, picture/sea.js
+- Archipelago (large, medium, small islands and an atoll) in game/archipelago.js and picture/islands.js; sea chart (M) in game/map.js.
 - Solid shores, harbor and coastal batteries in game/coast.js, game/cannons.js, picture/islands.js, picture/harbor.js and picture/batteries.js. The harbor and redoubt views in shots.json frame both types of fortification.
 - Calendar, weather, cloud shadows, mist, rain, wind-driven waves and lightning in main.js, game/waves.js, picture/daylight.js, picture/lightning.js and picture/sea.js. The dusk, night, storm and mist views are in shots.json.
 - Dusk lamps, rotating beacon, sea ambience, harbor wildlife, rolling thunder, timber creaks and combat audio in picture/beacon.js, picture/shipModel.js and game/sound.js
@@ -15,7 +16,7 @@
 - `npx threedog check`: passed, 0 warnings.
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).
 - `npx threedog verify lose`: PASS (a passive player is sunk; battle.over = lost).
-- `npx threedog test` passed 76 checks (incl. wind: sailing trim, sloop faster downwind, save, veer) including weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
+- `npx threedog test` passed 85 checks (incl. wind; chart open/close and live marker; archipelago sizes, channels, open battle waters, armed islands) including weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
 - Battle results and replay: scripted in tests/specs/results.mjs. Aim preview, wakes and splashes checked visually.
 
 **Open problems**
@@ -26,4 +27,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-1. Bots that use the wind (approach from upwind). 2. Ammo types (chain, grape).
+1. Something to find on the islands (exploration payoff). 2. Bots that use the wind. 3. Ammo types (chain, grape).

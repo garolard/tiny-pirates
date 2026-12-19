@@ -1,19 +1,20 @@
 export const specs = [{
-  name: 'Grounding and escape at the north beach',
+  name: 'Grounding and escape at an island beach',
   url: '/?fresh=1&play=1',
   async run({ check, ev }) {
     const result = await ev(() => {
       const sh = ships.player;
-      const island = engine.scene.getObjectByName('island-0').position;
-      Object.assign(sh, { x: 0, z: island.z + 13, h: Math.PI, speed: 9, sail: 1 });
+      // A one-lobe island: its beach is a plain circle, approached from the south heading north.
+      const { x, z, r } = islands.find(i => i.kind === 'small' && i.circles.length === 1).circles[0];
+      Object.assign(sh, { x, z: z + r + 5.4, h: Math.PI, speed: 9, sail: 1, vx: 0, vz: 0 });
       for (let i = 0; i < 60; i++) ships.fixed(1 / 60);
-      const gap = sh.z - island.z;
+      const gap = sh.z - z - r;
       const speed = sh.speed;
       sh.h = 0;
       for (let i = 0; i < 120; i++) ships.fixed(1 / 60);
-      return { gap, speed, escaped: sh.z - island.z > gap + 1 };
+      return { gap, speed, escaped: sh.z - z - r > gap + 1 };
     });
-    check('Bow stops short of land', result.gap > 10 && result.gap < 12 && result.speed < 0.1, result);
+    check('Bow stops short of land', result.gap > 2.4 && result.gap < 4.4 && result.speed < 0.1, result);
     check('Sailing away from contact works', result.escaped, result);
   },
 }, {

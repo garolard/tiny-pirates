@@ -46,7 +46,7 @@ export function createHud(engine, { ships, battle, player }) {
       <div class="pz-row">${gun}<span>Starboard</span><div class="pz-reload" id="pz-r-1"><i></i></div></div>
     </div>
     <div class="pz-help" id="pz-help"><span id="pz-keys"><kbd data-keys="moveForward moveBack"></kbd> Sails
-      <kbd data-keys="moveLeft moveRight"></kbd> Turn <kbd data-keys="anchor"></kbd> Anchor
+      <kbd data-keys="moveLeft moveRight"></kbd> Turn <kbd data-keys="anchor"></kbd> Anchor <kbd data-keys="map"></kbd> Chart
       <span><kbd data-keys="aim"></kbd> Hold to aim · Release to fire</span></span><span id="pz-aim"></span></div>
     <div class="pz-msg" id="pz-msg"></div>
     <div class="pz-panel pz-banner" id="pz-banner" role="dialog" aria-labelledby="pz-banner-t" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s"></div><button id="pz-again">Sail again</button></div>`;

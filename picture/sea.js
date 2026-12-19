@@ -4,13 +4,13 @@
 import { THREE } from 'threedog';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import {
-  uniform, atan, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
+  uniform, texture, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
 } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
 import { createRain } from './rain.js';
 import { titleTime } from './title.js';
-import { COAST, SPACING, HARBOR } from '../game/coast.js';
+import { ARENA, FIELD, coastField } from '../game/coast.js';
 import { WAVES, WAVE_MAX, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
 
@@ -26,6 +26,18 @@ function waveNodes(p, t, s) {
     gx = gx.add(c.mul(w.dx)); gz = gz.add(c.mul(w.dz));
   }
   return { h: h.mul(s), gx: gx.mul(s), gz: gz.mul(s) };
+}
+
+// The coast field as an 8-bit texture: NEAR m on land .. ENCODE - NEAR m out to sea, filtered between cells.
+const NEAR = 16, ENCODE = 64;
+function coastTexture(ctx) {
+  const field = coastField(), n = (2 * FIELD.HALF) / FIELD.RES, bytes = new Uint8Array(n * n);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = Math.round(Math.min(1, Math.max(0, (field[i] + NEAR) / ENCODE)) * 255);
+  const tex = new THREE.DataTexture(bytes, n, n, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  ctx.track({ remove() { tex.dispose(); } });
+  return tex;
 }
 
 const col = hex => vec3(...new THREE.Color().setHex(hex, THREE.SRGBColorSpace).toArray());
@@ -59,12 +71,8 @@ export function createSea(engine, ctx) {
   const ripple = mx_noise_float(vec3(p.mul(vec2(0.85, 2.8)).sub(vec2(uT.mul(0.4), uT)), uT.mul(0.35)));
   const bed = p.add(n.xz.mul(1.65)).add(ripple.mul(0.2));
   // depth zones: a slow fractal field decides deep, mid, shallow, sand; banded into steps like painted pixel art
-  // Snap the bearing to the nearest island so every beach gets a lagoon and a broken surf line.
-  const bearing = floor(atan(p.x, p.y.negate().add(0.0001)).div(SPACING).add(0.5)).mul(SPACING);
-  let coast = length(p.sub(vec2(sin(bearing), cos(bearing).negate()).mul(COAST)));
-  for (const { x, z, radius } of HARBOR) {
-    coast = coast.min(length(p.sub(vec2(x, z))).sub(radius).add(7.6));
-  }
+  // Every beach gets a lagoon and a broken surf line: the distance to the nearest shore comes from the baked coast field (game/coast.js).
+  const coast = texture(coastTexture(ctx), p.add(FIELD.HALF).div(FIELD.HALF * 2)).r.mul(ENCODE).sub(NEAR).add(7.6);
   const shore = coast.add(ripple.mul(0.5));
   const lagoon = smoothstep(7, 24, shore).oneMinus();
   const field = mx_fractal_noise_float(vec3(bed.mul(0.012), 0.0), 3, 2.0, 0.5).add(lagoon.mul(0.8));
@@ -121,6 +129,8 @@ export function createSea(engine, ctx) {
   const fire = col(0xff7822).mul(shine.add(0.1).mul(falloff));
 
   const drops = createRain(engine, ctx, uOffset, uT, hit => waveNodes(hit, uT, uSea).h);
+  // Open ocean past the edge of the sailable sea (where the current turns ships back) darkens.
+  base = mix(base, col(SEA.deep).mul(0.55), smoothstep(ARENA - 15, ARENA + 25, length(p)).mul(0.6));
   const overcast = mix(base, col(0x3e6080), uRain.mul(0.42));
   mat.colorNode = mix(overcast, col(SEA.foam), foam).mul(cloudShadow(positionWorld));
   // Moonlit foam, fading caustics and broken sunset reflections along the exposed wave faces.

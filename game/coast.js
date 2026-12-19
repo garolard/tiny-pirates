@@ -1,11 +1,8 @@
 // @ts-check
-export const ARENA = 230;
-export const COAST = ARENA - 14;
-export const SPACING = Math.PI * 2 / 32;
+// Land: the archipelago's islands (game/archipelago.js) and the harbor at the middle of the sea.
+import { ISLANDS, ARENA } from './archipelago.js';
 
-export const ISLETS = Array.from({ length: 32 }, (_, i) => ({
-  x: Math.sin(i * SPACING) * COAST, z: -Math.cos(i * SPACING) * COAST, radius: 7.6, armed: i % 4 === 2,
-}));
+export { ARENA, ISLANDS };
 
 // A sheltered inlet between two headlands. Piers run north-south, with a clear berth between them.
 export const HARBOR = [
@@ -24,14 +21,16 @@ export const GUN_HEIGHT = 4.875;
 export const BATTERIES = [
   { x: 8.4, z: -10, bearing: -1.05 },
   { x: 35.6, z: -10, bearing: 1.05 },
-  ...ISLETS.flatMap(({ x, z, armed }, i) => armed
-    ? [{ x: x * (1 - 5 / COAST), z: z * (1 - 5 / COAST), bearing: -i * SPACING }] : []),
+  ...ISLANDS.flatMap(isle => isle.batteries),
 ];
-const LAND = [...ISLETS, ...HARBOR].map(l => ({ ...l, halfLength: 0 })).concat(PIERS);
+/** Every circle of land: islands, then the harbor's headlands */
+export const SHORES = [...ISLANDS.flatMap(isle => isle.circles.map(({ x, z, r }) => ({ x, z, radius: r, height: isle.kind === 'small' ? 2.8 : 3.6 }))),
+  ...HARBOR.map(l => ({ ...l, height: 2.8 }))];
+const LAND = [...SHORES.map(({ x, z, radius }) => ({ x, z, radius, halfLength: 0 })), ...PIERS];
 
 export function createCoast(engine) {
-  for (const { x, z, radius } of [...ISLETS, ...HARBOR]) {
-    engine.colliders.add({ shape: 'circle', position: { x, z }, radius, height: 2.8, occluder: false });
+  for (const { x, z, radius, height } of SHORES) {
+    engine.colliders.add({ shape: 'circle', position: { x, z }, radius, height, occluder: false });
   }
   engine.colliders.add({ shape: 'circle', position: LIGHTHOUSE, radius: 1.5, height: 14, occluder: false });
   for (const position of BATTERIES) {
@@ -75,4 +74,22 @@ export function beach(sh) {
     if (!moved) return true;
   }
   return false;
+}
+
+/** Distance to the nearest beach over the whole sea, baked once: meters, negative on land, capped at FAR. One cell per RES meters, rows along z. */
+export const FIELD = { HALF: 512, RES: 2, FAR: 48 };
+let field = /** @type {Float32Array | null} */ (null);
+export function coastField() {
+  if (field) return field;
+  const { HALF, RES, FAR } = FIELD, n = (2 * HALF) / RES;
+  field = new Float32Array(n * n).fill(FAR);
+  for (const { x, z, radius } of SHORES) {
+    const i0 = Math.max(0, Math.floor((x - radius - FAR + HALF) / RES)), i1 = Math.min(n - 1, Math.ceil((x + radius + FAR + HALF) / RES));
+    const j0 = Math.max(0, Math.floor((z - radius - FAR + HALF) / RES)), j1 = Math.min(n - 1, Math.ceil((z + radius + FAR + HALF) / RES));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = Math.hypot(i * RES - HALF - x, j * RES - HALF - z) - radius;
+      if (d < field[j * n + i]) field[j * n + i] = d;
+    }
+  }
+  return field;
 }

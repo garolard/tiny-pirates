@@ -14,9 +14,9 @@ Content: none (no content/ folder)
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management, trade, map travel · ammo types.
+**Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management, trade, discovery or fog on the chart · ammo types.
 
-**Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
+**Done for this version**: one sloop vs two brigs and a galleon on an open archipelago 880 m across; WASD helm, E anchor, M sea chart, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
 **Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → reload that side while turning the other one toward the next ship.
 
@@ -33,7 +33,7 @@ Content: none (no content/ folder)
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
 - Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions and crosses for land impacts, teal wave faces and broken ridge foam.
 - Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement. Wind ripples break the reflections into small glints over blue channels and mint shoals.
-- Title (picked, not asked): original pixel lettering and crossed blades over a live view of the north island. The sloop here is scenery.
+- Title (picked, not asked): original pixel lettering and crossed blades over a live view of a medium island's south beach. The sloop here is scenery.
 
 #### Picture and controls
 <!-- Settled in the first session (see CLAUDE.md "First session"); nothing here is a default to keep silently. -->
@@ -45,7 +45,7 @@ Picture intent (optional): saturated, dark-nights
 |---|---|---|
 | Reference images | references/ (pixel-art top-down sea, turquoise shallows, voxel-ish ships) | 1-3 images or games whose picture to aim for (art/reference/) |
 | Style | pixel art at pixelSize 2, orthographic tilted camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
-| Ground shading | TSL sea with solid palm islands inside the return current | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
+| Ground shading | TSL sea with voxel islands (beach terraces, grass plateau, hills, palm groves, rocks); lagoon shallows follow every coast from a baked coast-distance field | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
@@ -60,8 +60,10 @@ Picture intent (optional): saturated, dark-nights
 | Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks fall at fixed world points and leave faint rings on the moving sea, so they never slide with the camera. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
 | Wind | Blows from one direction that veers up to ~70° with each weather front and turns over about half a minute; strength is the weather's `wind`. Top speed ×(1 ± 0.12–0.41) from running before it to beating into it, a beam reach unchanged, for every ship. Shown as bold white ribbons that now and then shoot downwind high over the sea, throw one curl and unwind (stylized wind lines; one or two on screen in a breeze, a few more in a storm), rain and cloud shadows that lean and travel with it, and a HUD arrow with fair / abeam / head (picked, not asked). Saved. | game/wind.js, picture/wind.js, game/hud.js |
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets with up to 45% more height and breaking foam in a storm (picked, not asked) | game/waves.js, picture/sea.js |
+| Archipelago | One fixed world (seeded, so not saved): 6 large winding islands (one an atoll with a lagoon to sail into), 15 medium and 36 small, mostly in groups, with channels of at least 13 m. Each is a union of circles, so collisions, bot steering and cannon cover match the drawn shore. Past 440 m the water darkens and a current turns ships back (picked, not asked). | game/archipelago.js, picture/islands.js |
+| Sea chart | M toggles a pixel chart over the view: every island, the harbor, shore batteries, the sea's edge and the sloop live as a gold arrow. It does not pause and shows no enemies (picked, not asked). | game/map.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
-| Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |
+| Shore guns | Two red-flagged bastions at the harbor entrance, and eight more on two large and four medium islands, facing open water; most islands are unarmed. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
@@ -74,7 +76,7 @@ Design files: (none)
 
 ## Engine modules (engine.use)
 
-- createEngine: { audio: sound, bindings: { anchor: ['KeyE'], aim: ['Mouse0'] }, // WASD / arrows move by default: W/S sails,…
+- createEngine: { audio: sound, bindings: { anchor: ['KeyE'], aim: ['Mouse0'], map: ['KeyM'] }, // WASD / arrows move by defa…
 - calendar ({ time: '14:00', dayLength: 144 })
 - weather ({ auto: true, autoInterval: [90, 150], transition: 30, autoPool: ['clear', 'rain', 'storm', 'cloudy…)
 - wind
@@ -112,31 +114,33 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 
 | File | Lines | Description |
 |---|---|---|
+| game/archipelago.js | 128 | @ts-check The archipelago: every island's shape, made once from a fixed seed (the same world in eve… |
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 84 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
-| game/coast.js | 79 | @ts-check |
+| game/coast.js | 96 | @ts-check Land: the archipelago's islands (game/archipelago.js) and the harbor at the middle of the… |
 | game/fx.js | 148 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 173 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, wind (direction and how it meets… |
+| game/map.js | 92 | @ts-check The sea chart: M opens a chart over the view with every island, the harbor, the shore bat… |
 | game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 238 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 148 | @ts-check |
 | game/waves.js | 51 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | game/wind.js | 51 | @ts-check Wind: the one owner of the wind's direction. Strength is the weather's `wind` field (0.65… |
-| main.js | 84 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| main.js | 86 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
 | picture/harbor.js | 87 | @ts-check |
 | picture/index.js | 74 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
-| picture/islands.js | 88 | @ts-check |
+| picture/islands.js | 133 | @ts-check |
 | picture/lightning.js | 32 | @ts-check |
 | picture/palette.js | 48 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
 | picture/rain.js | 59 | @ts-check |
-| picture/sea.js | 159 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 169 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 166 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
-| picture/title.js | 35 | @ts-check |
-| picture/voxel.js | 72 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
+| picture/title.js | 41 | @ts-check |
+| picture/voxel.js | 115 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
 | picture/wind.js | 94 | @ts-check Wind trails: now and then a bold white ribbon shoots downwind high over the sea (game/win… |
 
 ## NPCs (content/npcs.js)

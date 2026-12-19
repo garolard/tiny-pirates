@@ -1,20 +1,21 @@
 // @ts-check
 import { THREE } from 'threedog';
-import { VoxelGrid, meshVoxels } from './voxel.js';
+import { VoxelGrid, meshVoxels, meshColumns } from './voxel.js';
 
 import { buildHarbor } from './harbor.js';
-import { ISLETS, SPACING } from '../game/coast.js';
+import { ISLANDS } from '../game/coast.js';
+import { inside } from '../game/archipelago.js';
 
-function palm(grid, x, z, height, lean) {
+function palm(grid, x, z, height, lean, base = 5) {
   for (let y = 0; y <= height; y++) {
-    grid.set(x + Math.round(lean * (y / height) ** 2), 5 + y, z, y % 3 ? 0x975028 : 0xcf8240);
+    grid.set(x + Math.round(lean * (y / height) ** 2), base + y, z, y % 3 ? 0x975028 : 0xcf8240);
   }
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4 + x;
     const length = i < 6 ? 8 : 5;
     for (let j = 0; j <= length; j++) {
       const px = x + lean + Math.round(Math.cos(a) * j), pz = z + Math.round(Math.sin(a) * j);
-      const py = 5 + height + Math.round(j * 0.78 - j * j * 0.12);
+      const py = base + height + Math.round(j * 0.78 - j * j * 0.12);
       const color = [0x118348, 0x5dc434, 0x269538, 0x99db39][i % 4];
       grid.box(px, py, pz, px, py - 1, pz, color);
       if (j > 1 && j < length - 1) {
@@ -24,64 +25,108 @@ function palm(grid, x, z, height, lean) {
   }
 }
 
-function island(seed, armed = false) {
-  const grid = new VoxelGrid();
-  for (let x = -24; x <= 24; x++) for (let z = -24; z <= 24; z++) {
-    const d = Math.hypot(x, z * 1.18) + 1.6 * Math.sin(z * 0.47 + seed) + Math.cos(x * 0.53 - seed);
-    if (d > 22) continue;
-    const h = Math.min(6, Math.floor((19 - d) * 0.70));
-    const sand = h < 2 ? 0xe7a364 : 0xffdc89;
-    grid.box(x, -5, z, x, h, z, sand);
-    if (h >= 6 && d < 9.5) {
-      grid.set(x, h, z, d < 8 ? 0x69b936 : 0xb7d746);
-      if ((x * 19 + z * 7 + seed) % 17 === 0) {
-        grid.set(x, h + 1, z, 0x369436);
-        if (x % 2) grid.set(x, h + 2, z, x < 0 ? 0xff5e39 : 0xffcc34);
+const SIZE = 0.4, PLATEAU = 6;
+const SAND = 0xffdc89, WET = 0xe7a364, EARTH = 0x9b7448, ROCK = 0x8a7576, STONE = 0xb3a38a;
+const GRASS = [0x74b336, 0x69b936, 0x5aa532, 0x86c13e];
+
+/** A small seeded random source per island, so its palms and rocks are the same in every game */
+function rng(seed) {
+  let s = seed * 9301 + 49297;
+  return () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+}
+
+/** Rolling hills in 0..1, unique per island */
+const hills = (x, z, seed) => 0.5 + 0.25 * Math.sin(x * 0.11 + seed) * Math.cos(z * 0.09 - seed * 0.7)
+  + 0.17 * Math.sin(x * 0.23 - z * 0.19 + seed * 1.3) + 0.08 * Math.sin(z * 0.41 + x * 0.07);
+
+/** One island's terrain and its palms and rocks, in world coordinates @param {import('../game/archipelago.js').Island} isle */
+function island(isle) {
+  const x0 = Math.floor((isle.x - isle.reach - 2) / SIZE), z0 = Math.floor((isle.z - isle.reach - 2) / SIZE);
+  const w = Math.ceil((2 * isle.reach + 4) / SIZE), d = w;
+  const heights = new Float32Array(w * d).fill(NaN);
+  const rise = isle.peak - PLATEAU;
+  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
+    const x = x0 + i, z = z0 + j, wx = x * SIZE, wz = z * SIZE;
+    const depth = inside(isle, wx, wz) + 0.36 * Math.sin(x * 0.43 + isle.seed) + 0.28 * Math.sin(z * 0.61 - isle.seed);
+    if (depth < -1.6) continue;
+    let h = Math.min(PLATEAU, Math.floor(depth * 2.3));
+    if (h === PLATEAU && rise > 0) {
+      // Hills rise only well inland and stay low around a battery, so its guns see over the beach.
+      const guard = Math.min(1, ...isle.batteries.map(b => Math.max(0, Math.hypot(wx - b.x, wz - b.z) - 5) / 6));
+      const inland = Math.min(1, Math.max(0, (depth - 3) / 10));
+      h += Math.floor(inland * guard * rise * hills(wx, wz, isle.seed));
+    }
+    heights[i + j * w] = h;
+  }
+  const height = (x, z) => (x < x0 || z < z0 || x >= x0 + w || z >= z0 + d ? NaN : heights[(x - x0) + (z - z0) * w]);
+  const top = isle.peak - Math.max(2, rise * 0.25);
+  const geo = meshColumns({
+    // shortcut: one quad per column top (~270k over the archipelago); greedy-merge equal tops if low-end GPUs struggle.
+    x0, z0, w, d, heights, bottom: -3, size: SIZE, jitter: 0.12,   // -1.2 m: below the troughs that expose a beach
+    color(x, y, z, cap) {
+      const h = height(x, z);
+      if (h < PLATEAU) return y < 2 ? WET : SAND;
+      if (cap) {
+        if (h >= top && rise > 3) return STONE;
+        const pick = (x * 73856093 ^ z * 19349663 ^ isle.seed) >>> 0;
+        if (pick % 173 === 0) return pick % 2 ? 0xff5e39 : 0xffcc34;   // wildflowers
+        return GRASS[Math.floor(hills(x * 2.1, z * 2.1, isle.seed + 4) * 3.99) % 4];
       }
-    }
+      return y < PLATEAU ? SAND : y > PLATEAU + 3 ? ROCK : EARTH;
+    },
+  });
+
+  // Palms on the grass, rocks on the larger islands; none on a battery.
+  const grid = new VoxelGrid(), rand = rng(isle.seed + 7);
+  const free = (x, z, r) => isle.batteries.every(b => Math.hypot(x * SIZE - b.x, z * SIZE - b.z) > r);
+  // Palms by grassy area, mostly in groves: a new palm often starts next to one already planted.
+  let grass = 0;
+  for (const h of heights) if (h >= PLATEAU) grass++;
+  const palms = isle.kind === 'small' ? 1 + (isle.seed % 3) : Math.min(70, Math.round((grass * SIZE * SIZE) / 55));
+  const planted = [];
+  for (let tries = 0; planted.length < palms && tries < palms * 40; tries++) {
+    const near = planted.length && rand() < 0.65 ? planted[Math.floor(rand() * planted.length)] : null;
+    const x = near ? near[0] + Math.round((rand() - 0.5) * 24) : x0 + Math.floor(rand() * w);
+    const z = near ? near[1] + Math.round((rand() - 0.5) * 24) : z0 + Math.floor(rand() * d);
+    const h = height(x, z);
+    if (!(h >= PLATEAU && h <= PLATEAU + 5) || !free(x, z, 6) || planted.some(p => Math.hypot(p[0] - x, p[1] - z) < 8)) continue;
+    planted.push([x, z]);
+    palm(grid, x, z, 9 + Math.floor(rand() * 6), Math.round((rand() - 0.5) * 8), h - 1);
   }
-  for (const [x, z, r] of [[-11, -2, 4], [-8, -4, 5], [12, 4, 3], [16, 5, 2], [-14, 6, 2]]) {
+  const rocks = { small: 0, medium: 2, large: 7 }[isle.kind];
+  for (let n = 0, tries = 0; n < rocks && tries < 80; tries++) {
+    const x = x0 + Math.floor(rand() * w), z = z0 + Math.floor(rand() * d), h = height(x, z);
+    if (!(h >= PLATEAU) || !free(x, z, 6)) continue;
+    n++;
+    const r = 2 + Math.floor(rand() * 3);
     for (let i = 0; i <= r; i++) {
-      const w = r - Math.floor(i * 0.6);
-      grid.box(x - w, i * 2, z - w, x + w, i * 2 + 1, z + w, i === r ? 0xb3a38a : 0x796467);
+      const k = r - Math.floor(i * 0.6);
+      grid.box(x - k, h + i * 2, z - k, x + k, h + i * 2 + 1, z + k, i === r ? STONE : ROCK);
     }
   }
-  if (armed) {
-    // The local +Z beach is occupied by a gun. Keep the canopy behind its pennant.
-    palm(grid, -5, -5, 10, -3);
-    palm(grid, 5, -5, 13, 3);
-  } else {
-    if (seed !== 1) palm(grid, -4, 3, 10 + seed, -3);
-    palm(grid, 1, -3, 15, 2);
-    palm(grid, 6, 2, 9 + seed, 4);
-    if (seed === 3) palm(grid, -6, -6, 12, -1);
-    if (!seed) {
-      grid.box(-1, 7, 5, 2, 8, 6, 0x933d21);
-      for (const x of [-1, 2]) grid.box(x, 7, 5, x, 8, 6, 0xffba39);
-      grid.set(0, 7, 6, 0x422535);
-    }
-  }
-  return meshVoxels(grid, { size: 0.4, jitter: 0.12 });
+  return { terrain: geo, props: grid.cells.size ? meshVoxels(grid, { size: SIZE, jitter: 0.12 }) : null };
 }
 
 export function createIslands(engine, ctx, material) {
   const group = new THREE.Group();
-  group.name = 'outer-islands';
-  const shapes = [island(0), island(3), island(1)];
-  const fort = island(2, true);
-  for (const [i, { x, z, armed }] of ISLETS.entries()) {
-    const mesh = new THREE.Mesh(armed ? fort : shapes[i % shapes.length], material);
-    mesh.name = 'island-' + i;
-    mesh.position.set(x, 0, z);
-    mesh.rotation.y = armed ? -i * SPACING : i * 2.4;
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
+  group.name = 'islands';
+  const geometries = [];
+  for (const isle of ISLANDS) {
+    const { terrain, props } = island(isle);
+    for (const [part, geo] of /** @type {[string, THREE.BufferGeometry | null][]} */ ([['', terrain], ['-props', props]])) {
+      if (!geo) continue;
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.name = `island-${isle.id}${part}`;
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+      geometries.push(geo);
+    }
   }
   const harbor = new THREE.Mesh(buildHarbor(palm), material);
   harbor.name = 'harbor';
   harbor.castShadow = harbor.receiveShadow = true;
   group.add(harbor);
-  shapes.push(fort, harbor.geometry);
+  geometries.push(harbor.geometry);
   engine.scene.add(group);
-  ctx.track({ remove() { group.removeFromParent(); shapes.forEach(g => g.dispose()); } });
+  ctx.track({ remove() { group.removeFromParent(); geometries.forEach(g => g.dispose()); } });
 }
