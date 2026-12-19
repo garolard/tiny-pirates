@@ -1,6 +1,6 @@
-export const specs = [{
-  name: 'Aim rings follow the moving wave surface',
-  url: '/?fresh=1&play=1',
+export const specs = ['clear', 'storm'].map(weather => ({
+  name: 'Aim rings follow the moving wave surface in ' + weather,
+  url: '/?fresh=1&play=1&weather=' + weather,
   async run({ check, ev }) {
     const ticks = await ev(async () => {
       const { x, y, z, v } = cannons.plan(ships.player, 35, 0).guns[0];
@@ -18,4 +18,4 @@ export const specs = [{
     });
     check('An unscattered shot splashes at the predicted tick', Math.abs(ticks.actual - ticks.predicted) <= 1, ticks);
   },
-}];
+}));

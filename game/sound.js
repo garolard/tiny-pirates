@@ -15,7 +15,7 @@ export const sound = {
   },
   ambience: [
     { sound: 'wind', volume: 0.12 },
-    { sound: 'water', volume: e => 0.14 * seaState(e.time.now('world')) },
+    { sound: 'water', volume: e => 0.14 * seaState(e.weather, e.time.now('world')) },
     { sound: 'timber', every: [5, 13], volume: 0.35 },
   ],
 };

@@ -16,7 +16,7 @@ export function createTitleScene(engine, ctx, material) {
     const frame = engine.onRender(() => {
       const t = titleTime(engine);
       const x = -1 + Math.sin(t * 0.3);
-      const w = waveSample(x, z + 10, t);
+      const w = waveSample(engine.weather, x, z + 10, t);
       ship.group.position.set(x, w.h, z + 10);
       ship.group.rotation.set(-w.gz * 0.5, -1.08, w.gx * 0.6, 'ZXY');
       if (ship.flag) ship.flag.rotation.y = Math.sin(t * 6) * 0.28;

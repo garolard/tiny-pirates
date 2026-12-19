@@ -49,7 +49,7 @@ export function createShips(engine, { fx: effects }) {
       ship.z = PIERS[0].z + PIERS[0].halfLength + ship.length / 2 + 1;
       ship.speed = 0;
     }
-    ship.heave = waveHeight(ship.x, ship.z, engine.time.now('world'));
+    ship.heave = waveHeight(engine.weather, ship.x, ship.z, engine.time.now('world'));
     list.push(ship);
     place(ship);
     return ship;
@@ -87,6 +87,7 @@ export function createShips(engine, { fx: effects }) {
   /** One fixed step for every ship @param {number} dt */
   function fixed(dt) {
     const t = engine.time.now('world');
+    const air = engine.weather;
     for (const sh of list) {
       previous.set(sh, { x: sh.x, z: sh.z, h: sh.h });
       const K = KINDS[sh.kind];
@@ -109,7 +110,7 @@ export function createShips(engine, { fx: effects }) {
       }
 
       // waves: slopes push the hull (surfing down a crest, slowing up one); anchored ships hold their place
-      waveSample(sh.x, sh.z, t, s);
+      waveSample(air, sh.x, sh.z, t, s);
       const fx = fwdX(sh.h), fz = fwdZ(sh.h);
       const hold = sh.anchored ? 0.25 : 1;
       sh.vx += -s.gx * 2.2 * hold * dt; sh.vz += -s.gz * 2.2 * hold * dt;
@@ -129,8 +130,8 @@ export function createShips(engine, { fx: effects }) {
 
       // float: heave, pitch and roll follow the surface under bow, stern and both sides, through springs so a big hull lags a little
       const half = sh.length * 0.4, side = sh.beam * 0.5, rx = Math.cos(sh.h), rz = -Math.sin(sh.h);
-      const hb = waveHeight(sh.x + fx * half, sh.z + fz * half, t), hs = waveHeight(sh.x - fx * half, sh.z - fz * half, t);
-      const hr = waveHeight(sh.x + rx * side, sh.z + rz * side, t), hl = waveHeight(sh.x - rx * side, sh.z - rz * side, t);
+      const hb = waveHeight(air, sh.x + fx * half, sh.z + fz * half, t), hs = waveHeight(air, sh.x - fx * half, sh.z - fz * half, t);
+      const hr = waveHeight(air, sh.x + rx * side, sh.z + rz * side, t), hl = waveHeight(air, sh.x - rx * side, sh.z - rz * side, t);
       const sinking = sh.alive ? 0 : Math.min(1, sh.sinkT / SINK_SECONDS);
       const heaveT = (s.h * 2 + hb + hs + hr + hl) / 6 - 0.05 - sinking * sinking * 4.5;
       const pitchT = Math.atan2(hb - hs, half * 2) * 0.85 - sinking * 0.35;

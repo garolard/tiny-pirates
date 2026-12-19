@@ -105,7 +105,7 @@ export function createCannons(engine, { ships, fx }) {
       vy -= GRAVITY * dt;
       x += vx * dt; y += vy * dt; z += vz * dt;
       pts.push([x, y, z]);
-      if (hitsLand(x, y, z) || (vy < 0 && y < waveHeight(x, z, t + (i + 1) * dt))) break;
+      if (hitsLand(x, y, z) || (vy < 0 && y < waveHeight(engine.weather, x, z, t + (i + 1) * dt))) break;
     }
     return pts;
   }
@@ -157,7 +157,7 @@ export function createCannons(engine, { ships, fx }) {
       sh.rollV += (lx > 0 ? -1 : 1) * 0.08;
       return false;
     }
-    const w = waveHeight(d.x[i], d.z[i], engine.time.now('world'));
+    const w = waveHeight(engine.weather, d.x[i], d.z[i], engine.time.now('world'));
     if (d.vy[i] < 0 && d.y[i] < w) {
       fx.splash(d.x[i], d.z[i]);
       engine.audio.playSfx('splash', { at: [d.x[i], w, d.z[i]] });

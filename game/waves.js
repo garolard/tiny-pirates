@@ -22,20 +22,21 @@ export const WAVES = SPEC.map(s => {
 /** The highest the sum can reach at sea state 1 (foam thresholds are fractions of it) */
 export const WAVE_MAX = WAVES.reduce((s, w) => s + w.a, 0);
 
-/** Slow swell sets: 0.7..1.35 over about two minutes. The shader has the same formula. @param {number} t */
-export function seaState(t) {
-  return 1 + 0.22 * Math.sin(t * 0.052) + 0.12 * Math.sin(t * 0.137 + 1.3);
+/** Wind amplifies the slow swell sets. The sea shader reads the same scale. */
+export function seaState(weather, t) {
+  const swell = 1 + 0.22 * Math.sin(t * 0.052) + 0.12 * Math.sin(t * 0.137 + 1.3);
+  return swell * (1 + 0.32 * (weather.current.wind - 1));
 }
 
 /** Surface height at (x, z) at time t, meters above sea level */
-export function waveHeight(x, z, t) {
+export function waveHeight(weather, x, z, t) {
   let h = 0;
   for (const w of WAVES) h += w.a * Math.sin(w.k * (w.dx * x + w.dz * z) - w.w * t + w.p);
-  return h * seaState(t);
+  return h * seaState(weather, t);
 }
 
 /** Height and slope at once: { h, gx, gz } where gx = dh/dx, gz = dh/dz */
-export function waveSample(x, z, t, out = { h: 0, gx: 0, gz: 0 }) {
+export function waveSample(weather, x, z, t, out = { h: 0, gx: 0, gz: 0 }) {
   let h = 0, gx = 0, gz = 0;
   for (const w of WAVES) {
     const ph = w.k * (w.dx * x + w.dz * z) - w.w * t + w.p;
@@ -43,7 +44,7 @@ export function waveSample(x, z, t, out = { h: 0, gx: 0, gz: 0 }) {
     const c = w.a * w.k * Math.cos(ph);
     gx += c * w.dx; gz += c * w.dz;
   }
-  const s = seaState(t);
+  const s = seaState(weather, t);
   out.h = h * s; out.gx = gx * s; out.gz = gz * s;
   return out;
 }

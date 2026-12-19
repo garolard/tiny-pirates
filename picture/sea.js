@@ -94,10 +94,12 @@ export function createSea(engine, ctx) {
   // The travelling ridge crosses zero slope along the main swell direction.
   const grain = mx_noise_float(vec3(p.mul(1.4), uT.mul(0.6)));
   const slope = W.gz.sub(W.gx.mul(0.36)).add(grain.mul(0.09));
-  const lip = smoothstep(0.005, 0.048, slope.abs()).oneMinus();
+  const { uWeatherLight, uRain, uWind } = engine.gfx.uniforms;
+  const gale = smoothstep(1, 2.4, uWind);
+  const lip = smoothstep(0.005, mix(0.048, 0.11, gale), slope.abs()).oneMinus();
   const spray = crest.add(grain.mul(0.28)).add(ripple.mul(0.18));
   const surf = smoothstep(0.12, 0.65, shore.add(grain).add(W.h).sub(8.4).abs()).oneMinus();
-  const foam = smoothstep(0.28, 0.68, lip.mul(smoothstep(0.32, 0.85, spray))).max(surf);
+  const foam = smoothstep(0.28, 0.68, lip.mul(smoothstep(mix(0.32, 0.16, gale), mix(0.85, 0.62, gale), spray))).max(surf);
 
   // Slivers of sky break up across wind ripples. Only the smallest facets flash white.
   const reflected = reflect(uView, n);
@@ -117,7 +119,6 @@ export function createSea(engine, ctx) {
   const falloff = smoothstep(2, 11, length(toGun)).oneMinus().mul(flash.w);
   const fire = col(0xff7822).mul(shine.add(0.1).mul(falloff));
 
-  const { uWeatherLight, uRain } = engine.gfx.uniforms;
   const overcast = mix(base, col(0x3e6080), uRain.mul(0.42));
   mat.colorNode = mix(overcast, col(SEA.foam), foam).mul(cloudShadow(positionWorld));
   // Moonlit foam, fading caustics and broken sunset reflections along the exposed wave faces.
@@ -146,7 +147,7 @@ export function createSea(engine, ctx) {
       if (f) mesh.position.set(Math.round(f.x / CELL) * CELL, 0, Math.round(f.z / CELL) * CELL);
       uOffset.value.set(mesh.position.x, mesh.position.z);
       const t = engine.ui.isOpen('title') ? titleTime(engine) : engine.time.now('world');
-      uT.value = t; uSea.value = seaState(t);
+      uT.value = t; uSea.value = seaState(engine.weather, t);
       camera.getWorldDirection(fwd); uView.value.copy(fwd);
       uSun.value.copy(sunDir);
     },
