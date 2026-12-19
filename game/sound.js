@@ -1,10 +1,12 @@
 // @ts-check
+import { HARBOR } from './coast.js';
 import { seaState } from './waves.js';
 
 const distance = { ref: 6, max: 72 };
 export const sound = {
   sounds: {
     wind: { params: { freq: 240, gust: 0.6 } },
+    rain: {}, birds: {}, crickets: {},
     water: { params: { freq: 580 } },
     wash: { src: 'wind', params: { freq: 1900, gust: 0.75 } },
     cannon: { distance, jitter: { pitch: 0.13, volume: 0.12 }, voices: 12 },
@@ -14,7 +16,8 @@ export const sound = {
     timber: { jitter: { pitch: 0.3, volume: 0.25 } },
   },
   ambience: [
-    { sound: 'wind', volume: 0.12 },
+    { sound: 'wind', volume: { add: { wind: 0.12 } } },
+    { sound: 'rain', volume: { add: { rain: 0.105 } }, fade: 0.6 },
     { sound: 'water', volume: e => 0.14 * seaState(e.weather, e.time.now('world')) },
     { sound: 'timber', every: [5, 13], volume: 0.35 },
   ],
@@ -121,6 +124,13 @@ export function createSound(engine, ships) {
       if (sh) engine.audio.playSfx(name, { at: [sh.x, sh.heave, sh.z] });
     });
   }
+  const nearHarbor = () => {
+    const sh = ships.player;
+    if (!sh) return 0;
+    return Math.max(0, 1 - Math.hypot(sh.x - HARBOR[0].x, sh.z - HARBOR[0].z) / 50) * (1 - engine.weather.current.rain);
+  };
+  engine.audio.ambience.add({ sound: 'birds', every: [6, 12], when: { time: 'day' }, volume: nearHarbor });
+  engine.audio.ambience.add({ sound: 'crickets', every: [2, 5], when: { time: 'night' }, volume: nearHarbor });
   engine.audio.ambience.add({
     sound: 'wash', fade: 0.6,
     volume: () => 0.018 + 0.012 * Math.abs(ships.player?.speed ?? 0),

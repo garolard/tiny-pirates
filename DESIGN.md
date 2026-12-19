@@ -59,6 +59,6 @@ Picture intent (optional): saturated, dark-nights
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
 | Bots | Steer along shores, avoid firing through land, circle at preferred range, lead and miss by distance and roll | game/bots.js |
 | Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
-| Sound | Synthesized wind, water, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and short musical endings (picked, not asked) | game/sound.js |
+| Sound | Synthesized wind, rain, water, harbor birds by day and crickets at night, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and short musical endings (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel icons, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 

@@ -11,5 +11,9 @@ export const specs = [{
     await ev(() => engine.ops.run('ship.fire', { ship: 'player', x: -18, z: 0 }));
     await frames(8);
     check('A broadside starts cannon voices', await ev(() => engine.audio.info.voices.cannon > 0));
+    await ev(() => { engine.weather.auto = false; engine.weather.set('storm', { seconds: 0 }); });
+    await frames(30);
+    const gale = await ev(() => engine.audio.info);
+    check('Storm adds rainfall to the mix', gale.voices.rain > 0, gale);
   },
 }];
