@@ -33,6 +33,7 @@ export function createSea(engine, ctx) {
   const uT = uniform(0), uSea = uniform(1), uOffset = uniform(new THREE.Vector2());
   const uView = uniform(new THREE.Vector3(0, -1, 0)), uSun = uniform(new THREE.Vector3(...LIGHT.sunDir).normalize());
 
+  const flash = uniform(new THREE.Vector4(0, 5, 0, 0));
   const mat = new MeshLambertNodeMaterial();
   mat.name = 'sea';
 
@@ -107,8 +108,15 @@ export function createSea(engine, ctx) {
     .add(step(1.035, spec).mul(0.8))
     .add(smoothstep(0.58, 0.72, ripple).mul(smoothstep(-0.25, 0.5, crest)).mul(0.65));
 
+  // The shore flash breaks into warm streaks on wave facets facing the camera.
+  const toGun = flash.xyz.sub(positionWorld);
+  const alignment = dot(reflected, normalize(toGun)).add(ripple.mul(0.1));
+  const shine = smoothstep(0.76, 1, alignment).add(smoothstep(0.955, 1.02, alignment).mul(3));
+  const falloff = smoothstep(2, 11, length(toGun)).oneMinus().mul(flash.w);
+  const fire = col(0xff7822).mul(shine.add(0.1).mul(falloff));
+
   mat.colorNode = mix(base, col(SEA.foam), foam);
-  mat.emissiveNode = sky.add(col(SEA.caustic).mul(caustic.mul(0.42)))
+  mat.emissiveNode = sky.add(fire).add(col(SEA.caustic).mul(caustic.mul(0.42)))
     .add(col(SEA.foam).mul(foam.mul(0.28).add(glint)));
 
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG).rotateX(-Math.PI / 2);
@@ -121,7 +129,7 @@ export function createSea(engine, ctx) {
 
   const fwd = new THREE.Vector3();
   return {
-    mesh,
+    mesh, flash: flash.value,
     /** Each drawn frame: follow the view in whole cells, advance the waves' clock, aim the glints @param {THREE.Camera} camera @param {THREE.Vector3} sunDir */
     update(camera, sunDir) {
       const f = engine.view?.focus;

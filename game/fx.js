@@ -53,9 +53,11 @@ export function createFx(engine) {
 
   // Keep the flash in world time so a paused salvo stays lit until play resumes.
   const flashes = new Set();
+  const reflection = engine.picture.sea.flash;
   const hot = new THREE.Color(0xffcb72), ember = new THREE.Color(0xff4915);
   const color = new THREE.Color();
   engine.onFixed(dt => {
+    reflection.w = 0;
     for (const f of flashes) {
       f.life -= dt;
       if (f.life <= 0) {
@@ -63,6 +65,7 @@ export function createFx(engine) {
         flashes.delete(f);
       } else {
         const heat = Math.min(1, f.life / 0.21);
+        if (f.shore) reflection.w = heat ** 3;
         f.source.set({ intensity: f.peak * heat ** 3, color: color.lerpColors(ember, hot, heat ** 4) });
       }
     }
@@ -97,9 +100,11 @@ export function createFx(engine) {
     /** cannon smoke at a gun port, pushed outward @param {number} x @param {number} y @param {number} z @param {number} dx @param {number} dz @param {boolean} shore */
     smoke(x, y, z, dx, dz, shore) {
       const peak = shore ? 210 : 78;
-      const source = engine.gfx.lightPool.add([x + dx * 0.55, y, z + dz * 0.55],
+      const origin = [x + dx * 0.55, y, z + dz * 0.55];
+      const source = engine.gfx.lightPool.add(origin,
         { name: 'cannon-flash', color: hot, intensity: peak, distance: 11 });
-      flashes.add({ source, peak, life: 0.24 });
+      if (shore) reflection.set(...origin, 1);
+      flashes.add({ source, peak, shore, life: 0.24 });
       for (let i = 0; i < 6; i++) {
         const life = 1.2 + R() * 1.1, sp = 2 + R() * 4;
         cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: 0.38 + R() * 0.44,
@@ -130,6 +135,7 @@ export function createFx(engine) {
     clear() {
       for (const f of flashes) f.source.remove();
       flashes.clear();
+      reflection.w = 0;
       foam.each((d, i) => { foam.free(d.id[i]); });
       cubes.each((d, i) => { cubes.free(d.id[i]); });
     },
