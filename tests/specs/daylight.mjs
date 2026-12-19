@@ -16,12 +16,16 @@ export const specs = [{
     await frames(4);
     const night = await ev(() => {
       const result = { time: engine.calendar.timeOfDay, power: engine.picture.lights.sun.intensity,
-        beacon: engine.scene.getObjectByName('beacon-beam').visible };
+        beacon: engine.scene.getObjectByName('beacon-beam').visible,
+        lamp: engine.gfx.lightPool.stats.slots.some(s => s.source === 'sloop-lantern') };
       hold.remove();
       return result;
     });
     check('Clock advances with play', noon.tick > start && noon.time > 0.5, noon);
     check('Moonlight is dimmer while the paused clock holds', night.time === 0 && night.power < noon.power * 0.6, night);
-    check('Lighthouse lights at night', night.beacon, night);
+    check('Lighthouse and sloop lantern light at night', night.beacon && night.lamp, night);
+    await ev(() => { ships.damage(ships.player, 100, 'test'); });
+    await frames(4);
+    check('Sinking puts out the deck light', await ev(() => !engine.gfx.lightPool.stats.slots.some(s => s.source === 'sloop-lantern')));
   },
 }];

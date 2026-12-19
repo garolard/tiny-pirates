@@ -27,6 +27,7 @@ const SINK_SECONDS = 7;
 export function createShips(engine, { fx: effects }) {
   /** @type {Ship[]} */ const list = [];
   const previous = new Map();
+  let deckLight;
   const s = { h: 0, gx: 0, gz: 0 };
 
   /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, hp?: number, sail?: number, anchored?: boolean, speed?: number }} o */
@@ -50,12 +51,24 @@ export function createShips(engine, { fx: effects }) {
       ship.speed = 0;
     }
     ship.heave = waveHeight(engine.weather, ship.x, ship.z, engine.time.now('world'));
+    if (ship.team === 'player' && ship.alive) {
+      // A warm stern light keeps the captain's deck readable against dark troughs.
+      const lamp = new THREE.Object3D();
+      lamp.name = 'stern-lamp';
+      lamp.position.set(0, 2.45, -ship.length * 0.39);
+      model.group.add(lamp);
+      deckLight = engine.gfx.lightPool.add(lamp, {
+        name: 'sloop-lantern', color: 0xffaa4c, distance: 5.5, intensity: 10, priority: 6, dusk: true,
+      });
+    }
     list.push(ship);
     place(ship);
     return ship;
   }
 
   function clear() {
+    deckLight?.remove();
+    deckLight = null;
     for (const sh of list) {
       engine.scene.remove(sh.model.group);
       sh.model.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
@@ -80,6 +93,7 @@ export function createShips(engine, { fx: effects }) {
     engine.events.emit('ship:hit', { id: sh.id, amount, by, hp: sh.hp });
     if (sh.hp <= 0) {
       sh.alive = false; sh.sinkT = 0;
+      if (sh.team === 'player') deckLight?.remove();
       engine.events.emit('ship:sunk', { id: sh.id, by });
     }
   }
