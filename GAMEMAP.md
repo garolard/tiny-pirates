@@ -49,7 +49,7 @@ Picture intent (optional): saturated, dark-nights
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
-| Sky and time of day | A 144-second day starts at 14:00. Warm dusk, blue moonlight and sunrise move across the water (picked, not asked). | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
+| Sky and time of day | A 144-second day starts at 14:00. Stern lanterns, pier lights and harbor windows light up at dusk and fade after sunrise (picked, not asked). | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
 | Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water and short inverse-square muzzle flashes cooling to ember orange. Waves reflect the shore guns (picked, not asked). | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
 | Post effects | posterize only (no AO, no bloom) | none · bloom · outline · ao · color grading — `engine.gfx.post.add` · own TSL effect (`engine.gfx.post.add({ name, slot, node })`, recipe 22) |
 | Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
@@ -120,14 +120,14 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | main.js | 70 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/daylight.js | 23 | @ts-check |
-| picture/harbor.js | 76 | @ts-check |
+| picture/harbor.js | 78 | @ts-check |
 | picture/index.js | 65 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
 | picture/islands.js | 88 | @ts-check |
-| picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
+| picture/palette.js | 48 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
 | picture/sea.js | 152 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
-| picture/shipModel.js | 160 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
+| picture/shipModel.js | 164 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/title.js | 35 | @ts-check |
-| picture/voxel.js | 69 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
+| picture/voxel.js | 72 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
 
 ## NPCs (content/npcs.js)
 

@@ -3,7 +3,9 @@
 // a flag and gun ports. One model per kind and team; the ship code asks for it by name and never touches the voxels.
 import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
-import { WOOD, SAIL, TEAMS } from './palette.js';
+import { MeshLambertNodeMaterial } from 'three/webgpu';
+import { attribute, vec3 } from 'three/tsl';
+import { GLASS, WOOD, SAIL, TEAMS } from './palette.js';
 
 export const VOXEL = 0.25;   // meters per voxel
 
@@ -63,10 +65,10 @@ export function buildShip(kind, team, material) {
     if (z >= foreStart && xe > 0) for (let x = -xe + 1; x <= xe - 1; x++) hull.set(x, 4, z, WOOD.deck);
   }
   // stern windows and transom rail
-  for (let x = -(edge.get(0) ?? 1) + 1; x <= (edge.get(0) ?? 1) - 1; x++) { hull.set(x, 5, 0, WOOD.hull); hull.set(x, 3, 0, x % 2 === 0 ? 0xffc857 : WOOD.port); }
+  for (let x = -(edge.get(0) ?? 1) + 1; x <= (edge.get(0) ?? 1) - 1; x++) { hull.set(x, 5, 0, WOOD.hull); hull.set(x, 3, 0, x % 2 === 0 ? GLASS : WOOD.port); }
   for (const side of [-1, 1]) {
     const x = side * edge.get(1);
-    hull.set(x, 6, 1, 0xffcb58);
+    hull.set(x, 6, 1, GLASS);
     hull.set(x, 7, 1, WOOD.mast);
     for (let z = 2; z < L - 3; z += 5) hull.set(side * edge.get(z), 4, z, WOOD.trim);
   }
@@ -154,6 +156,8 @@ export function buildShip(kind, team, material) {
 }
 
 /** The voxel material every ship shares: lit, vertex colored */
-export function voxelMaterial() {
-  return new THREE.MeshLambertMaterial({ vertexColors: true });
+export function voxelMaterial(engine) {
+  const material = new MeshLambertNodeMaterial({ vertexColors: true });
+  material.emissiveNode = vec3(2.4, 0.98, 0.19).mul(attribute('lamp', 'float')).mul(engine.gfx.uniforms.uNight);
+  return material;
 }

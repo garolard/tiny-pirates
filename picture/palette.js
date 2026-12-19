@@ -14,6 +14,9 @@ export const SEA = {
   background: 0x193572,
 };
 
+// Lantern glass and shaded windows take the night signal in the shared voxel material.
+export const GLASS = 0xffcb58, WINDOW = 0x204752;
+
 export const WOOD = {
   hullDark: 0x361b29,
   hull: 0x6f3022,

@@ -1,5 +1,6 @@
 // @ts-check
 import { HARBOR, PIERS, LIGHTHOUSE, STORES } from '../game/coast.js';
+import { GLASS, WINDOW } from './palette.js';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 
 const SIZE = 0.4, timber = 0x683923, brass = 0xf6b343, stone = 0x706077;
@@ -9,11 +10,12 @@ const cell = n => Math.round(n / SIZE);
 function storehouse(g, x, z, roof, wall) {
   g.box(x - 6, 6, z - 4, x + 6, 13, z + 4, wall);
   for (const i of [-6, 6]) g.box(x + i, 7, z + 4, x + i, 13, z + 4, timber);
-  for (const i of [-4, 4]) g.box(x + i - 1, 9, z + 4, x + i, 11, z + 4, 0x204752);
+  for (const i of [-4, 4]) g.box(x + i - 1, 9, z + 4, x + i, 11, z + 4, WINDOW);
   g.box(x - 1, 7, z + 4, x + 1, 11, z + 4, timber);
   for (let i = 0; i <= 5; i++) {
     g.box(x - 7, 13 + i, z - 5 + i, x + 7, 13 + i, z + 5 - i, i === 5 ? brass : roof);
   }
+  for (const i of [-5, 5]) g.box(x + i, 9, z + 5, x + i, 10, z + 5, GLASS);
   for (let i = -4; i <= 4; i++) {
     const stripe = i & 1 ? 0xfff0ce : roof;
     g.box(x + i, 12, z + 5, x + i, 12, z + 7, stripe);
@@ -24,7 +26,7 @@ function storehouse(g, x, z, roof, wall) {
 function lighthouse(g, x, z) {
   for (let y = 7; y <= 34; y++) {
     const r = y < 10 || y === 27 ? 5 : y < 18 ? 4 : y < 28 ? 3 : y < 32 ? 2 : 35 - y;
-    const color = y < 10 || y === 27 ? stone : y >= 28 && y < 32 ? 0xffce52
+    const color = y < 10 || y === 27 ? stone : y >= 28 && y < 32 ? GLASS
       : y >= 32 || (y >= 15 && y < 19) || y >= 24 ? 0xd83931 : 0xffedc5;
     for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
       if (i * i + j * j <= r * r + 1) g.set(x + i, y, z + j, color);
@@ -63,7 +65,7 @@ export function buildHarbor(palm) {
       g.box(x - 3, h - 1, z, x + 2, h, z, z % 2 ? 0xc88440 : 0xe7a25b);
       if ((end - z) % 6 === 1) for (const edge of [x - 3, x + 2]) {
         g.box(edge, -5, z, edge, h + 1, z, timber);
-        g.set(edge, h + 2, z, 0xffcd75);
+        g.set(edge, h + 2, z, GLASS);
       }
     }
     for (const [dx, dz] of [[-2, 7], [0, 10], [-2, 15]]) {

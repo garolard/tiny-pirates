@@ -1,6 +1,7 @@
 // @ts-check
 // A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer faces, flat normals and vertex colors.
 import { THREE } from 'threedog';
+import { GLASS, WINDOW } from './palette.js';
 
 const FACES = [
   { n: [1, 0, 0], c: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], shade: 0.92 },
@@ -40,7 +41,7 @@ function hash3(x, y, z) {
  * @param {{ size: number, origin?: [number, number, number], jitter?: number }} opts  size: meters per voxel; origin: the cell that lands at (0,0,0)
  */
 export function meshVoxels(grid, { size, origin = [0, 0, 0], jitter = 0.06 }) {
-  const pos = [], nor = [], col = [], idx = [];
+  const pos = [], nor = [], col = [], lamps = [], idx = [];
   const c = new THREE.Color();
   for (const [key, color] of grid.cells) {
     const [x, y, z] = key.split(',').map(Number);
@@ -53,6 +54,7 @@ export function meshVoxels(grid, { size, origin = [0, 0, 0], jitter = 0.06 }) {
       for (const v of f.c) {
         pos.push((x + v[0] - origin[0]) * size, (y + v[1] - origin[1]) * size, (z + v[2] - origin[2]) * size);
         nor.push(...f.n);
+        lamps.push(color === GLASS ? 1 : color === WINDOW ? 0.62 : 0);
         col.push(c.r * k, c.g * k, c.b * k);
       }
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -62,6 +64,7 @@ export function meshVoxels(grid, { size, origin = [0, 0, 0], jitter = 0.06 }) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('lamp', new THREE.Float32BufferAttribute(lamps, 1));
   g.setIndex(idx);
   g.computeBoundingSphere();
   return g;

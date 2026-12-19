@@ -44,7 +44,7 @@ export function createPicture() {
       }
 
       const sea = createSea(engine, ctx);
-      const voxel = voxelMaterial();
+      const voxel = voxelMaterial(engine);
       voxel.name = 'voxel';
       createIslands(engine, ctx, voxel);
       const guns = createBatteries(engine, ctx, voxel);
