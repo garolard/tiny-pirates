@@ -33,6 +33,7 @@ export function createSea(engine, ctx) {
   const uT = uniform(0), uSea = uniform(1), uOffset = uniform(new THREE.Vector2());
   const uView = uniform(new THREE.Vector3(0, -1, 0)), uSun = uniform(new THREE.Vector3(...LIGHT.sunDir).normalize());
 
+  const day = uniform(1), gold = uniform(0);
   const flash = uniform(new THREE.Vector4(0, 5, 0, 0));
   const mat = new MeshLambertNodeMaterial();
   mat.name = 'sea';
@@ -116,8 +117,13 @@ export function createSea(engine, ctx) {
   const fire = col(0xff7822).mul(shine.add(0.1).mul(falloff));
 
   mat.colorNode = mix(base, col(SEA.foam), foam);
-  mat.emissiveNode = sky.add(fire).add(col(SEA.caustic).mul(caustic.mul(0.42)))
-    .add(col(SEA.foam).mul(foam.mul(0.28).add(glint)));
+  // Moonlit foam, fading caustics and broken sunset reflections along the exposed wave faces.
+  const gleam = mix(col(0x82c9ff), mix(col(SEA.foam), col(0xffa34f), gold), day);
+  const rose = smoothstep(0.14, 0.87, reflected.x.mul(uSun.x).add(ripple.mul(0.3)).add(crest.mul(0.34)));
+  const sunset = col(0xff6339).mul(rose.mul(gold).mul(0.42));
+  mat.emissiveNode = mix(col(0x291e45), sky, day).add(fire).add(sunset)
+    .add(col(SEA.caustic).mul(caustic.mul(0.42).mul(day)))
+    .add(gleam.mul(foam.mul(0.22).add(glint).mul(mix(0.42, 1, day))));
 
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG).rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, mat);
@@ -130,8 +136,9 @@ export function createSea(engine, ctx) {
   const fwd = new THREE.Vector3();
   return {
     mesh, flash: flash.value,
-    /** Each drawn frame: follow the view in whole cells, advance the waves' clock, aim the glints @param {THREE.Camera} camera @param {THREE.Vector3} sunDir */
-    update(camera, sunDir) {
+    /** Each drawn frame: follow the view in whole cells, advance the waves' clock, aim the glints @param {THREE.Camera} camera @param {THREE.Vector3} sunDir @param {{day:number, gold:number}} light */
+    update(camera, sunDir, light) {
+      day.value = light.day; gold.value = light.gold;
       const f = engine.view?.focus;
       if (f) mesh.position.set(Math.round(f.x / CELL) * CELL, 0, Math.round(f.z / CELL) * CELL);
       uOffset.value.set(mesh.position.x, mesh.position.z);

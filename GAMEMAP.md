@@ -39,7 +39,7 @@ Content: none (no content/ folder)
 <!-- Settled in the first session (see CLAUDE.md "First session"); nothing here is a default to keep silently. -->
 <!-- Optional: the one line the shot's picture check reads a wish from (the table below is for people, it is not read). Words:
      bright, dark, high-contrast, low-contrast, saturated, muted, strong-light, dark-nights, bright-nights, no-glare, no-pitch-black. -->
-Picture intent (optional): bright, saturated
+Picture intent (optional): saturated, dark-nights
 
 | Item | Choice | Options (engine name) |
 |---|---|---|
@@ -49,7 +49,7 @@ Picture intent (optional): bright, saturated
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
-| Sky and time of day | fixed sunny day, no sky visible (top-down) | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
+| Sky and time of day | A 144-second day starts at 14:00. Warm dusk, blue moonlight and sunrise move across the water (picked, not asked). | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
 | Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water and short inverse-square muzzle flashes cooling to ember orange. Waves reflect the shore guns (picked, not asked). | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
 | Post effects | posterize only (no AO, no bloom) | none · bloom · outline · ao · color grading — `engine.gfx.post.add` · own TSL effect (`engine.gfx.post.add({ name, slot, node })`, recipe 22) |
 | Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
@@ -73,6 +73,7 @@ Design files: (none)
 ## Engine modules (engine.use)
 
 - createEngine: { audio: sound, bindings: { anchor: ['KeyE'], aim: ['Mouse0'] }, // WASD / arrows move by default: W/S sails,…
+- calendar ({ time: '14:00', dayLength: 144 })
 - world
 - colliders
 - swarm
@@ -83,6 +84,7 @@ Design files: (none)
 
 ## Read for this game (per installed module: recipe · api page; core API: `node_modules/threedog/docs/api/engine.md`)
 
+- calendar: `node_modules/threedog/docs/recipes/02-time-events.md` · `node_modules/threedog/docs/api/calendar.md`
 - world: `node_modules/threedog/docs/recipes/01-start.md` · `node_modules/threedog/docs/api/world.md`
 - colliders: `node_modules/threedog/docs/recipes/01-start.md` · `node_modules/threedog/docs/api/colliders.md`
 - swarm: `node_modules/threedog/docs/recipes/15-combat.md` · `node_modules/threedog/docs/api/swarm.md`
@@ -117,11 +119,12 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 70 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
+| picture/daylight.js | 23 | @ts-check |
 | picture/harbor.js | 76 | @ts-check |
-| picture/index.js | 63 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
+| picture/index.js | 65 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
 | picture/islands.js | 88 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
-| picture/sea.js | 145 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 152 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 160 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/title.js | 35 | @ts-check |
 | picture/voxel.js | 69 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |

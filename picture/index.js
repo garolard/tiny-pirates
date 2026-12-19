@@ -1,7 +1,8 @@
 // @ts-check
-// pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSize) under an orthographic tilted camera, so voxel ships and
+// pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) under an orthographic tilted camera, so voxel ships and
 // the wave-lit sea read as "pseudo-3D" pixel art. Parts: palette.js (colors), sea.js (the water), shipModel.js + voxel.js (models), this file (lights, post).
 import { THREE } from 'threedog';
+import { daylight } from './daylight.js';
 import { createTitleScene } from './title.js';
 import { createBatteries } from './batteries.js';
 import { createIslands } from './islands.js';
@@ -51,10 +52,11 @@ export function createPicture() {
       ctx.track({ remove() { voxel.dispose(); } });
 
       ctx.track(engine.onRender(({ camera }) => {
+        const light = daylight(engine.calendar, sun, hemi, sunDir);
         const focus = engine.view?.focus ?? sun.target.position;
         sun.target.position.set(focus.x, 0, focus.z).divideScalar(SHADOW_SNAP).round().multiplyScalar(SHADOW_SNAP);
         sun.position.copy(sunDir).multiplyScalar(100).add(sun.target.position);
-        sea.update(camera, sunDir);
+        sea.update(camera, sunDir, light);
       }));
       return { guns, lights: { sun, hemi }, materials: { voxel, sea: sea.mesh.material }, sea };
     },

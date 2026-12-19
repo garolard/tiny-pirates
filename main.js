@@ -3,7 +3,7 @@
 // Systems (game/): waves (the sea's shape), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
 // battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
-import { createEngine, world, colliders, lightPool, ambience, settings, swarm, followRig, THREE } from 'threedog';
+import { createEngine, world, calendar, colliders, lightPool, ambience, settings, swarm, followRig, THREE } from 'threedog';
 import './picture/menus.css';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
@@ -29,7 +29,7 @@ const engine = createEngine({
   saveKey: 'pirates',
 });
 engine.assets.manifest({ name: 'sea-sounds', sounds });
-engine.use(world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
+engine.use(calendar({ time: '14:00', dayLength: 144 }), world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
 engine.use(lightPool({ point: 3, fade: 0, every: 0 }), createPicture());
 
