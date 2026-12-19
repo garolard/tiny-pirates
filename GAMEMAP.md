@@ -59,7 +59,7 @@ Picture intent (optional): bright, saturated
 |---|---|---|
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets | game/waves.js, picture/sea.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
-| Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands (picked, not asked) | picture/batteries.js, game/coast.js |
+| Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
@@ -105,7 +105,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 |---|---|---|
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 84 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
-| game/cannons.js | 153 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/coast.js | 79 | @ts-check |
 | game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |

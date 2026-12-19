@@ -4,6 +4,7 @@
 // Waves matter twice: the ship's roll lifts or drops the barrels at the moment of firing, and a ball is in the water where the waves are, not at y = 0.
 import { THREE } from 'threedog';
 import { waveHeight } from './waves.js';
+import { BATTERIES, GUN_HEIGHT } from './coast.js';
 import { KINDS } from './ships.js';
 
 export const MUZZLE = 27;        // m/s
@@ -22,6 +23,41 @@ export function createCannons(engine, { ships, fx }) {
   /** @type {{ at: number, ship: any, gun: any, v: number[] }[]} */
   const queue = [];   // staggered gun firing within a volley
   let clock = 0;
+  const shore = BATTERIES.map((site, i) => ({ ...site, gun: engine.picture.guns[i], reload: 2.5 }));
+  const RELOAD = 6, SPEED = 22, BARREL = 2.75;
+  engine.describe.add('batteries', () => shore.map(b => ({ name: b.gun.name, x: b.x, z: b.z, reload: b.reload })));
+
+  function launch(x, y, z, v, owner, dmg, dx, dz) {
+    balls.spawn({ x, y, z, vx: v[0], vy: v[1], vz: v[2], owner, life: BALL_LIFE, dmg });
+    engine.audio.playSfx('cannon', { at: [x, y, z] });
+    fx.smoke(x, y, z, dx, dz);
+  }
+
+  function defendCoast(dt) {
+    const sh = ships.player;
+    if (!sh?.alive) return;
+    for (const b of shore) {
+      b.reload = Math.max(0, b.reload - dt);
+      b.gun.position.z = -0.38 * Math.max(0, 1 - (RELOAD - b.reload) / 0.4);
+      const dist = Math.hypot(sh.x - b.x, sh.z - b.z);
+      if (dist < 6 || dist > 38) continue;
+      const lead = (dist - BARREL) / SPEED * sh.speed * 0.75;
+      const tx = sh.x + Math.sin(sh.h) * lead, tz = sh.z + Math.cos(sh.h) * lead;
+      const yaw = Math.atan2(tx - b.x, tz - b.z);
+      if (Math.cos(yaw - b.bearing) < 0.4) continue;
+      // The barrel is part of the sight line. Gravity acts only after the ball clears it.
+      const range = Math.hypot(tx - b.x, tz - b.z);
+      const flight = (range - BARREL) / SPEED;
+      const slope = (1 - GUN_HEIGHT + 0.5 * GRAVITY * flight * flight) / range;
+      b.gun.rotation.set(-Math.atan(slope), yaw - b.bearing, 0, 'YXZ');
+      if (b.reload > 0) continue;
+      const { x, y, z } = b.gun.localToWorld(new THREE.Vector3(0, 0, BARREL));
+      if (!engine.colliders.lineClear([x, y, z], [tx, 1, tz])) continue;
+      const dx = Math.sin(yaw), dz = Math.cos(yaw);
+      launch(x, y, z, [dx * SPEED, slope * SPEED, dz * SPEED], -1, 5, dx, dz);
+      b.reload = RELOAD;
+    }
+  }
 
   /**
    * The broadside solution for a ship toward a water point: which side fires, where each gun's ball lands, the launch velocity of each.
@@ -106,8 +142,9 @@ export function createCannons(engine, { ships, fx }) {
       return false;
     }
     // hulls: the ball's position in each ship's own frame against its box (hull and rigging)
+    const shooter = ships.list[d.owner[i]];   // -1 is an enemy shore gun
     for (const sh of ships.list) {
-      if (!sh.alive || sh.team === ships.list[d.owner[i]]?.team) continue;   // balls pass over allies
+      if (!sh.alive || sh.team === (shooter?.team ?? 'enemy')) continue;   // balls pass over allies
       const dx = d.x[i] - sh.x, dz = d.z[i] - sh.z;
       if (dx * dx + dz * dz > sh.length * sh.length) continue;
       const lz = dx * Math.sin(sh.h) + dz * Math.cos(sh.h), lx = dx * Math.cos(sh.h) - dz * Math.sin(sh.h), ly = d.y[i] - sh.heave;
@@ -116,7 +153,7 @@ export function createCannons(engine, { ships, fx }) {
       const rigHit = ly >= 1.3 && Math.abs(lx) < sh.beam / 2 + 0.3;
       if (!hullHit && !rigHit) continue;
       fx.hit(d.x[i], d.y[i], d.z[i]);
-      ships.damage(sh, hullHit ? d.dmg[i] : d.dmg[i] * 0.35, ships.list[d.owner[i]]?.id ?? '?');
+      ships.damage(sh, hullHit ? d.dmg[i] : d.dmg[i] * 0.35, shooter?.id ?? 'shore');
       sh.rollV += (lx > 0 ? -1 : 1) * 0.08;
       return false;
     }
@@ -130,8 +167,9 @@ export function createCannons(engine, { ships, fx }) {
   });
 
   /** fixed step: fire the queued guns of a volley */
-  function fixed(dt) {
+  function fixed(dt, over) {
     clock += dt;
+    if (!over) defendCoast(dt);
     for (let i = queue.length - 1; i >= 0; i--) {
       const q = queue[i];
       if (q.at > clock) continue;
@@ -140,13 +178,20 @@ export function createCannons(engine, { ships, fx }) {
       if (!sh.alive) continue;
       const fx0 = Math.sin(sh.h), fz0 = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h), g = q.gun;
       const x = sh.x + rx * g.x + fx0 * g.z, z = sh.z + rz * g.x + fz0 * g.z, y = sh.heave + g.y + Math.sin(sh.roll) * g.x;
-      balls.spawn({ x, y, z, vx: q.v[0], vy: q.v[1], vz: q.v[2], owner: ships.list.indexOf(sh), life: BALL_LIFE, dmg: sh.team === 'player' ? 6 + engine.random.next() * 4 : 3.5 + engine.random.next() * 3 });   // enemy crews are worse gunners
-      engine.audio.playSfx('cannon', { at: [x, y, z] });
-      fx.smoke(x, y, z, rx * g.side, rz * g.side);
+      const dmg = sh.team === 'player' ? 6 + engine.random.next() * 4 : 3.5 + engine.random.next() * 3;
+      launch(x, y, z, q.v, ships.list.indexOf(sh), dmg, rx * g.side, rz * g.side);
     }
   }
 
-  function clear() { queue.length = 0; balls.each((d, i) => { balls.free(d.id[i]); }); }
+  function clear() {
+    queue.length = 0;
+    balls.each((d, i) => { balls.free(d.id[i]); });
+    for (const b of shore) {
+      b.reload = 2.5;
+      b.gun.rotation.set(0, 0, 0);
+      b.gun.position.z = 0;
+    }
+  }
 
   return { plan, trace, hitsLand, fixed, clear, balls, RANGE };
 }

@@ -1,0 +1,30 @@
+export const specs = [{
+  name: 'Shore gun targets, reload and battle end',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev }) {
+    const result = await ev(async () => {
+      const sh = ships.player;
+      Object.assign(sh, { anchored: true, speed: 0 });
+      let hit;
+      engine.events.on('ship:hit', e => { if (e.by === 'shore') hit = e; });
+      await __t.until(() => hit, 6500);
+      const gun = engine.scene.getObjectByName('shore-gun-0');
+      cannons.fixed(1, false);
+      const reload = cannons.balls.count;
+      cannons.fixed(6, true);
+      const over = cannons.balls.count;
+      const wall = engine.colliders.add({ shape: 'box', position: { x: 4, z: -5 }, size: [2, 8, 8], y: 0 });
+      cannons.fixed(6, false);
+      const blocked = cannons.balls.count;
+      wall.remove();
+      const island = engine.scene.getObjectByName('bastion-2').position;
+      Object.assign(sh, { x: island.x * 0.9, z: island.z * 0.9 });
+      cannons.fixed(1 / 60, false);
+      return { hit, angle: gun.rotation.x, reload, over, blocked, outer: cannons.balls.count };
+    });
+    check('Harbor gun depresses and hits an exposed ship', result.angle > 0 && result.hit?.id === 'player', result);
+    check('No extra shots during reload or after victory', !result.reload && !result.over, result);
+    check('Guns hold fire behind cover', !result.blocked, result);
+    check('Approaching an armed outer island draws fire', result.outer === 1, result);
+  },
+}];
