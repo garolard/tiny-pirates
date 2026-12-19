@@ -31,7 +31,7 @@ const engine = createEngine({
 engine.assets.manifest({ name: 'sea-sounds', sounds });
 engine.use(calendar({ time: '14:00', dayLength: 144 }), world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
-engine.use(lightPool({ point: 3, fade: 0, every: 0 }), createPicture());
+engine.use(lightPool({ point: 4, spot: 1, fade: 0, every: 0 }), createPicture());
 
 Object.assign(globalThis, { engine });   // tests, shots and the console rely on it (before start, so the dev bridge can wait)
 await engine.start();   // modules (picture, swarm) are ready from here

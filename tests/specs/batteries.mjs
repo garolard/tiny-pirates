@@ -6,11 +6,12 @@ export const specs = [{
       const sh = ships.player;
       Object.assign(sh, { anchored: true, speed: 0 });
       let lit = false;
-      const watch = engine.onRender(() => { lit ||= engine.gfx.lightPool.stats.lit > 0 && engine.picture.sea.flash.w > 0; });
+      const flashing = () => engine.gfx.lightPool.stats.slots.some(s => s.source === 'cannon-flash');
+      const watch = engine.onRender(() => { lit ||= flashing() && engine.picture.sea.flash.w > 0; });
       let hit;
       engine.events.on('ship:hit', e => { if (e.by === 'shore') hit = e; });
       await __t.until(() => hit, 6500);
-      await __t.until(() => !engine.gfx.lightPool.stats.sources && !engine.picture.sea.flash.w, 1000);
+      await __t.until(() => !flashing() && !engine.picture.sea.flash.w, 1000);
       watch.remove();
       const gun = engine.scene.getObjectByName('shore-gun-0');
       cannons.fixed(1, false);

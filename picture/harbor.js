@@ -5,6 +5,9 @@ import { VoxelGrid, meshVoxels } from './voxel.js';
 
 const SIZE = 0.4, timber = 0x683923, brass = 0xf6b343, stone = 0x706077;
 const cell = n => Math.round(n / SIZE);
+export const QUAY_LAMPS = PIERS.map(pier => ({
+  x: pier.x + Math.sign(pier.x - LIGHTHOUSE.x) * SIZE * 3, z: pier.z - pier.halfLength - SIZE * 3,
+}));
 
 // Whitewashed stores with tiled gables, shutters and a striped market awning.
 function storehouse(g, x, z, roof, wall) {
@@ -58,6 +61,12 @@ export function buildHarbor(palm) {
   // Stone quay with stairs down to the wooden fingers.
   g.box(cx - 16, -5, cz + 17, cx + 16, 5, cz + 23, stone);
   g.box(cx - 16, 6, cz + 17, cx + 16, 6, cz + 23, 0xd8b686);
+  for (const lamp of QUAY_LAMPS) {
+    const x = cell(lamp.x), z = cell(lamp.z);
+    g.box(x, 7, z, x, 10, z, timber);
+    g.box(x, 11, z, x, 12, z, GLASS);
+    g.set(x, 13, z, stone);
+  }
   for (const pier of PIERS) {
     const x = cell(pier.x), start = cell(pier.z - pier.halfLength), end = cell(pier.z + pier.halfLength);
     for (let z = start; z < end; z++) {

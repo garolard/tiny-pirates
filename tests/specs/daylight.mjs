@@ -15,11 +15,13 @@ export const specs = [{
     });
     await frames(4);
     const night = await ev(() => {
-      const result = { time: engine.calendar.timeOfDay, power: engine.picture.lights.sun.intensity };
+      const result = { time: engine.calendar.timeOfDay, power: engine.picture.lights.sun.intensity,
+        beacon: engine.scene.getObjectByName('beacon-beam').visible };
       hold.remove();
       return result;
     });
     check('Clock advances with play', noon.tick > start && noon.time > 0.5, noon);
     check('Moonlight is dimmer while the paused clock holds', night.time === 0 && night.power < noon.power * 0.6, night);
+    check('Lighthouse lights at night', night.beacon, night);
   },
 }];
