@@ -140,7 +140,7 @@ export function createSea(engine, ctx) {
   const rose = smoothstep(0.14, 0.87, reflected.x.mul(uSun.x).add(ripple.mul(0.3)).add(crest.mul(0.34)));
   const sunset = col(0xff6339).mul(rose.mul(gold).mul(0.42));
   mat.emissiveNode = mix(col(0x291e45), sky, day).add(fire).add(sunset)
-    .add(col(0x83ccff).mul(drops.mul(0.17)))
+    .add(col(0x83ccff).mul(drops.mul(0.075)))
     .add(col(SEA.caustic).mul(caustic.mul(0.42).mul(day).mul(uWeatherLight)))
     .add(gleam.mul(foam.mul(0.22).add(glint.mul(uWeatherLight)).mul(mix(0.42, 1, day))));
 

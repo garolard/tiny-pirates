@@ -39,7 +39,7 @@ engine.use(calendar({ time: '14:00', dayLength: 144 }), weather({
     rain: { cloud: 0.78, sun: 0.48, grey: 0.62, fog: 0.66, rain: 0.55, wind: 1.5 },
     storm: { cloud: 1, sun: 0.28, grey: 0.94, fog: 0.51, rain: 1, wind: 2.4 },
   },
-  area: 152, rain: { count: 12200, color: 0xb9dbff, opacity: 0.42, length: 1.25, slant: 1.45, speed: 28 },
+  area: 152, rain: { count: 5500, color: 0x9cc8e7, opacity: 0.2, length: 0.7, slant: 0.65, speed: 16 },
 }));
 engine.use(world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
