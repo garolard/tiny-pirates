@@ -4,6 +4,7 @@
 
 **Done** (item, its files)
 - Sea with shared wave function: game/waves.js, picture/sea.js
+- Solid shores, harbor and coastal batteries in game/coast.js, game/cannons.js, picture/islands.js, picture/harbor.js and picture/batteries.js. The harbor and redoubt views in shots.json frame both types of fortification.
 - Sea ambience, timber creaks and combat audio: game/sound.js
 - Voxel ships, lights, posterize: picture/
 - Ships, cannons, player helm + aim, bots, battle, fx, HUD: game/*.js, wired in main.js
@@ -12,6 +13,7 @@
 - `npx threedog check`: passed, 0 warnings.
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).
 - `npx threedog verify lose`: PASS (a passive player is sunk; battle.over = lost).
+- `npx threedog test` passed 46 checks including grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
 - Battle results and replay: scripted in tests/specs/results.mjs. Aim preview, wakes and splashes checked visually.
 
 **Open problems**

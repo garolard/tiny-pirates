@@ -4,7 +4,7 @@ export const COAST = ARENA - 14;
 export const SPACING = Math.PI * 2 / 32;
 
 export const ISLETS = Array.from({ length: 32 }, (_, i) => ({
-  x: Math.sin(i * SPACING) * COAST, z: -Math.cos(i * SPACING) * COAST, radius: 7.6,
+  x: Math.sin(i * SPACING) * COAST, z: -Math.cos(i * SPACING) * COAST, radius: 7.6, armed: i % 4 === 2,
 }));
 
 // A sheltered inlet between two headlands. Piers run north-south, with a clear berth between them.
@@ -24,7 +24,7 @@ export const GUN_HEIGHT = 4.875;
 export const BATTERIES = [
   { x: 8.4, z: -10, bearing: -1.05 },
   { x: 35.6, z: -10, bearing: 1.05 },
-  ...ISLETS.flatMap(({ x, z }, i) => i % 4 === 2
+  ...ISLETS.flatMap(({ x, z, armed }, i) => armed
     ? [{ x: x * (1 - 5 / COAST), z: z * (1 - 5 / COAST), bearing: -i * SPACING }] : []),
 ];
 const LAND = [...ISLETS, ...HARBOR].map(l => ({ ...l, halfLength: 0 })).concat(PIERS);

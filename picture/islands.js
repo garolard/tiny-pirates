@@ -3,7 +3,7 @@ import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 
 import { buildHarbor } from './harbor.js';
-import { ISLETS } from '../game/coast.js';
+import { ISLETS, SPACING } from '../game/coast.js';
 
 function palm(grid, x, z, height, lean) {
   for (let y = 0; y <= height; y++) {
@@ -24,7 +24,7 @@ function palm(grid, x, z, height, lean) {
   }
 }
 
-function island(seed) {
+function island(seed, armed = false) {
   const grid = new VoxelGrid();
   for (let x = -24; x <= 24; x++) for (let z = -24; z <= 24; z++) {
     const d = Math.hypot(x, z * 1.18) + 1.6 * Math.sin(z * 0.47 + seed) + Math.cos(x * 0.53 - seed);
@@ -46,14 +46,20 @@ function island(seed) {
       grid.box(x - w, i * 2, z - w, x + w, i * 2 + 1, z + w, i === r ? 0xb3a38a : 0x796467);
     }
   }
-  if (seed !== 1) palm(grid, -4, 3, 10 + seed, -3);
-  palm(grid, 1, -3, 15, 2);
-  palm(grid, 6, 2, 9 + seed, 4);
-  if (seed === 3) palm(grid, -6, -6, 12, -1);
-  if (!seed) {
-    grid.box(-1, 7, 5, 2, 8, 6, 0x933d21);
-    for (const x of [-1, 2]) grid.box(x, 7, 5, x, 8, 6, 0xffba39);
-    grid.set(0, 7, 6, 0x422535);
+  if (armed) {
+    // The local +Z beach is occupied by a gun. Keep the canopy behind its pennant.
+    palm(grid, -5, -5, 10, -3);
+    palm(grid, 5, -5, 13, 3);
+  } else {
+    if (seed !== 1) palm(grid, -4, 3, 10 + seed, -3);
+    palm(grid, 1, -3, 15, 2);
+    palm(grid, 6, 2, 9 + seed, 4);
+    if (seed === 3) palm(grid, -6, -6, 12, -1);
+    if (!seed) {
+      grid.box(-1, 7, 5, 2, 8, 6, 0x933d21);
+      for (const x of [-1, 2]) grid.box(x, 7, 5, x, 8, 6, 0xffba39);
+      grid.set(0, 7, 6, 0x422535);
+    }
   }
   return meshVoxels(grid, { size: 0.4, jitter: 0.12 });
 }
@@ -62,11 +68,12 @@ export function createIslands(engine, ctx, material) {
   const group = new THREE.Group();
   group.name = 'outer-islands';
   const shapes = [island(0), island(3), island(1)];
-  for (const [i, { x, z }] of ISLETS.entries()) {
-    const mesh = new THREE.Mesh(shapes[i % shapes.length], material);
+  const fort = island(2, true);
+  for (const [i, { x, z, armed }] of ISLETS.entries()) {
+    const mesh = new THREE.Mesh(armed ? fort : shapes[i % shapes.length], material);
     mesh.name = 'island-' + i;
     mesh.position.set(x, 0, z);
-    mesh.rotation.y = i * 2.4;
+    mesh.rotation.y = armed ? -i * SPACING : i * 2.4;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
@@ -74,7 +81,7 @@ export function createIslands(engine, ctx, material) {
   harbor.name = 'harbor';
   harbor.castShadow = harbor.receiveShadow = true;
   group.add(harbor);
-  shapes.push(harbor.geometry);
+  shapes.push(fort, harbor.geometry);
   engine.scene.add(group);
   ctx.track({ remove() { group.removeFromParent(); shapes.forEach(g => g.dispose()); } });
 }
