@@ -50,16 +50,18 @@
   position:absolute; left:50%; bottom:var(--pad); transform:translateX(-50%); text-align:center;
   padding:8px 12px; background:#071b30e0; box-shadow:0 2px #07132899; white-space:nowrap;
 }
-.pz-help kbd, .pz-chart kbd { display:inline-block; padding:2px 4px; background:#284258; border-bottom:2px solid #577487; color:var(--gold); font:bold 12px monospace; }
-.pz-help kbd:not(:first-child), #pz-keys span { margin-left:9px; white-space:nowrap; }
+.pz-help kbd, .pz-chart kbd, .pz-keys kbd { display:inline-block; padding:2px 4px; background:#284258; border-bottom:2px solid #577487; color:var(--gold); font:bold 12px monospace; }
+.pz-keys { display:grid; gap:10px; }
+.pz-hint { display:flex; align-items:center; gap:12px; }
+.pz-hint kbd { min-width:48px; text-align:center; }
+.pz-help:has(#pz-aim:empty) { display:none; }
 .pz-msg { bottom:24%; color:#ffb08e; }
 @media(max-width:980px) {
   .pz-hud { --pad:9px; }
-  .pz-help { width:calc(100% - 500px); white-space:normal; line-height:1.9; }
 }
 @media(max-width:750px) {
   .pz-panel { padding:7px; }
-  .pz-help { bottom:82px; max-width:90%; width:max-content; }
+  .pz-help { bottom:82px; }
   .pz-hull { width:108px; }
   .pz-row { gap:5px; }
   .pz-row b { font-size:11px; }

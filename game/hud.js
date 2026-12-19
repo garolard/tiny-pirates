@@ -1,6 +1,6 @@
 // @ts-check
 // The HUD: the player's hull bar, sails and speed, anchor, wind (direction and how it meets the bow), both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
-// the controls line and the end-of-battle banner. Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
+// the aim readout and the end-of-battle banner (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
 import { KINDS } from './ships.js';
@@ -45,14 +45,11 @@ export function createHud(engine, { ships, battle, player }) {
       <div class="pz-row">${gun}<span>Port</span><div class="pz-reload" id="pz-r1"><i></i></div></div>
       <div class="pz-row">${gun}<span>Starboard</span><div class="pz-reload" id="pz-r-1"><i></i></div></div>
     </div>
-    <div class="pz-help" id="pz-help"><span id="pz-keys"><kbd data-keys="moveForward moveBack"></kbd> Sails
-      <kbd data-keys="moveLeft moveRight"></kbd> Turn <kbd data-keys="anchor"></kbd> Anchor <kbd data-keys="map"></kbd> Chart
-      <span><kbd data-keys="aim"></kbd> Hold to aim · Release to fire</span></span><span id="pz-aim"></span></div>
+    <div class="pz-help" id="pz-help"><span id="pz-aim"></span></div>
     <div class="pz-msg" id="pz-msg"></div>
     <div class="pz-panel pz-banner" id="pz-banner" role="dialog" aria-labelledby="pz-banner-t" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s"></div><button id="pz-again">Sail again</button></div>`;
   root.append(hud);
   const $ = id => /** @type {HTMLElement} */ (hud.querySelector('#' + id));
-  const keys = hud.querySelectorAll('kbd');
   const SEGS = 15;
   $('pz-hpbar').innerHTML = '<i class="pz-seg"></i>'.repeat(SEGS);
   $('pz-again').addEventListener('click', () => engine.ops.run('battle.restart', {}, { source: 'player' }), { signal: engine.signal });
@@ -143,11 +140,6 @@ export function createHud(engine, { ships, battle, player }) {
     }
     for (const [id, f] of foes) if (!ships.get(id)) { f.el.remove(); f.arrow.remove(); foes.delete(id); }
 
-    $('pz-keys').hidden = !!player.aim.label;
-    for (const key of keys) {
-      const label = key.dataset.keys.split(' ').map(action => engine.input.label(action).split('/')[0] || '–').join('/');
-      if (key.textContent !== label) key.textContent = label;
-    }
     $('pz-aim').textContent = player.aim.label;
     $('pz-aim').style.color = player.aim.color;
 
@@ -167,6 +159,14 @@ export function createHud(engine, { ships, battle, player }) {
       if (over) $('pz-again').focus();
     }
   }
+
+  // the key reference lives in the Esc menu (a tab of its own, read live so rebinding shows)
+  const label = actions => actions.split(' ').map(a => engine.input.label(a).split('/')[0] || '–').join('/');
+  const hint = (actions, text) => `<div class="pz-hint"><kbd>${label(actions)}</kbd><span>${text}</span></div>`;
+  engine.settings.defineSection('controls-help', {
+    title: 'How to play', order: 0,
+    render: () => `<div class="pz-keys">${hint('moveForward moveBack', 'Sails')}${hint('moveLeft moveRight', 'Turn')}${hint('anchor', 'Anchor')}${hint('map', 'Chart')}${hint('aim', 'Hold to aim · Release to fire')}</div>`,
+  });
 
   return { frame };
 }
