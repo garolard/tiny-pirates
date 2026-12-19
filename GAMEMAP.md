@@ -115,7 +115,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/coast.js | 79 | @ts-check |
 | game/fx.js | 148 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
-| game/hud.js | 163 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
+| game/hud.js | 168 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 237 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 148 | @ts-check |
@@ -179,7 +179,7 @@ Code that breaks saves or manages world models: none (rule R33).
 | ship:hit | ships.js | — |
 | ship:sunk | ships.js | — |
 | ships:loaded | ships.js | — |
-| state:replaced | — | lightning.js |
+| state:replaced | — | hud.js, lightning.js |
 | storm:thunder | — | sound.js |
 | ui:close | — | title.js |
 | ui:open | — | title.js |

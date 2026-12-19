@@ -39,9 +39,18 @@ export const specs = [{
     check('HUD shows the storm and current time', display.label === display.storm && display.clock === display.time, display);
     const rain = await ev(() => {
       const visible = engine.describe().weatherDraw.rainVisible;
-      engine.weather.set('clear', { seconds: 0 });
+      engine.weather.set('clear', { seconds: 1 });
       return visible;
     });
+    const labels = await ev(async () => {
+      const shown = new Set();
+      const watch = engine.onRender(() => shown.add(document.querySelector('#pz-weather').textContent));
+      await __t.until(() => engine.weather.current.rain === 0, 3000);
+      watch.remove();
+      return [...shown];
+    });
+    check('Clearing a storm never reports an unrelated weather type',
+      labels.length === 2 && labels[0] === display.storm && labels[1] === await ev(() => engine.weather.label('clear')), labels);
     await frames(2);
     check('Rain draws during a storm and stops in clear weather', rain && await ev(() => !engine.describe().weatherDraw.rainVisible));
   },

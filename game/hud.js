@@ -59,7 +59,12 @@ export function createHud(engine, { ships, battle, player }) {
   /** @type {Map<string, { el: HTMLElement, bar: HTMLElement, arrow: HTMLElement }>} */
   const foes = new Map();
   const v = new THREE.Vector3();
-  let last = '', lastSky = '';
+  let last = '', lastSky = '', weather = engine.weather.name;
+  engine.events.on('state:replaced', () => { weather = engine.weather.name; });
+  const difference = type => {
+    const { current, types } = engine.weather, preset = types[type];
+    return Math.abs(current.cloud - preset.cloud) + Math.abs(current.fog - preset.fog) + Math.abs(current.rain - preset.rain);
+  };
 
   function foeEl(sh) {
     let f = foes.get(sh.id);
@@ -81,9 +86,9 @@ export function createHud(engine, { ships, battle, player }) {
     const sh = ships.player;
     hud.style.display = engine.input.enabled || battle.state.over ? '' : 'none';
     if (hud.style.display === 'none') return;
-    // Display the blended conditions. The engine's weather name is the destination.
-    const { rain, fog, cloud } = engine.weather.current;
-    const weather = rain > 0.81 ? 'storm' : rain > 0.18 ? 'rain' : fog < 0.55 ? 'fog' : cloud > 0.26 ? 'cloudy' : 'clear';
+    // Switch once at the midpoint. A clearing storm can pass through several other presets' thresholds.
+    const next = engine.weather.name;
+    if (weather !== next && difference(next) <= difference(weather)) weather = next;
     const sky = skies[weather] ?? (engine.calendar.isDay ? sun : moon);
     if (lastSky !== sky) { $('pz-sky-icon').innerHTML = sky; lastSky = sky; }
     $('pz-weather').textContent = engine.weather.label(weather);
