@@ -4,7 +4,7 @@
 import { THREE } from 'threedog';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import {
-  uniform, atan, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
+  Fn, If, fract, uniform, atan, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
 } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
@@ -119,6 +119,20 @@ export function createSea(engine, ctx) {
   const falloff = smoothstep(2, 11, length(toGun)).oneMinus().mul(flash.w);
   const fire = col(0xff7822).mul(shine.add(0.1).mul(falloff));
 
+  // Stagger small rings in world space. A fresh centre each cycle hides the grid as the camera moves.
+  const drops = Fn(() => {
+    const rings = float(0).toVar();
+    If(uRain.greaterThan(0.01), () => {
+      const uv = p.mul(0.37);
+      const tick = uT.mul(0.91).add(mx_cell_noise_float(vec3(floor(uv), 0)));
+      const seed = mx_cell_noise_float(vec3(floor(uv), floor(tick).add(1)));
+      const centre = fract(vec2(seed.mul(17), seed.mul(43))).mul(0.58).add(0.21);
+      const age = fract(tick).mul(4.2);
+      const d = length(fract(uv).sub(centre)).sub(age.mul(0.18)).abs();
+      rings.assign(smoothstep(0.01, 0.06, d).oneMinus().mul(smoothstep(0, 1, age).oneMinus()).mul(uRain));
+    });
+    return rings;
+  })();
   const overcast = mix(base, col(0x3e6080), uRain.mul(0.42));
   mat.colorNode = mix(overcast, col(SEA.foam), foam).mul(cloudShadow(positionWorld));
   // Moonlit foam, fading caustics and broken sunset reflections along the exposed wave faces.
@@ -126,6 +140,7 @@ export function createSea(engine, ctx) {
   const rose = smoothstep(0.14, 0.87, reflected.x.mul(uSun.x).add(ripple.mul(0.3)).add(crest.mul(0.34)));
   const sunset = col(0xff6339).mul(rose.mul(gold).mul(0.42));
   mat.emissiveNode = mix(col(0x291e45), sky, day).add(fire).add(sunset)
+    .add(col(0x83ccff).mul(drops.mul(0.17)))
     .add(col(SEA.caustic).mul(caustic.mul(0.42).mul(day).mul(uWeatherLight)))
     .add(gleam.mul(foam.mul(0.22).add(glint.mul(uWeatherLight)).mul(mix(0.42, 1, day))));
 
