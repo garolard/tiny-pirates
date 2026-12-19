@@ -1,5 +1,5 @@
 // @ts-check
-import { HARBOR, PIERS } from '../game/coast.js';
+import { HARBOR, PIERS, LIGHTHOUSE, STORES } from '../game/coast.js';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 
 const SIZE = 0.4, timber = 0x683923, brass = 0xf6b343, stone = 0x706077;
@@ -48,10 +48,8 @@ export function buildHarbor(palm) {
     g.box(x, -5, z, x, h, z, h < 1 ? 0xd99860 : 0xffdc90);
     if (h === 6) g.set(x, h, z, depth < 3.3 ? 0xb9ce4a : 0x74b336);
   }
-  lighthouse(g, cx + 1, cz - 11);
-  storehouse(g, cx - 10, cz + 3, 0xc3462c, 0xffde9d);
-  storehouse(g, cx + 9, cz + 7, 0x23818c, 0xf5c871);
-  storehouse(g, cx + 13, cz - 8, 0xb43e2d, 0xffedbd);
+  lighthouse(g, cell(LIGHTHOUSE.x), cell(LIGHTHOUSE.z));
+  for (const { x, z, roof, wall } of STORES) storehouse(g, cell(x), cell(z), roof, wall);
   for (const [x, z, h, lean] of [[-19,-7,11,-3], [-31,11,14,-4], [-24,8,10,3], [26,10,13,4], [31,17,9,3], [-4,-19,10,-3]]) {
     palm(g, cx + x, cz + z, h, lean);
   }

@@ -31,7 +31,7 @@ Content: none (no content/ folder)
 <!-- What moves the user in this game, and what is reasonable elsewhere but wrong for this work. The shot check's taste judgement reads this list and
      the rest of DESIGN.md, never a technique example. One line each; add to it whenever the user reacts to a shot. -->
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
-- Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions, teal wave faces and broken ridge foam.
+- Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions and crosses for land impacts, teal wave faces and broken ridge foam.
 - Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement. Wind ripples break the reflections into small glints over blue channels and mint shoals.
 - Title (picked, not asked): original pixel lettering and crossed blades over a live view of the north island. The sloop here is scenery.
 
@@ -104,16 +104,16 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 |---|---|---|
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 84 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
-| game/cannons.js | 145 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
-| game/coast.js | 59 | @ts-check |
+| game/cannons.js | 153 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/coast.js | 69 | @ts-check |
 | game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
-| game/player.js | 109 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
+| game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 222 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 129 | @ts-check |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 70 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
-| picture/harbor.js | 78 | @ts-check |
+| picture/harbor.js | 76 | @ts-check |
 | picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
 | picture/islands.js | 81 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |

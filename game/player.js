@@ -85,6 +85,11 @@ export function createPlayer(engine, { ships, cannons }) {
         const px = Math.round((1 + screen.x) * w / 2), py = Math.round((1 - screen.y) * h / 2);
         if (middle) arc.lineTo(px, py);
         if (last) {
+          if (cannons.hitsLand(x, y, z)) {
+            marks.moveTo(px - 6, py - 6); marks.lineTo(px + 6, py + 6);
+            marks.moveTo(px + 6, py - 6); marks.lineTo(px - 6, py + 6);
+            return;
+          }
           marks.moveTo(px + 10, py);
           marks.ellipse(px, py, 10, 7, 0, 0, Math.PI * 2);
           marks.rect(px - 1, py - 1, 2, 2);

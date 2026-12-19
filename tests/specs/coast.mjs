@@ -51,3 +51,21 @@ specs.push({
     check('Captain turns before reaching the north shore', result.z < -34, result);
   },
 });
+
+specs.push({
+  name: 'Cannonballs and preview stop at the dock',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev }) {
+    const result = await ev(async () => {
+      const end = cannons.trace(13, 1.4, -3, [27, 0, 0]).at(-1);
+      const high = cannons.trace(13, 4, -3, [27, 0, 0]).at(-1);
+      cannons.balls.spawn({ x: 13, y: 1.4, z: -3, vx: 27, vy: 0, vz: 0, owner: 0, life: 6 });
+      const start = engine.time.tick;
+      await __t.until(() => !cannons.balls.count, 3000);
+      return { end, high, elapsed: engine.time.tick - start };
+    });
+    check('Low preview terminates at the first pier', Math.abs(result.end[0] - 16) < 0.5, result);
+    check('Higher arc clears the deck', result.high[0] > 19, result);
+    check('Live shot hits before falling into the sea', result.elapsed < 15, result);
+  },
+});

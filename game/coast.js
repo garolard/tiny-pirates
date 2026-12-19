@@ -13,12 +13,22 @@ export const HARBOR = [
   { x: 11.6, z: -14, radius: 7.6 },
   { x: 32.4, z: -14, radius: 7.6 },
 ];
+export const LIGHTHOUSE = { x: 22.4, z: -25.6 };
+export const STORES = [
+  { x: 18, z: -20, roof: 0xc3462c, wall: 0xffde9d },
+  { x: 25.6, z: -18.4, roof: 0x23818c, wall: 0xf5c871 },
+  { x: 27.2, z: -24.4, roof: 0xb43e2d, wall: 0xffedbd },
+];
 export const PIERS = [17.2, 26.8].map(x => ({ x, z: -6, radius: 1.2, halfLength: 5.6 }));
 const LAND = [...ISLETS, ...HARBOR].map(l => ({ ...l, halfLength: 0 })).concat(PIERS);
 
 export function createCoast(engine) {
   for (const { x, z, radius } of [...ISLETS, ...HARBOR]) {
     engine.colliders.add({ shape: 'circle', position: { x, z }, radius, height: 2.8, occluder: false });
+  }
+  engine.colliders.add({ shape: 'circle', position: LIGHTHOUSE, radius: 1.5, height: 14, occluder: false });
+  for (const { x, z } of STORES) {
+    engine.colliders.add({ shape: 'box', position: { x, z }, size: [5.2, 6.8, 3.6], y: 0, occluder: false });
   }
   for (const { x, z, radius, halfLength } of PIERS) {
     engine.colliders.add({ shape: 'box', position: { x, z }, size: [2 * radius, 3.6, 2 * halfLength], y: -2, occluder: false });

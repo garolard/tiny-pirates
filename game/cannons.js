@@ -56,7 +56,10 @@ export function createCannons(engine, { ships, fx }) {
     return { side, clamped, aimX, aimZ, dist, guns };
   }
 
-  /** Where a launched ball meets the water (for the preview) */
+  // The beach extends below sea level even when a trough exposes it.
+  const hitsLand = (x, y, z) => engine.colliders.overlap([x, Math.max(0, y), z], { radius: 0.14 });
+
+  /** First contact with water or land (for the preview) */
   function trace(x, y, z, v, delay = 0) {
     const pts = [];
     let [vx, vy, vz] = v;
@@ -66,7 +69,7 @@ export function createCannons(engine, { ships, fx }) {
       vy -= GRAVITY * dt;
       x += vx * dt; y += vy * dt; z += vz * dt;
       pts.push([x, y, z]);
-      if (vy < 0 && y < waveHeight(x, z, t + (i + 1) * dt)) break;
+      if (hitsLand(x, y, z) || (vy < 0 && y < waveHeight(x, z, t + (i + 1) * dt))) break;
     }
     return pts;
   }
@@ -97,6 +100,11 @@ export function createCannons(engine, { ships, fx }) {
     d.vy[i] -= GRAVITY * dt;
     d.x[i] += d.vx[i] * dt; d.y[i] += d.vy[i] * dt; d.z[i] += d.vz[i] * dt;
     d.yaw[i] += dt * 9;
+    if (hitsLand(d.x[i], d.y[i], d.z[i])) {
+      fx.hit(d.x[i], d.y[i], d.z[i]);
+      engine.audio.playSfx('impact', { at: [d.x[i], d.y[i], d.z[i]] });
+      return false;
+    }
     // hulls: the ball's position in each ship's own frame against its box (hull and rigging)
     for (const sh of ships.list) {
       if (!sh.alive || sh.team === ships.list[d.owner[i]]?.team) continue;   // balls pass over allies
@@ -140,5 +148,5 @@ export function createCannons(engine, { ships, fx }) {
 
   function clear() { queue.length = 0; balls.each((d, i) => { balls.free(d.id[i]); }); }
 
-  return { plan, trace, fixed, clear, balls, RANGE };
+  return { plan, trace, hitsLand, fixed, clear, balls, RANGE };
 }
