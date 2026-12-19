@@ -105,18 +105,22 @@ export function createFx(engine) {
         { name: 'cannon-flash', color: hot, intensity: peak, distance: 11 });
       if (shore) reflection.set(...origin, 1);
       flashes.add({ source, peak, shore, life: 0.24 });
+      const size = shore ? 1.55 : 1;
       for (let i = 0; i < 6; i++) {
-        const life = 1.2 + R() * 1.1, sp = 2 + R() * 4;
-        cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: 0.38 + R() * 0.44,
+        const life = 1.2 + R() * 1.1, sp = (2 + R() * 4) * size;
+        cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: size * (0.38 + R() * 0.44),
           kind: KIND.smoke, spin: (R() - 0.5) * 2, color: R() < 0.5 ? 0xe9e6df : 0xc9c5bc });
       }
       const life = 0.21;
       for (let i = -2; i <= 2; i++) {
         cubes.spawn({ x, y, z, vx: dx * 8 - dz * i * 2, vy: 1 + Math.abs(i), vz: dz * 8 + dx * i * 2,
-          life, max: life, size: 0.32, kind: KIND.flash, color: 0xff7623 });
+          life, max: life, size: 0.32 * size, kind: KIND.flash, r: 4, g: 0.6, b: 0.04 });
       }
-      cubes.spawn({ x: x + dx * 0.4, y, z: z + dz * 0.4, life, max: life, size: 0.95, kind: KIND.flash, color: 0xffc040 });
-      cubes.spawn({ x: x + dx * 0.8, y, z: z + dz * 0.8, life, max: life, size: 0.72, kind: KIND.flash, color: 0xfff1a0 });
+      // Linear colors above white keep the powder jet luminous under the barrel's shadow.
+      cubes.spawn({ x: x + dx * 0.5, y, z: z + dz * 0.5, vx: dx * 3, vz: dz * 3,
+        life, max: life, size, kind: KIND.flash, spin: 4, r: 7, g: 2, b: 0.15 });
+      cubes.spawn({ x: x + dx * size, y, z: z + dz * size, vx: dx * 6, vz: dz * 6,
+        life, max: life, size: size * 0.73, kind: KIND.flash, spin: -6, r: 10, g: 6, b: 2 });
     },
     /** a ball hits a hull: splinters and a puff of dark smoke @param {number} x @param {number} y @param {number} z */
     hit(x, y, z) {
