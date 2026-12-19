@@ -9,6 +9,16 @@ import '../picture/hud.css';
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
 const gun = icon('<path fill="#a5c5ce" d="M0 3h4v1h4v1h4v1h2v4H6V9H3V8H0z"/><path fill="#ffbe58" d="M0 3h2v5H0zm7 7h8v2H7zm1 2h4v3H8z"/>');
 
+const sun = icon('<path fill="#ffc650" d="M7 0h2v3H7zm0 13h2v3H7zM0 7h3v2H0zm13 0h3v2h-3zM2 2h2v2H2zm10 0h2v2h-2zM2 12h2v2H2zm10 0h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/><path fill="#fff5aa" d="M6 6h4v4H6z"/>');
+const moon = icon('<path fill="#d2edff" d="M5 1h4v1H7v2H6v4h1v1h1v1h2v1h3v-1h2v2h-2v2h-2v1H5v-1H3v-2H1V5h1V3h2V2h1z"/><path fill="#ffd46a" d="M12 2h1v2h2v1h-2v2h-1V5h-2V4h2z"/>');
+const cloud = '<path fill="#98bccd" d="M2 6h2V4h2V2h5v2h2v2h2v1h1v3H0V8h1V7h1z"/><path fill="#e1efff" d="M2 6h2V4h2V2h5v2h2v2h-3V5H6v2H2z"/>';
+const skies = {
+  cloudy: icon(cloud),
+  fog: icon(cloud + '<path fill="#c4e7e5" d="M2 11h11v1H2zm3 3h10v1H5z"/>'),
+  rain: icon(cloud + '<path fill="#64d8ff" d="M3 11h2v3H3zm5 2h2v3H8zm4-2h2v3h-2z"/>'),
+  storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
+};
+
 /** @param {any} engine @param {{ ships: any, battle: any, player: any }} deps */
 export function createHud(engine, { ships, battle, player }) {
   const root = engine.ui.root;
@@ -18,6 +28,9 @@ export function createHud(engine, { ships, battle, player }) {
     <div class="pz-panel pz-row pz-top">
       ${icon('<path fill="#fff3cd" d="M8 0h1v11H2V9h2V7h1V5h2V3h1zm2 3h1v2h1v2h1v2h1v2h-4z"/><path fill="#e24735" d="M9 0h5v2H9z"/><path fill="#fcbb59" d="M0 12h16v1h-2v2H3v-1H1v-1H0z"/><path fill="#60ded6" d="M2 15h12v1H2z"/>')}
       <div class="pz-hull"><div class="pz-row"><b>Sloop</b><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div></div>
+    </div>
+    <div class="pz-panel pz-row pz-sky">
+      <span id="pz-sky-icon"></span><span id="pz-clock"></span><b id="pz-weather"></b>
     </div>
     <div class="pz-panel pz-row pz-enemies">
       ${icon('<path fill="#fc6656" d="M2 1h2v1h10v1h-1v1h-2v2h2v1h1v1H4v7H2z"/><path fill="#ffdb88" d="M2 0h2v2H2zm0 2h1v13H2z"/>')}
@@ -46,7 +59,7 @@ export function createHud(engine, { ships, battle, player }) {
   /** @type {Map<string, { el: HTMLElement, bar: HTMLElement, arrow: HTMLElement }>} */
   const foes = new Map();
   const v = new THREE.Vector3();
-  let last = '';
+  let last = '', lastSky = '';
 
   function foeEl(sh) {
     let f = foes.get(sh.id);
@@ -68,6 +81,13 @@ export function createHud(engine, { ships, battle, player }) {
     const sh = ships.player;
     hud.style.display = engine.input.enabled || battle.state.over ? '' : 'none';
     if (hud.style.display === 'none') return;
+    // Display the blended conditions. The engine's weather name is the destination.
+    const { rain, fog, cloud } = engine.weather.current;
+    const weather = rain > 0.81 ? 'storm' : rain > 0.18 ? 'rain' : fog < 0.55 ? 'fog' : cloud > 0.26 ? 'cloudy' : 'clear';
+    const sky = skies[weather] ?? (engine.calendar.isDay ? sun : moon);
+    if (lastSky !== sky) { $('pz-sky-icon').innerHTML = sky; lastSky = sky; }
+    $('pz-weather').textContent = engine.weather.label(weather);
+    $('pz-clock').textContent = engine.calendar.clock;
     if (sh) {
       $('pz-hp').textContent = `${Math.ceil(sh.hp)} / ${sh.maxHp}`;
       fill($('pz-hpbar'), sh.hp / sh.maxHp);

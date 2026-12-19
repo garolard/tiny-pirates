@@ -30,6 +30,10 @@
 .pz-top .pz-bar { margin-top:5px; }
 .pz-seg { flex:1; background:#f05343; box-shadow:inset 0 -3px #ac2f35, inset 0 2px #ff9673; }
 .pz-seg.off { background:#382934; box-shadow:none; }
+.pz-sky { top:var(--pad); left:50%; transform:translateX(-50%); }
+.pz-sky svg { display:block; width:24px; height:24px; }
+#pz-clock { font:700 15px monospace; }
+#pz-weather { padding-left:10px; border-left:1px solid #6b8190; min-width:62px; }
 .pz-enemies { top:var(--pad); right:var(--pad); }
 .pz-enemies svg { width:25px; height:25px; }
 .pz-bl { bottom:var(--pad); left:var(--pad); }
@@ -59,6 +63,10 @@
   .pz-row b { font-size:11px; }
   .pz-enemies b, .pz-br svg { display:none; }
   .pz-reload { width:65px; }
+}
+@media(max-width:560px) {
+  .pz-sky { left:auto; right:var(--pad); top:56px; transform:none; }
+  #pz-weather { display:none; }
 }
 @media(max-width:400px) {
   .pz-bl svg, .pz-top svg { display:none; }

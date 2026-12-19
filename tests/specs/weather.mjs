@@ -28,6 +28,11 @@ export const specs = [{
       Math.abs(restored.time - saved.time) < 1e-6, restored);
     await ev(async () => { await __t.until(() => engine.weather.current.rain === 1, 4000); });
     await frames(2);
+    const display = await ev(() => ({
+      label: document.querySelector('#pz-weather').textContent, storm: engine.weather.label('storm'),
+      clock: document.querySelector('#pz-clock').textContent, time: engine.calendar.clock,
+    }));
+    check('HUD shows the storm and current time', display.label === display.storm && display.clock === display.time, display);
     const rain = await ev(() => {
       const visible = engine.describe().weatherDraw.rainVisible;
       engine.weather.set('clear', { seconds: 0 });
