@@ -1,7 +1,7 @@
 // @ts-check
 import { fixedRig, THREE } from 'threedog';
 import { buildShip } from './shipModel.js';
-import { COAST } from './islands.js';
+import { COAST } from '../game/coast.js';
 import { waveSample } from '../game/waves.js';
 
 // The title's ship is scenery. It never joins the battle, the bot targets or the save.

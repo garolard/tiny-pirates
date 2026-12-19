@@ -3,10 +3,11 @@
 // Systems (game/): waves (the sea's shape), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
 // battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
-import { createEngine, world, ambience, settings, swarm, followRig, THREE } from 'threedog';
+import { createEngine, world, colliders, ambience, settings, swarm, followRig, THREE } from 'threedog';
 import './picture/menus.css';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
+import { createCoast } from './game/coast.js';
 import { createShips } from './game/ships.js';
 import { createCannons } from './game/cannons.js';
 import { createPlayer } from './game/player.js';
@@ -28,13 +29,14 @@ const engine = createEngine({
   saveKey: 'pirates',
 });
 engine.assets.manifest({ name: 'sea-sounds', sounds });
-engine.use(world(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
+engine.use(world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
 engine.use(createPicture());
 
 Object.assign(globalThis, { engine });   // tests, shots and the console rely on it (before start, so the dev bridge can wait)
 await engine.start();   // modules (picture, swarm) are ready from here
 
+createCoast(engine);
 const fx = createFx(engine);
 const ships = createShips(engine, { fx });
 createSound(engine, ships);

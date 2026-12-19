@@ -3,6 +3,7 @@
 // this file moves the ships, floats them on the waves (heave, pitch, roll, surfing down slopes), keeps them apart, sinks them and saves them.
 import { THREE } from 'threedog';
 import { waveSample, waveHeight } from './waves.js';
+import { ARENA, beach } from './coast.js';
 import { buildShip } from '../picture/shipModel.js';
 
 /** Ship kinds: speeds in m/s, turn in rad/s at speed, reload in seconds per side */
@@ -11,7 +12,6 @@ export const KINDS = {
   brig: { hp: 70, maxSpeed: 7.6, turn: 0.6, reload: 3.8, accel: 1.1 },
   galleon: { hp: 140, maxSpeed: 6.2, turn: 0.42, reload: 4.6, accel: 0.8 },
 };
-export const ARENA = 230;   // meters from the center before the sea pushes ships back
 const SINK_SECONDS = 7;
 
 /**
@@ -42,6 +42,7 @@ export function createShips(engine, { fx: effects }) {
       vx: 0, vz: 0, heave: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, heaveV: 0,
       ctrl: { throttle: 0, turn: 0 }, model, length: model.length, beam: model.beam,
     };
+    beach(ship);   // older saves can start on newly added land
     ship.heave = waveHeight(ship.x, ship.z, engine.time.now('world'));
     list.push(ship);
     place(ship);
@@ -148,6 +149,7 @@ export function createShips(engine, { fx: effects }) {
       if (!sh.alive && sh.sinkT < SINK_SECONDS && engine.random.next() < 0.5) effects.foam(sh.x + (engine.random.next() - 0.5) * sh.beam * 2, sh.z + (engine.random.next() - 0.5) * sh.length, 0, 0);
     }
     collide();
+    for (const sh of list) if (sh.sinkT < 2) beach(sh);
   }
 
   /** Hulls as three circles each; overlapping hulls push apart and scrape */

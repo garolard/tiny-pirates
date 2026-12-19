@@ -22,4 +22,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-1. Wind direction and points of sail. 2. Islands/reefs with collision. 3. Ammo types (chain, grape).
+1. Wind direction and points of sail. 2. Ammo types (chain, grape).

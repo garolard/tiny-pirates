@@ -8,7 +8,7 @@ import {
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
 } from 'three/tsl';
 import { titleTime } from './title.js';
-import { COAST, SPACING } from './islands.js';
+import { COAST, SPACING } from '../game/coast.js';
 import { WAVES, WAVE_MAX, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
 

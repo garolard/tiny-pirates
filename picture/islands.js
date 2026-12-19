@@ -2,11 +2,7 @@
 import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 
-// The return current starts 34 m inside the island centers. Keep navigable water around every beach.
-import { ARENA } from '../game/ships.js';
-
-export const COAST = ARENA + 34;
-export const SPACING = Math.PI * 2 / 32;
+import { ISLETS } from '../game/coast.js';
 
 function palm(grid, x, z, height, lean) {
   for (let y = 0; y <= height; y++) {
@@ -65,11 +61,10 @@ export function createIslands(engine, ctx, material) {
   const group = new THREE.Group();
   group.name = 'outer-islands';
   const shapes = [island(0), island(3), island(1)];
-  for (let i = 0; i * SPACING < 2 * Math.PI; i++) {
-    const a = i * SPACING;
+  for (const [i, { x, z }] of ISLETS.entries()) {
     const mesh = new THREE.Mesh(shapes[i % shapes.length], material);
     mesh.name = 'island-' + i;
-    mesh.position.set(Math.sin(a) * COAST, 0, -Math.cos(a) * COAST);
+    mesh.position.set(x, 0, z);
     mesh.rotation.y = i * 2.4;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);

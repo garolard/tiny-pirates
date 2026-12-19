@@ -7,7 +7,7 @@
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · islands with collision · ammo types.
+**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · ammo types.
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
@@ -38,7 +38,7 @@ Picture intent (optional): bright, saturated
 |---|---|---|
 | Reference images | references/ (pixel-art top-down sea, turquoise shallows, voxel-ish ships) | 1-3 images or games whose picture to aim for (art/reference/) |
 | Style | pixel art at pixelSize 2, orthographic tilted camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
-| Ground shading | TSL sea and voxel palm islands outside the return current (picked, not asked), with no land collisions | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
+| Ground shading | TSL sea with solid palm islands inside the return current | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
@@ -51,6 +51,7 @@ Picture intent (optional): bright, saturated
 | System | One line | Detail |
 |---|---|---|
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets | game/waves.js, picture/sea.js |
+| Coast | Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js |
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |

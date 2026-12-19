@@ -2,7 +2,7 @@
 // Enemy captains: each steers its own ship with the same controls the player has (throttle, rudder, 'ship.fire').
 // Far away it closes in; near it turns to bring a broadside to bear at its preferred range, fires with a lead on the target and an error that grows
 // with distance and with how hard its own deck is rolling, and runs from the edge of the sea.
-import { ARENA } from './ships.js';
+import { ARENA } from './coast.js';
 import { RANGE } from './cannons.js';
 
 /** @param {any} engine @param {{ ships: any }} deps */

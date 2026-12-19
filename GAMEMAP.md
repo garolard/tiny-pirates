@@ -14,7 +14,7 @@ Content: none (no content/ folder)
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · islands with collision · ammo types.
+**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · ammo types.
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
@@ -45,7 +45,7 @@ Picture intent (optional): bright, saturated
 |---|---|---|
 | Reference images | references/ (pixel-art top-down sea, turquoise shallows, voxel-ish ships) | 1-3 images or games whose picture to aim for (art/reference/) |
 | Style | pixel art at pixelSize 2, orthographic tilted camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
-| Ground shading | TSL sea and voxel palm islands outside the return current (picked, not asked), with no land collisions | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
+| Ground shading | TSL sea with solid palm islands inside the return current | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
@@ -58,6 +58,7 @@ Picture intent (optional): bright, saturated
 | System | One line | Detail |
 |---|---|---|
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets | game/waves.js, picture/sea.js |
+| Coast | Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js |
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
@@ -72,6 +73,7 @@ Design files: (none)
 
 - createEngine: { audio: sound, bindings: { anchor: ['KeyE'], aim: ['Mouse0'] }, // WASD / arrows move by default: W/S sails,…
 - world
+- colliders
 - swarm
 - ambience
 - settings ({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'lang…)
@@ -80,6 +82,7 @@ Design files: (none)
 ## Read for this game (per installed module: recipe · api page; core API: `node_modules/threedog/docs/api/engine.md`)
 
 - world: `node_modules/threedog/docs/recipes/01-start.md` · `node_modules/threedog/docs/api/world.md`
+- colliders: `node_modules/threedog/docs/recipes/01-start.md` · `node_modules/threedog/docs/api/colliders.md`
 - swarm: `node_modules/threedog/docs/recipes/15-combat.md` · `node_modules/threedog/docs/api/swarm.md`
 - settings: `node_modules/threedog/docs/recipes/11-ui.md` · `node_modules/threedog/docs/api/settings.md`
 - ambience: `node_modules/threedog/docs/api/ambience.md`
@@ -87,7 +90,6 @@ Design files: (none)
 Not used yet (check these before writing the system yourself):
 
 - inventory: items, stacks, containers and pickups: `inventory()` + key map presets.bindings.inventory, content/items.js (node_modules/threedog/docs/recipes/10-items-quests.md)
-- colliders: walls and blocking for characters: `colliders()` (in openWorld), template `collide` (node_modules/threedog/docs/recipes/16-world.md)
 - characters: player and NPC movement, spawn, schedules: `characters()` (in openWorld), content/npcs.js (node_modules/threedog/docs/recipes/09-npc-dialogue.md)
 - interactions: press a key near a thing: `interactions({ ...presets.interactions.nearest })` (E, nearest; the game picks the pick mode and keys), template `interact: { label, op }` (node_modules/threedog/docs/recipes/04-content-save.md)
 - quests: goals with steps, conditions and rewards: `quests()` + key map presets.bindings.quests, content/quests.js (node_modules/threedog/docs/recipes/10-items-quests.md)
@@ -103,15 +105,16 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 73 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 145 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/coast.js | 37 | @ts-check |
 | game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 109 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
-| game/ships.js | 210 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
+| game/ships.js | 212 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 129 | @ts-check |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
-| main.js | 68 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| main.js | 70 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
-| picture/islands.js | 80 | @ts-check |
+| picture/islands.js | 75 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
 | picture/sea.js | 133 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 160 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
