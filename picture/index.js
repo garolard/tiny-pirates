@@ -34,7 +34,7 @@ export function createPicture() {
       hemi.name = 'skyfill';
       engine.scene.add(sun, sun.target, hemi);
       ctx.track({ remove() { engine.scene.remove(sun, sun.target, hemi); sun.dispose(); hemi.dispose(); } });
-      ctx.borrow(engine.scene, { background: new THREE.Color(SEA.background) });
+      ctx.borrow(engine.scene, { background: new THREE.Color(SEA.background), fog: new THREE.Fog(0xbcd8e4, 60, 1000) });
 
       // pixel art: no AO or bloom smearing across hard pixels; a light posterize bands the gradients into flat steps
       if (engine.gfx.post?.add && POSTERIZE > 0) {
@@ -44,6 +44,8 @@ export function createPicture() {
         }));
       }
 
+      ctx.borrow(engine.gfx.uniforms.uCloudShadow, { value: 0.32 });
+      ctx.borrow(engine.gfx.uniforms.uCloudShadowScale, { value: 0.042 });
       const sea = createSea(engine, ctx);
       const voxel = voxelMaterial(engine);
       voxel.name = 'voxel';
@@ -54,7 +56,7 @@ export function createPicture() {
       ctx.track({ remove() { voxel.dispose(); } });
 
       ctx.track(engine.onRender(({ camera }) => {
-        const light = daylight(engine.calendar, sun, hemi, sunDir);
+        const light = daylight(engine, camera, sun, hemi, sunDir);
         const focus = engine.view?.focus ?? sun.target.position;
         sun.target.position.set(focus.x, 0, focus.z).divideScalar(SHADOW_SNAP).round().multiplyScalar(SHADOW_SNAP);
         sun.position.copy(sunDir).multiplyScalar(100).add(sun.target.position);

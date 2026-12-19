@@ -3,7 +3,7 @@
 // Systems (game/): waves (the sea's shape), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
 // battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
-import { createEngine, world, calendar, colliders, lightPool, ambience, settings, swarm, followRig, THREE } from 'threedog';
+import { createEngine, world, calendar, weather, colliders, lightPool, ambience, settings, swarm, followRig, THREE } from 'threedog';
 import './picture/menus.css';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
@@ -29,7 +29,19 @@ const engine = createEngine({
   saveKey: 'pirates',
 });
 engine.assets.manifest({ name: 'sea-sounds', sounds });
-engine.use(calendar({ time: '14:00', dayLength: 144 }), world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
+engine.use(calendar({ time: '14:00', dayLength: 144 }), weather({
+  auto: true, autoInterval: [24, 39], transition: 11,
+  autoPool: ['clear', 'rain', 'storm', 'cloudy', 'fog', 'storm', 'clear'],
+  types: {
+    clear: {},
+    cloudy: { cloud: 0.55, sun: 0.76, grey: 0.28, wind: 1.25 },
+    fog: { cloud: 0.63, sun: 0.5, grey: 0.65, fog: 0.31, wind: 0.65 },
+    rain: { cloud: 0.78, sun: 0.48, grey: 0.62, fog: 0.66, rain: 0.55, wind: 1.5 },
+    storm: { cloud: 1, sun: 0.28, grey: 0.94, fog: 0.51, rain: 1, wind: 2.4 },
+  },
+  area: 152, rain: { count: 12200, color: 0xb9dbff, opacity: 0.42, length: 1.25, slant: 1.45, speed: 28 },
+}));
+engine.use(world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
 engine.use(lightPool({ point: 4, spot: 1, fade: 0, every: 0 }), createPicture());
 

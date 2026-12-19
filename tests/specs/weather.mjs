@@ -1,0 +1,39 @@
+export const specs = [{
+  name: 'Weather blends, pauses, saves and clears',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev, frames }) {
+    const saved = await ev(async () => {
+      const auto = engine.weather.auto;
+      engine.weather.auto = false;
+      engine.weather.set('clear', { seconds: 0 });
+      engine.weather.set('storm', { seconds: 2 });
+      await __t.until(() => engine.weather.current.rain > 0.1, 3000);
+      window.hold = engine.time.freeze('weather-test');
+      window.midStorm = engine.saves.collect();
+      return { auto, rain: engine.weather.current.rain, time: engine.calendar.timeOfDay };
+    });
+    check('Automatic weather enabled with gradual onset', saved.auto && saved.rain > 0 && saved.rain < 1, saved);
+    await frames(4);
+    const restored = await ev(async () => {
+      const paused = engine.weather.current.rain;
+      engine.weather.set('clear', { seconds: 0 });
+      engine.calendar.timeOfDay = 0;
+      const loaded = await engine.saves.apply(midStorm);
+      const result = { loaded, paused, rain: engine.weather.current.rain, time: engine.calendar.timeOfDay };
+      hold.remove();
+      return result;
+    });
+    check('Pause holds the transition', restored.paused === saved.rain, restored);
+    check('Loading restores time and partial rain', restored.loaded && restored.rain === saved.rain &&
+      Math.abs(restored.time - saved.time) < 1e-6, restored);
+    await ev(async () => { await __t.until(() => engine.weather.current.rain === 1, 4000); });
+    await frames(2);
+    const rain = await ev(() => {
+      const visible = engine.describe().weatherDraw.rainVisible;
+      engine.weather.set('clear', { seconds: 0 });
+      return visible;
+    });
+    await frames(2);
+    check('Rain draws during a storm and stops in clear weather', rain && await ev(() => !engine.describe().weatherDraw.rainVisible));
+  },
+}];

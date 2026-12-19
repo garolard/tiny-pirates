@@ -4,7 +4,8 @@
 import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { attribute, vec3 } from 'three/tsl';
+import { attribute, vec3, positionWorld } from 'three/tsl';
+import { cloudShadow } from 'threedog/tsl';
 import { GLASS, WOOD, SAIL, TEAMS } from './palette.js';
 
 export const VOXEL = 0.25;   // meters per voxel
@@ -158,6 +159,7 @@ export function buildShip(kind, team, material) {
 /** The voxel material every ship shares: lit, vertex colored */
 export function voxelMaterial(engine) {
   const material = new MeshLambertNodeMaterial({ vertexColors: true });
+  material.colorNode = cloudShadow(positionWorld).mul(vec3(1, 1, 1));
   material.emissiveNode = vec3(2.4, 0.98, 0.19).mul(attribute('lamp', 'float')).mul(engine.gfx.uniforms.uNight);
   return material;
 }
