@@ -30,7 +30,7 @@ export function createCannons(engine, { ships, fx }) {
   function launch(x, y, z, v, owner, dmg, dx, dz) {
     balls.spawn({ x, y, z, vx: v[0], vy: v[1], vz: v[2], owner, life: BALL_LIFE, dmg });
     engine.audio.playSfx('cannon', { at: [x, y, z] });
-    fx.smoke(x, y, z, dx, dz);
+    fx.smoke(x, y, z, dx, dz, owner === -1);
   }
 
   function defendCoast(dt) {

@@ -51,6 +51,23 @@ export function createFx(engine) {
     return left > 0;
   });
 
+  // Keep the flash in world time so a paused salvo stays lit until play resumes.
+  const flashes = new Set();
+  const hot = new THREE.Color(0xffcb72), ember = new THREE.Color(0xff4915);
+  const color = new THREE.Color();
+  engine.onFixed(dt => {
+    for (const f of flashes) {
+      f.life -= dt;
+      if (f.life <= 0) {
+        f.source.remove();
+        flashes.delete(f);
+      } else {
+        const heat = Math.min(1, f.life / 0.21);
+        f.source.set({ intensity: f.peak * heat ** 3, color: color.lerpColors(ember, hot, heat ** 4) });
+      }
+    }
+  });
+
   const R = () => engine.random.next();
   /** @param {number} x @param {number} z @param {number} vx @param {number} vz @param {number} [size] @param {number} [color] @param {number} [life] */
   function foamAt(x, z, vx, vz, size = 0.3 + R() * 0.2, color = 0xf0fbff, life = 2.2 + R() * 1.6) {
@@ -77,8 +94,12 @@ export function createFx(engine) {
         foamAt(x + Math.cos(a) * r, z + Math.sin(a) * r, Math.cos(a) * 2.4, Math.sin(a) * 2.4);
       }
     },
-    /** cannon smoke at a gun port, pushed outward @param {number} x @param {number} y @param {number} z @param {number} dx @param {number} dz */
-    smoke(x, y, z, dx, dz) {
+    /** cannon smoke at a gun port, pushed outward @param {number} x @param {number} y @param {number} z @param {number} dx @param {number} dz @param {boolean} shore */
+    smoke(x, y, z, dx, dz, shore) {
+      const peak = shore ? 210 : 78;
+      const source = engine.gfx.lightPool.add([x + dx * 0.55, y, z + dz * 0.55],
+        { name: 'cannon-flash', color: hot, intensity: peak, distance: 11 });
+      flashes.add({ source, peak, life: 0.24 });
       for (let i = 0; i < 6; i++) {
         const life = 1.2 + R() * 1.1, sp = 2 + R() * 4;
         cubes.spawn({ x, y, z, vx: dx * sp + (R() - 0.5), vy: 0.3 + R() * 0.6, vz: dz * sp + (R() - 0.5), life, max: life, size: 0.38 + R() * 0.44,
@@ -106,6 +127,11 @@ export function createFx(engine) {
       const life = 0.15;
       cubes.spawn({ x, y, z, life, max: life, size: 0.8, kind: KIND.flash, color: 0xffb030 });
     },
-    clear() { foam.each((d, i) => { foam.free(d.id[i]); }); cubes.each((d, i) => { cubes.free(d.id[i]); }); },
+    clear() {
+      for (const f of flashes) f.source.remove();
+      flashes.clear();
+      foam.each((d, i) => { foam.free(d.id[i]); });
+      cubes.each((d, i) => { cubes.free(d.id[i]); });
+    },
   };
 }

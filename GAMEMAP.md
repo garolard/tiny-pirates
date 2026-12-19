@@ -14,7 +14,7 @@ Content: none (no content/ folder)
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: wind direction and sailing angles · boarding / melee · ports, trade, map travel · ammo types.
+**Not doing**: wind direction and sailing angles · boarding / melee · port management, trade, map travel · ammo types.
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
@@ -50,7 +50,7 @@ Picture intent (optional): bright, saturated
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
 | Materials and palette | lambert, vertex-colored voxels; palette in picture/palette.js (picked, not asked) | colors per material, lambert (matte) · toon (banded) · standard (PBR) · unlit · own three.js material / shader (`new THREE.*Material`, a node material with TSL, recipe 22) — `picture/` |
 | Sky and time of day | fixed sunny day, no sky visible (top-down) | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
-| Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
+| Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water and short inverse-square muzzle flashes cooling to ember orange (picked, not asked) | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
 | Post effects | posterize only (no AO, no bloom) | none · bloom · outline · ao · color grading — `engine.gfx.post.add` · own TSL effect (`engine.gfx.post.add({ name, slot, node })`, recipe 22) |
 | Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
 
@@ -78,6 +78,7 @@ Design files: (none)
 - swarm
 - ambience
 - settings ({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'lang…)
+- lightPool ({ point: 3, fade: 0, every: 0 })
 - createPicture
 
 ## Read for this game (per installed module: recipe · api page; core API: `node_modules/threedog/docs/api/engine.md`)
@@ -86,6 +87,7 @@ Design files: (none)
 - colliders: `node_modules/threedog/docs/recipes/01-start.md` · `node_modules/threedog/docs/api/colliders.md`
 - swarm: `node_modules/threedog/docs/recipes/15-combat.md` · `node_modules/threedog/docs/api/swarm.md`
 - settings: `node_modules/threedog/docs/recipes/11-ui.md` · `node_modules/threedog/docs/api/settings.md`
+- lightPool: `node_modules/threedog/docs/recipes/23-lighting.md` · `node_modules/threedog/docs/api/lightPool.md`
 - ambience: `node_modules/threedog/docs/api/ambience.md`
 
 Not used yet (check these before writing the system yourself):
@@ -107,7 +109,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/bots.js | 84 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/coast.js | 79 | @ts-check |
-| game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
+| game/fx.js | 138 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 222 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |

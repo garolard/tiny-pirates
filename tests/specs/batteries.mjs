@@ -5,9 +5,13 @@ export const specs = [{
     const result = await ev(async () => {
       const sh = ships.player;
       Object.assign(sh, { anchored: true, speed: 0 });
+      let lit = false;
+      const watch = engine.onRender(() => { lit ||= engine.gfx.lightPool.stats.lit > 0; });
       let hit;
       engine.events.on('ship:hit', e => { if (e.by === 'shore') hit = e; });
       await __t.until(() => hit, 6500);
+      await __t.until(() => !engine.gfx.lightPool.stats.sources, 1000);
+      watch.remove();
       const gun = engine.scene.getObjectByName('shore-gun-0');
       cannons.fixed(1, false);
       const reload = cannons.balls.count;
@@ -20,8 +24,9 @@ export const specs = [{
       const island = engine.scene.getObjectByName('bastion-2').position;
       Object.assign(sh, { x: island.x * 0.9, z: island.z * 0.9 });
       cannons.fixed(1 / 60, false);
-      return { hit, angle: gun.rotation.x, reload, over, blocked, outer: cannons.balls.count };
+      return { hit, lit, angle: gun.rotation.x, reload, over, blocked, outer: cannons.balls.count };
     });
+    check('Flash lights the scene then releases its light', result.lit, result);
     check('Harbor gun depresses and hits an exposed ship', result.angle > 0 && result.hit?.id === 'player', result);
     check('No extra shots during reload or after victory', !result.reload && !result.over, result);
     check('Guns hold fire behind cover', !result.blocked, result);
