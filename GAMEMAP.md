@@ -57,7 +57,7 @@ Picture intent (optional): saturated, dark-nights
 #### Systems
 | System | One line | Detail |
 |---|---|---|
-| Weather | Clear skies, cloud, mist, rain and storms. Weather draws every 24–39 seconds and blends over 11 seconds. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
+| Weather | Clear skies, cloud, mist, rain and storms. Weather draws every 24–39 seconds and blends over 11 seconds. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets with up to 45% more height and breaking foam in a storm (picked, not asked) | game/waves.js, picture/sea.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
 | Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |
@@ -118,15 +118,16 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ships.js | 223 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
-| game/sound.js | 139 | @ts-check |
+| game/sound.js | 148 | @ts-check |
 | game/waves.js | 51 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 82 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
 | picture/harbor.js | 87 | @ts-check |
-| picture/index.js | 69 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
+| picture/index.js | 72 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
 | picture/islands.js | 88 | @ts-check |
+| picture/lightning.js | 32 | @ts-check |
 | picture/palette.js | 48 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
 | picture/sea.js | 156 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 166 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
@@ -178,6 +179,8 @@ Code that breaks saves or manages world models: none (rule R33).
 | ship:hit | ships.js | — |
 | ship:sunk | ships.js | — |
 | ships:loaded | ships.js | — |
+| state:replaced | — | lightning.js |
+| storm:thunder | — | sound.js |
 | ui:close | — | title.js |
 | ui:open | — | title.js |
 

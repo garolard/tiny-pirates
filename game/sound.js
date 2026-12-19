@@ -56,6 +56,14 @@ export const sounds = {
     a.playNoise({ out, delay: down ? 0.34 : 0.55, freq: down ? 820 : 390, vol: 0.47, dur: down ? 0.83 : 0.23 });
     return 1.2;
   },
+  thunder(a, { distance }, out) {
+    const level = 1 - distance * 0.43;
+    a.playNoise({ out, type: 'lowpass', freq: 820 - distance * 390, vol: level * 0.74, dur: 0.58 });
+    for (const [delay, freq, vol] of [[0, 235, 1], [0.26, 170, 0.9], [0.68, 130, 0.72], [1.32, 90, 0.54]]) {
+      a.playNoise({ out, type: 'lowpass', freq, delay, rate: 0.45, vol: vol * level, dur: 2.7 });
+    }
+    return 4.1;
+  },
   cannon(a, { pitch }, out) {
     // Powder crack, the report of the barrel and a low rolling echo.
     a.playNoise({ out, freq: 2400 * pitch, vol: 0.45, dur: 0.13 });
@@ -105,6 +113,7 @@ export function createSound(engine, ships) {
       ending = engine.audio.playSfx('result', { bus: 'music', params: { won: result === 'won' } });
     });
   }
+  engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {
     if (id === ships.player?.id) engine.audio.playSfx('chain', { params: { down: anchored } });
   });
