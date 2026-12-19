@@ -4,10 +4,17 @@
 
 export const FLEET = [
   { id: 'player', kind: 'sloop', team: 'player', name: 'Your sloop', x: 0, z: 0, h: Math.PI, sail: 0.5 },
-  { id: 'brig-1', kind: 'brig', team: 'enemy', name: 'Brig Santa Rosa', x: -42, z: -78, h: 0.4, sail: 0.7 },
-  { id: 'brig-2', kind: 'brig', team: 'enemy', name: 'Brig San Telmo', x: 58, z: -66, h: -0.6, sail: 0.7 },
-  { id: 'galleon', kind: 'galleon', team: 'enemy', name: 'Galleon Esperanza', x: 8, z: -128, h: 0.1, sail: 0.6 },
+  { id: 'brig-1', kind: 'brig', team: 'enemy', name: 'Brig Santa Rosa', x: -42, z: -78, h: -1.87, sail: 0 },
+  { id: 'brig-2', kind: 'brig', team: 'enemy', name: 'Brig San Telmo', x: 58, z: -66, h: 1.62, sail: 0 },
+  { id: 'galleon', kind: 'galleon', team: 'enemy', name: 'Galleon Esperanza', x: 8, z: -128, h: 1.52, sail: 0 },
 ];
+
+// Loops through the western, eastern and northern channels, in [x, z] metres.
+export const PATROLS = new Map([
+  ['brig-1', [[-145, -110], [-238, -105], [-215, 18], [-160, 36], [-68, 37], [-28, 8], [-32, -84]]],
+  ['brig-2', [[220, -74], [285, -10], [285, 105], [160, 126], [73, 80], [64, -65]]],
+  ['galleon', [[90, -124], [155, -215], [56, -300], [-80, -266], [-112, -113], [10, -105]]],
+]);
 
 /** @param {any} engine @param {{ ships: any, cannons: any, bots: any, fx: any }} deps */
 export function createBattle(engine, { ships, cannons, bots, fx }) {

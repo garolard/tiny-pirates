@@ -1,21 +1,42 @@
 // @ts-check
 // Enemy captains: each steers its own ship with the same controls the player has (throttle, rudder, 'ship.fire').
-// Far away it closes in; near it turns to bring a broadside to bear at its preferred range, fires with a lead on the target and an error that grows
-// with distance and with how hard its own deck is rolling, and runs from the edge of the sea.
+// Each ship patrols its own route until the sloop comes close. Give chase a wider radius so crossing the lookout line doesn't flip the helm back and forth.
+import { PATROLS } from './battle.js';
 import { ARENA } from './coast.js';
 import { RANGE } from './cannons.js';
 
+const SPOT = RANGE.max, BREAK_OFF = 76;
+
 /** @param {any} engine @param {{ ships: any }} deps */
 export function createBots(engine, { ships }) {
-  /** per-ship captain memory: preferred range, which side it likes, a think timer */
   const minds = new Map();
   const R = () => engine.random.next();
 
   function mind(sh) {
     let m = minds.get(sh.id);
-    if (!m) { m = { tack: 0, range: 17 + R() * 9, side: R() < 0.5 ? 1 : -1, think: R(), aim: 0.9 + R() * 0.6 }; minds.set(sh.id, m); }
+    if (!m) {
+      m = { waypoint: 0, chasing: false, tack: 0, range: 17 + R() * 9, side: R() < 0.5 ? 1 : -1, think: R(), aim: 0.9 + R() * 0.6 };
+      minds.set(sh.id, m);
+    }
     return m;
   }
+
+  const orders = () => Object.fromEntries([...minds].map(([id, { waypoint, chasing }]) => [id, { waypoint, chasing }]));
+  engine.describe.add('bots', orders);
+  engine.events.on('ship:sunk', ({ id }) => minds.delete(id));
+  engine.events.on('ships:loaded', () => minds.clear());
+  engine.saves.define('bots', {
+    version: 1, save: orders,
+    load(data) {
+      for (const sh of ships.list) {
+        const order = data?.[sh.id];
+        if (sh.team !== 'enemy' || !order) continue;
+        const m = mind(sh);
+        m.chasing = order.chasing === true;
+        if (Number.isInteger(order.waypoint) && PATROLS.get(sh.id)?.[order.waypoint]) m.waypoint = order.waypoint;
+      }
+    },
+  });
 
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -25,30 +46,30 @@ export function createBots(engine, { ships }) {
       if (sh.team !== 'enemy' || !sh.alive) continue;
       const m = mind(sh);
       if (sh.anchored) sh.anchored = false;
-      let want = sh.h, sail = 0.8;
+      const dist = target?.alive ? Math.hypot(target.x - sh.x, target.z - sh.z) : Infinity;
+      m.chasing = dist <= (m.chasing ? BREAK_OFF : SPOT);
+      let want, sail = 1 / 3;
       const r = Math.hypot(sh.x, sh.z);
-      if (r > ARENA + 5 && !(target && target.alive && Math.hypot(target.x, target.z) > ARENA - 20)) {
+      if (r > ARENA + 5 && !(m.chasing && Math.hypot(target.x, target.z) > ARENA - 20)) {
         want = Math.atan2(-sh.x, -sh.z);   // back toward the middle
-      } else if (target && target.alive) {
-        const dx = target.x - sh.x, dz = target.z - sh.z, dist = Math.hypot(dx, dz);
-        const toT = Math.atan2(dx, dz);
+      } else if (!m.chasing) {
+        const route = PATROLS.get(sh.id) ?? PATROLS.get('brig-1');
+        let [x, z] = route[m.waypoint];
+        if (Math.hypot(x - sh.x, z - sh.z) < sh.length * 1.5) {
+          m.waypoint = (m.waypoint + 1) % route.length;
+          [x, z] = route[m.waypoint];
+        }
+        want = Math.atan2(x - sh.x, z - sh.z);
+      } else {
+        const toT = Math.atan2(target.x - sh.x, target.z - sh.z);
         if (dist > m.range + 18) {
           want = toT + m.side * 0.25;       // close in, slightly off the line
-          sail = 1;
+          sail = 0.85;
         } else {
           // circle at the preferred range with the target on the beam; lean in or out to hold the range
           const off = Math.max(-0.6, Math.min(0.6, (dist - m.range) / 18));
           want = toT - m.side * (Math.PI / 2 - off);
           sail = dist < m.range * 0.6 ? 1 : 0.7;
-        }
-        // keep clear of other hulls
-        for (const o of ships.list) {
-          if (o === sh || o.sinkT > 2) continue;
-          const ox = o.x - sh.x, oz = o.z - sh.z, od = Math.hypot(ox, oz);
-          if (od < (sh.length + o.length) * 0.9) {
-            const away = Math.atan2(-ox, -oz);
-            want = want + wrap(away - want) * 0.5;
-          }
         }
         // fire when a broadside bears: lead the target by the ball's flight time, miss by more far away and on a rolling deck
         m.think -= dt;
@@ -61,6 +82,15 @@ export function createBots(engine, { ships }) {
           const bearing = Math.abs(wrap(toT - sh.h));
           if (bearing > 0.75 && bearing < Math.PI - 0.75 &&
               engine.colliders.lineClear([sh.x, 1, sh.z], [tx, 1, tz]) && engine.ops.can('ship.fire', { ship: sh.id, x: tx, z: tz }).ok) engine.ops.run('ship.fire', { ship: sh.id, x: tx, z: tz }, { source: 'game' });
+        }
+      }
+      // Keep clear of other hulls on patrol and in combat.
+      for (const o of ships.list) {
+        if (o === sh || o.sinkT > 2) continue;
+        const ox = o.x - sh.x, oz = o.z - sh.z, od = Math.hypot(ox, oz);
+        if (od < (sh.length + o.length) * 0.9) {
+          const away = Math.atan2(-ox, -oz);
+          want = want + wrap(away - want) * 0.5;
         }
       }
       // Pick a side once and follow the shore until the intended course clears it.

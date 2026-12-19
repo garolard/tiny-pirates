@@ -45,4 +45,28 @@ export const specs = [{
     });
     check('A new weather front veers the wind', veer.after !== veer.before, veer);
   },
+}, {
+  name: 'Wind shifts during steady weather and the new course earns the speed bonus',
+  url: '/?fresh=1&play=1&weather=clear',
+  async run({ check, ev }) {
+    const shift = await ev(async () => {
+      engine.dev.halt();
+      const w = engine.wind, snap = engine.saves.collect();
+      const wait = snap.parts.wind.shiftIn;
+      engine.dev.step(wait - 1);
+      const before = w.dir;
+      engine.dev.step(2);
+      const turning = engine.describe().wind.turning;
+      const moved = Math.acos(Math.cos(w.dir - before));
+      const interval = engine.saves.collect().parts.wind.shiftIn + 1;
+      engine.dev.step(15);
+      const angle = Math.acos(Math.cos(w.dir - before));
+      const gain = w.sailing(w.dir) - w.sailing(before);
+      await engine.saves.apply(snap);
+      return { wait, turning, moved, interval, angle, gain, restored: engine.saves.collect().parts.wind.shiftIn };
+    });
+    check('Wind turns gradually even without a new front', shift.turning && shift.moved > 0.1 && shift.moved < 0.2, shift);
+    check('A 60–120 degree change rewards sailing the new heading', shift.angle > 1.04 && shift.angle < 2.1 && shift.gain > 0.11, shift);
+    check('The next shift is scheduled and the original countdown reloads', shift.interval >= 24.98 && shift.interval <= 40.02 && shift.restored === shift.wait, shift);
+  },
 }];

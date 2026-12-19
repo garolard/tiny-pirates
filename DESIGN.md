@@ -11,9 +11,9 @@
 
 **Done for this version**: one sloop vs two brigs and a galleon on an open archipelago 880 m across; WASD helm, E anchor, M sea chart, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
-**Core loop**: trim sails and turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → reload that side while turning the other one toward the next ship.
+**Core loop**: ride the wind to explore or intercept a patrol → turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → turn the other side toward the enemy or pull away to escape.
 
-**Why this version**: the thinnest slice that proves feel (helm, waves, broadside aim) and look (voxel ships on a pixel sea) before adding wind or a world map. Checked with scenarios (anchor, lose) and live shots.
+**Why this version**: the archipelago gives the captain room to choose when to fight. Checked with scenarios (anchor, escape, lose) and live shots.
 
 **Pillars**
 - The sea is alive: waves lift, tilt and push every ship and decide where balls splash.
@@ -51,7 +51,7 @@ Picture intent (optional): saturated, dark-nights
 | System | One line | Detail |
 |---|---|---|
 | Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks fall at fixed world points and leave faint rings on the moving sea, so they never slide with the camera. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
-| Wind | Blows from one direction that veers up to ~70° with each weather front and turns over about half a minute; strength is the weather's `wind`. Top speed ×(1 ± 0.12–0.41) from running before it to beating into it, a beam reach unchanged, for every ship. Shown as bold white ribbons that now and then shoot downwind high over the sea, throw one curl and unwind (stylized wind lines; one or two on screen in a breeze, a few more in a storm), rain and cloud shadows that lean and travel with it, and a HUD arrow with fair / abeam / head (picked, not asked). Saved. | game/wind.js, picture/wind.js, game/hud.js |
+| Wind | Even in steady weather the wind shifts every 25–40 seconds. Each shift turns 60–120° either way at 8° per second (picked, not asked). A new front also triggers a shift. Weather sets strength. Every ship gains or loses up to 20–41% top speed with or against the wind, with no change on a beam reach. White ribbons curl downwind, rain leans with the wind, cloud shadows follow it and the HUD arrow shows fair / abeam / head. Saves keep the turn and the time until the next shift. | game/wind.js, picture/wind.js, game/hud.js |
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets with up to 45% more height and breaking foam in a storm (picked, not asked) | game/waves.js, picture/sea.js |
 | Archipelago | One fixed world (seeded, so not saved): 6 large winding islands (one an atoll with a lagoon to sail into), 15 medium and 36 small, mostly in groups, with channels of at least 13 m. Each is a union of circles, so collisions, bot steering and cannon cover match the drawn shore. Past 440 m the water darkens and a current turns ships back (picked, not asked). | game/archipelago.js, picture/islands.js |
 | Sea chart | M toggles a pixel chart over the view: every island, the harbor, shore batteries, the sea's edge and the sloop live as a gold arrow. It does not pause and shows no enemies (picked, not asked). | game/map.js |
@@ -60,7 +60,7 @@ Picture intent (optional): saturated, dark-nights
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
-| Bots | Steer along shores, avoid firing through land, circle at preferred range, lead and miss by distance and roll | game/bots.js |
+| Bots | The brigs patrol west and east, the galleon north, at one-third sail. Each captain gives chase within 58 m, closes at 85% sail and resumes the interrupted route beyond 76 m (picked, not asked). In combat they circle at preferred range, avoid shooting through land and lead with errors from distance and roll. Saves keep pursuit and the next waypoint. | game/bots.js, game/battle.js |
 | Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
 | Sound | Synthesized wind, rain, water, harbor birds by day and crickets at night, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and short musical endings (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel weather icons, ship clock, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
