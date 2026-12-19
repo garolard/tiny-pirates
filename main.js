@@ -30,7 +30,7 @@ const engine = createEngine({
 });
 engine.assets.manifest({ name: 'sea-sounds', sounds });
 engine.use(calendar({ time: '14:00', dayLength: 144 }), weather({
-  auto: true, autoInterval: [24, 39], transition: 11,
+  auto: true, autoInterval: [90, 150], transition: 30,
   autoPool: ['clear', 'rain', 'storm', 'cloudy', 'fog', 'storm', 'clear'],
   types: {
     clear: {},

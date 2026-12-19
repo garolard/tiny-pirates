@@ -2,6 +2,10 @@ export const specs = [{
   name: 'Weather blends, pauses, saves and clears',
   url: '/?fresh=1&play=1',
   async run({ check, ev, frames }) {
+    await frames(2);
+    const cycle = await ev(() => engine.saves.collect().parts.weather);
+    check('Each automatic front takes 30 seconds and holds for at least a minute',
+      cycle.dur === 30 && cycle.autoTimer + cycle.t * cycle.dur >= 90 - 0.01, cycle);
     const saved = await ev(async () => {
       const auto = engine.weather.auto;
       engine.weather.auto = false;

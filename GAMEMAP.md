@@ -57,7 +57,7 @@ Picture intent (optional): saturated, dark-nights
 #### Systems
 | System | One line | Detail |
 |---|---|---|
-| Weather | Clear skies, cloud, mist, rain and storms. Raindrops leave short-lived rings on the moving sea. Weather draws every 24–39 seconds and blends over 11 seconds. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
+| Weather | Clear skies, cloud, mist, rain and storms. Raindrops leave short-lived rings on the moving sea. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets with up to 45% more height and breaking foam in a storm (picked, not asked) | game/waves.js, picture/sea.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
 | Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |
@@ -75,7 +75,7 @@ Design files: (none)
 
 - createEngine: { audio: sound, bindings: { anchor: ['KeyE'], aim: ['Mouse0'] }, // WASD / arrows move by default: W/S sails,…
 - calendar ({ time: '14:00', dayLength: 144 })
-- weather ({ auto: true, autoInterval: [24, 39], transition: 11, autoPool: ['clear', 'rain', 'storm', 'cloudy'…)
+- weather ({ auto: true, autoInterval: [90, 150], transition: 30, autoPool: ['clear', 'rain', 'storm', 'cloudy…)
 - world
 - colliders
 - swarm
