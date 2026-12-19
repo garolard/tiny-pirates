@@ -12,6 +12,8 @@
 - Voxel ships, lights, posterize: picture/
 - Ships, cannons, player helm + aim, bots, battle, fx, HUD: game/*.js, wired in main.js
 
+**Live**: https://pirates.devs4fun.com (Cloudflare Worker `tiny-pirates`, static assets from dist/; `npm run deploy` builds and deploys). `/api/*` runs worker/index.js, reserved for online play.
+
 **Verified** (command, result)
 - `npx threedog check`: passed, 0 warnings.
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).

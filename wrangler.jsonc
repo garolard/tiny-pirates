@@ -1,0 +1,15 @@
+{
+  // pirates.devs4fun.com: the built game (dist/, from `threedog build`) served as static assets.
+  // Only /api/* reaches the Worker script (worker/index.js), the future home of online play (Durable Objects + WebSockets).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tiny-pirates",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [{ "pattern": "pirates.devs4fun.com", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

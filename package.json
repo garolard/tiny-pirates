@@ -14,18 +14,21 @@
     "perf": "threedog perf",
     "bake": "threedog bake",
     "assets": "threedog assets",
-    "doctor": "threedog doctor"
+    "doctor": "threedog doctor",
+    "deploy": "threedog build && wrangler deploy",
+    "worker": "threedog build && wrangler dev"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@threedog/post-effects": "^3.2.0",
     "three": "^0.187.0",
-    "threedog": "^3.2.0",
-    "@threedog/post-effects": "^3.2.0"
+    "threedog": "^3.2.0"
   },
   "devDependencies": {
-    "@threedog/tools": "^3.2.0"
+    "@threedog/tools": "^3.2.0",
+    "wrangler": "^4.176.0"
   }
 }
