@@ -1,10 +1,12 @@
 // @ts-check
 // pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a living sea; waves move every hull and every shot.
-// Systems (game/): waves (the sea's shape), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
+// Systems (game/): waves (the sea's shape), wind (direction; speeds ships running before it), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
 // battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud. Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
 import { createEngine, world, calendar, weather, colliders, lightPool, ambience, settings, swarm, followRig, THREE } from 'threedog';
 import './picture/menus.css';
+import { rain } from './picture/rain.js';
+import { wind } from './game/wind.js';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
 import { createCoast } from './game/coast.js';
@@ -39,8 +41,8 @@ engine.use(calendar({ time: '14:00', dayLength: 144 }), weather({
     rain: { cloud: 0.78, sun: 0.48, grey: 0.62, fog: 0.66, rain: 0.55, wind: 1.5 },
     storm: { cloud: 1, sun: 0.28, grey: 0.94, fog: 0.51, rain: 1, wind: 2.4 },
   },
-  area: 152, rain: { count: 5500, color: 0x9cc8e7, opacity: 0.2, length: 0.7, slant: 0.65, speed: 16 },
-}));
+  rain,
+}), wind());
 engine.use(world(), colliders(), swarm(), ambience(), settings({ freezeWorld: true, sections: [{ id: 'graphics', omit: ['antialias'] }, 'audio', 'controls', 'language', 'saves'] }));
 engine.saves.autosave(0.5);
 engine.use(lightPool({ point: 4, spot: 1, fade: 0, every: 0 }), createPicture());

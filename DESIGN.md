@@ -7,7 +7,7 @@
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: wind direction and sailing angles · boarding / melee · port management, trade, map travel · ammo types.
+**Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management, trade, map travel · ammo types.
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
@@ -50,7 +50,8 @@ Picture intent (optional): saturated, dark-nights
 ## Systems
 | System | One line | Detail |
 |---|---|---|
-| Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks leave faint rings on the moving sea. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
+| Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks fall at fixed world points and leave faint rings on the moving sea, so they never slide with the camera. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
+| Wind | Blows from one direction that veers up to ~70° with each weather front and turns over about half a minute; strength is the weather's `wind`. Top speed ×(1 ± 0.12–0.41) from running before it to beating into it, a beam reach unchanged, for every ship. Shown as bold white ribbons that now and then shoot downwind high over the sea, throw one curl and unwind (stylized wind lines; one or two on screen in a breeze, a few more in a storm), rain and cloud shadows that lean and travel with it, and a HUD arrow with fair / abeam / head (picked, not asked). Saved. | game/wind.js, picture/wind.js, game/hud.js |
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets with up to 45% more height and breaking foam in a storm (picked, not asked) | game/waves.js, picture/sea.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
 | Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |

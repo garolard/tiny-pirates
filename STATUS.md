@@ -7,6 +7,7 @@
 - Solid shores, harbor and coastal batteries in game/coast.js, game/cannons.js, picture/islands.js, picture/harbor.js and picture/batteries.js. The harbor and redoubt views in shots.json frame both types of fortification.
 - Calendar, weather, cloud shadows, mist, rain, wind-driven waves and lightning in main.js, game/waves.js, picture/daylight.js, picture/lightning.js and picture/sea.js. The dusk, night, storm and mist views are in shots.json.
 - Dusk lamps, rotating beacon, sea ambience, harbor wildlife, rolling thunder, timber creaks and combat audio in picture/beacon.js, picture/shipModel.js and game/sound.js
+- Wind: direction, sailing speed, sky trails, HUD arrow in game/wind.js, picture/wind.js, game/hud.js. World-anchored rain in picture/rain.js.
 - Voxel ships, lights, posterize: picture/
 - Ships, cannons, player helm + aim, bots, battle, fx, HUD: game/*.js, wired in main.js
 
@@ -14,7 +15,7 @@
 - `npx threedog check`: passed, 0 warnings.
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).
 - `npx threedog verify lose`: PASS (a passive player is sunk; battle.over = lost).
-- `npx threedog test` passed 68 checks including weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
+- `npx threedog test` passed 76 checks (incl. wind: sailing trim, sloop faster downwind, save, veer) including weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
 - Battle results and replay: scripted in tests/specs/results.mjs. Aim preview, wakes and splashes checked visually.
 
 **Open problems**
@@ -25,4 +26,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-1. Wind direction and points of sail. 2. Ammo types (chain, grape).
+1. Bots that use the wind (approach from upwind). 2. Ammo types (chain, grape).

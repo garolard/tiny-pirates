@@ -14,7 +14,7 @@ Content: none (no content/ folder)
 
 **For whom**: anyone who wants a short, readable naval duel: steer, line up a broadside, watch it land.
 
-**Not doing**: wind direction and sailing angles · boarding / melee · port management, trade, map travel · ammo types.
+**Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management, trade, map travel · ammo types.
 
 **Done for this version**: one sloop vs two brigs and a galleon in a 230 m arena; WASD helm, E anchor, hold/release mouse broadsides with a preview; waves move every hull and shot; win and lose banners with restart; shot-checked in landscape.
 
@@ -57,7 +57,8 @@ Picture intent (optional): saturated, dark-nights
 #### Systems
 | System | One line | Detail |
 |---|---|---|
-| Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks leave faint rings on the moving sea. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
+| Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks fall at fixed world points and leave faint rings on the moving sea, so they never slide with the camera. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
+| Wind | Blows from one direction that veers up to ~70° with each weather front and turns over about half a minute; strength is the weather's `wind`. Top speed ×(1 ± 0.12–0.41) from running before it to beating into it, a beam reach unchanged, for every ship. Shown as bold white ribbons that now and then shoot downwind high over the sea, throw one curl and unwind (stylized wind lines; one or two on screen in a breeze, a few more in a storm), rain and cloud shadows that lean and travel with it, and a HUD arrow with fair / abeam / head (picked, not asked). Saved. | game/wind.js, picture/wind.js, game/hud.js |
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets with up to 45% more height and breaking foam in a storm (picked, not asked) | game/waves.js, picture/sea.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
 | Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands. Fixed hazards fire at the sloop within 38 m, with a six-second reload. Only the fleet counts for victory (picked, not asked). | picture/batteries.js, game/coast.js, game/cannons.js |
@@ -76,6 +77,7 @@ Design files: (none)
 - createEngine: { audio: sound, bindings: { anchor: ['KeyE'], aim: ['Mouse0'] }, // WASD / arrows move by default: W/S sails,…
 - calendar ({ time: '14:00', dayLength: 144 })
 - weather ({ auto: true, autoInterval: [90, 150], transition: 30, autoPool: ['clear', 'rain', 'storm', 'cloudy…)
+- wind
 - world
 - colliders
 - swarm
@@ -115,24 +117,27 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/coast.js | 79 | @ts-check |
 | game/fx.js | 148 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
-| game/hud.js | 168 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
+| game/hud.js | 173 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, wind (direction and how it meets… |
 | game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
-| game/ships.js | 237 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
+| game/ships.js | 238 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 148 | @ts-check |
 | game/waves.js | 51 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
-| main.js | 82 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| game/wind.js | 51 | @ts-check Wind: the one owner of the wind's direction. Strength is the weather's `wind` field (0.65… |
+| main.js | 84 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
 | picture/harbor.js | 87 | @ts-check |
-| picture/index.js | 72 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
+| picture/index.js | 74 | @ts-check pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) und… |
 | picture/islands.js | 88 | @ts-check |
 | picture/lightning.js | 32 | @ts-check |
 | picture/palette.js | 48 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
-| picture/sea.js | 171 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/rain.js | 59 | @ts-check |
+| picture/sea.js | 159 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 166 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/title.js | 35 | @ts-check |
 | picture/voxel.js | 72 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
+| picture/wind.js | 94 | @ts-check Wind trails: now and then a bold white ribbon shoots downwind high over the sea (game/win… |
 
 ## NPCs (content/npcs.js)
 
@@ -183,12 +188,13 @@ Code that breaks saves or manages world models: none (rule R33).
 | storm:thunder | — | sound.js |
 | ui:close | — | title.js |
 | ui:open | — | title.js |
+| weather:change | — | wind.js |
 
 ## Saves
 
 - Save prefix saveKey: pirates
 - Autosave: every 0.5 minutes
-- Save entries the game registers itself: ships
+- Save entries the game registers itself: ships, wind
 - Saved parts of the engine modules (vars, inventory, quests, timers, world...): `threedog catalog` (saves per module)
 
 ## Style keys

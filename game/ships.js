@@ -111,7 +111,8 @@ export function createShips(engine, { fx: effects }) {
         // sails: the throttle trims them; anchor down keeps them furled
         sh.sail = Math.min(1, Math.max(0, sh.sail + sh.ctrl.throttle * 0.6 * dt));
         const healthy = 0.55 + 0.45 * Math.min(1, sh.hp / sh.maxHp);
-        const target = sh.anchored ? 0 : sh.sail * K.maxSpeed * healthy;
+        // wind: running before it is fastest, beating into it slowest (game/wind.js)
+        const target = sh.anchored ? 0 : sh.sail * K.maxSpeed * healthy * engine.wind.sailing(sh.h);
         const rate = sh.anchored ? 3.2 : target > sh.speed ? K.accel : 0.9;
         sh.speed += Math.sign(target - sh.speed) * Math.min(Math.abs(target - sh.speed), rate * dt);
         // rudder bites with speed; an anchored ship only swings slowly on its cable

@@ -1,5 +1,5 @@
 // @ts-check
-// The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
+// The HUD: the player's hull bar, sails and speed, anchor, wind (direction and how it meets the bow), both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
 // the controls line and the end-of-battle banner. Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
@@ -39,6 +39,7 @@ export function createHud(engine, { ships, battle, player }) {
     <div class="pz-panel pz-bl">
       <div class="pz-row">${icon('<path fill="#ffe5ae" d="M7 1h2v12H0v-2h2V9h2V6h2V4h1zm3 3h1v2h1v2h1v2h1v3h-4zM1 14h14v1H1z"/>')}<span>Sails <span id="pz-sail"></span></span><strong id="pz-speed"></strong></div>
       <div class="pz-row" id="pz-anchor">${icon('<path fill="#ffce76" fill-rule="evenodd" d="M6 0h4v1h1v3h-1v1H9v1h4v2H9v5h2v-1h2V9h3v3h-1v1h-2v1h-2v1H9v1H7v-1H5v-1H3v-1H1v-1H0V9h3v3h2v1h2V8H3V6h4V5H6V4H5V1h1zm1 2v1h2V2z"/>')}<span>Anchor</span><strong id="pz-anchor-t"></strong></div>
+      <div class="pz-row" id="pz-wind"><span id="pz-wind-arrow">${icon('<path fill="#f2fbff" d="M7 1h2v1h1v1h1v1h1v1h1v2H9v8H7V7H3V5h1V4h1V3h1V2h1z"/>')}</span><span>Wind</span><strong id="pz-wind-t"></strong></div>
     </div>
     <div class="pz-panel pz-br">
       <div class="pz-row">${gun}<span>Port</span><div class="pz-reload" id="pz-r1"><i></i></div></div>
@@ -98,6 +99,10 @@ export function createHud(engine, { ships, battle, player }) {
       fill($('pz-hpbar'), sh.hp / sh.maxHp);
       $('pz-sail').textContent = sh.anchored ? 'furled' : Math.round(sh.sail * 100) + '%';
       $('pz-speed').textContent = `${(Math.abs(sh.speed) * 1.94).toFixed(1)} kn`;
+      // The arrow points where the wind blows on screen (camera yaw 0: world -z is up); the word says how it meets the bow.
+      const wind = engine.wind, trim = wind.sailing(sh.h) - 1;
+      $('pz-wind-arrow').style.transform = `rotate(${(Math.PI - wind.dir).toFixed(3)}rad)`;
+      $('pz-wind-t').textContent = trim > 0.06 ? `fair +${Math.round(trim * 100)}%` : trim < -0.06 ? `head ${Math.round(trim * 100)}%` : 'abeam';
       $('pz-anchor').classList.toggle('on', sh.anchored);
       $('pz-anchor-t').textContent = sh.anchored ? 'Down' : 'Up';
       for (const side of ['1', '-1']) {

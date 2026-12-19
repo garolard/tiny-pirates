@@ -1,6 +1,6 @@
 // @ts-check
 // pirates picture: a pixel-art sea. Rendered at low resolution (createEngine pixelSize) under an orthographic tilted camera, so voxel ships and
-// the wave-lit sea read as "pseudo-3D" pixel art. Parts: palette.js (colors), sea.js (the water), shipModel.js + voxel.js (models), this file (lights, post).
+// the wave-lit sea read as "pseudo-3D" pixel art. Parts: palette.js (colors), sea.js (the water), rain.js, wind.js (trails over the sea), shipModel.js + voxel.js (models), this file (lights, post).
 import { THREE } from 'threedog';
 import { createLightning } from './lightning.js';
 import { createBeacon } from './beacon.js';
@@ -9,6 +9,7 @@ import { createTitleScene } from './title.js';
 import { createBatteries } from './batteries.js';
 import { createIslands } from './islands.js';
 import { createSea } from './sea.js';
+import { createWindTrails } from './wind.js';
 import { voxelMaterial } from './shipModel.js';
 import { LIGHT, SEA, POSTERIZE } from './palette.js';
 
@@ -52,6 +53,7 @@ export function createPicture() {
       voxel.name = 'voxel';
       createIslands(engine, ctx, voxel);
       createBeacon(engine, ctx);
+      createWindTrails(engine, ctx);
       const lightning = createLightning(engine, ctx);
       const guns = createBatteries(engine, ctx, voxel);
       createTitleScene(engine, ctx, voxel);

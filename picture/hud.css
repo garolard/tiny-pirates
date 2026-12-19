@@ -37,6 +37,8 @@
 .pz-enemies { top:var(--pad); right:var(--pad); }
 .pz-enemies svg { width:25px; height:25px; }
 .pz-bl { bottom:var(--pad); left:var(--pad); }
+#pz-wind-arrow { display:flex; flex:none; }
+#pz-wind-t { font-weight:700; }
 .pz-br { bottom:var(--pad); right:var(--pad); }
 .pz-bl .pz-row > span:first-of-type, .pz-br .pz-row > span { flex:1; }
 #pz-speed { font-size:16px; min-width:64px; text-align:right; }
