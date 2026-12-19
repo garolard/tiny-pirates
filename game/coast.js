@@ -20,6 +20,13 @@ export const STORES = [
   { x: 27.2, z: -24.4, roof: 0xb43e2d, wall: 0xffedbd },
 ];
 export const PIERS = [17.2, 26.8].map(x => ({ x, z: -6, radius: 1.2, halfLength: 5.6 }));
+export const GUN_HEIGHT = 4.875;
+export const BATTERIES = [
+  { x: 8.4, z: -10, bearing: -1.05 },
+  { x: 35.6, z: -10, bearing: 1.05 },
+  ...ISLETS.flatMap(({ x, z }, i) => i % 4 === 2
+    ? [{ x: x * (1 - 5 / COAST), z: z * (1 - 5 / COAST), bearing: -i * SPACING }] : []),
+];
 const LAND = [...ISLETS, ...HARBOR].map(l => ({ ...l, halfLength: 0 })).concat(PIERS);
 
 export function createCoast(engine) {
@@ -27,6 +34,9 @@ export function createCoast(engine) {
     engine.colliders.add({ shape: 'circle', position: { x, z }, radius, height: 2.8, occluder: false });
   }
   engine.colliders.add({ shape: 'circle', position: LIGHTHOUSE, radius: 1.5, height: 14, occluder: false });
+  for (const position of BATTERIES) {
+    engine.colliders.add({ shape: 'circle', position, radius: 2.35, height: 3.75, occluder: false });
+  }
   for (const { x, z } of STORES) {
     engine.colliders.add({ shape: 'box', position: { x, z }, size: [5.2, 6.8, 3.6], y: 0, occluder: false });
   }

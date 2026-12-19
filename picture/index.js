@@ -3,6 +3,7 @@
 // the wave-lit sea read as "pseudo-3D" pixel art. Parts: palette.js (colors), sea.js (the water), shipModel.js + voxel.js (models), this file (lights, post).
 import { THREE } from 'threedog';
 import { createTitleScene } from './title.js';
+import { createBatteries } from './batteries.js';
 import { createIslands } from './islands.js';
 import { createSea } from './sea.js';
 import { voxelMaterial } from './shipModel.js';
@@ -45,6 +46,7 @@ export function createPicture() {
       const voxel = voxelMaterial();
       voxel.name = 'voxel';
       createIslands(engine, ctx, voxel);
+      const guns = createBatteries(engine, ctx, voxel);
       createTitleScene(engine, ctx, voxel);
       ctx.track({ remove() { voxel.dispose(); } });
 
@@ -54,7 +56,7 @@ export function createPicture() {
         sun.position.copy(sunDir).multiplyScalar(100).add(sun.target.position);
         sea.update(camera, sunDir);
       }));
-      return { lights: { sun, hemi }, materials: { voxel, sea: sea.mesh.material }, sea };
+      return { guns, lights: { sun, hemi }, materials: { voxel, sea: sea.mesh.material }, sea };
     },
   };
 }

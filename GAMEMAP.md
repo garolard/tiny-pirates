@@ -59,6 +59,7 @@ Picture intent (optional): bright, saturated
 |---|---|---|
 | Waves | One sine-sum wave function shared by CPU (ships, balls, foam) and GPU (sea shader); slow swell sets | game/waves.js, picture/sea.js |
 | Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
+| Shore guns | Two red-flagged bastions at the harbor entrance and eight facing inward on the outer islands (picked, not asked) | picture/batteries.js, game/coast.js |
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
@@ -105,7 +106,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
 | game/bots.js | 84 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 153 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
-| game/coast.js | 69 | @ts-check |
+| game/coast.js | 79 | @ts-check |
 | game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hud.js | 143 | @ts-check The HUD: the player's hull bar, sails and speed, anchor, both broadsides' reload, enemy h… |
 | game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
@@ -113,8 +114,9 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/sound.js | 129 | @ts-check |
 | game/waves.js | 50 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | main.js | 70 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| picture/batteries.js | 75 | @ts-check |
 | picture/harbor.js | 76 | @ts-check |
-| picture/index.js | 61 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
+| picture/index.js | 63 | @ts-check pirates picture: a sunny pixel-art sea. Rendered at low resolution (createEngine pixelSiz… |
 | picture/islands.js | 81 | @ts-check |
 | picture/palette.js | 45 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
 | picture/sea.js | 137 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
