@@ -62,7 +62,7 @@ Picture intent (optional): bright, saturated
 | Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
-| Bots | Close in, circle at preferred range, lead and miss by distance and roll | game/bots.js |
+| Bots | Steer along shores, avoid firing through land, circle at preferred range, lead and miss by distance and roll | game/bots.js |
 | Battle | Fleet setup on new game, win/lose, op `battle.restart`, describe `battle` | game/battle.js |
 | Sound | Synthesized wind, water, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and short musical endings (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel icons, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
@@ -103,7 +103,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | File | Lines | Description |
 |---|---|---|
 | game/battle.js | 45 | @ts-check The battle: who sails at the start, when it is won or lost, and starting again. The fleet… |
-| game/bots.js | 73 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
+| game/bots.js | 84 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 145 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | game/coast.js | 59 | @ts-check |
 | game/fx.js | 112 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |

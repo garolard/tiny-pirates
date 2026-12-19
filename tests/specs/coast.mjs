@@ -36,3 +36,18 @@ export const specs = [{
     check('Ships saved on new terrain return to water', result.clear, result);
   },
 }];
+
+specs.push({
+  name: 'Brig steers around the harbor to pursue the player',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev }) {
+    const result = await ev(async () => {
+      const sh = ships.get('brig-1');
+      Object.assign(sh, { x: 22, z: -45, h: 0, speed: 5 });
+      Object.assign(ships.player, { x: 22, z: 12, anchored: true });
+      await __t.until(() => Math.abs(sh.h) > 0.45, 4000);
+      return { x: sh.x, z: sh.z, heading: sh.h };
+    });
+    check('Captain turns before reaching the north shore', result.z < -34, result);
+  },
+});

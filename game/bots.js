@@ -13,7 +13,7 @@ export function createBots(engine, { ships }) {
 
   function mind(sh) {
     let m = minds.get(sh.id);
-    if (!m) { m = { range: 17 + R() * 9, side: R() < 0.5 ? 1 : -1, think: R(), aim: 0.9 + R() * 0.6 }; minds.set(sh.id, m); }
+    if (!m) { m = { tack: 0, range: 17 + R() * 9, side: R() < 0.5 ? 1 : -1, think: R(), aim: 0.9 + R() * 0.6 }; minds.set(sh.id, m); }
     return m;
   }
 
@@ -59,9 +59,20 @@ export function createBots(engine, { ships }) {
           const tx = target.x + Math.sin(target.h) * target.speed * flight + (R() - 0.5) * 2 * err;
           const tz = target.z + Math.cos(target.h) * target.speed * flight + (R() - 0.5) * 2 * err;
           const bearing = Math.abs(wrap(toT - sh.h));
-          if (bearing > 0.75 && bearing < Math.PI - 0.75 && engine.ops.can('ship.fire', { ship: sh.id, x: tx, z: tz }).ok) engine.ops.run('ship.fire', { ship: sh.id, x: tx, z: tz }, { source: 'game' });
+          if (bearing > 0.75 && bearing < Math.PI - 0.75 &&
+              engine.colliders.lineClear([sh.x, 1, sh.z], [tx, 1, tz]) && engine.ops.can('ship.fire', { ship: sh.id, x: tx, z: tz }).ok) engine.ops.run('ship.fire', { ship: sh.id, x: tx, z: tz }, { source: 'game' });
         }
       }
+      // Pick a side once and follow the shore until the intended course clears it.
+      const reach = sh.length + Math.max(0, sh.speed) * 1.8;
+      const hit = engine.colliders.sweep([sh.x, 1, sh.z],
+        [sh.x + reach * Math.sin(want), 1, sh.z + reach * Math.cos(want)], { radius: sh.beam / 2 });
+      if (hit) {
+        const outward = Math.atan2(hit.normal.x, hit.normal.z);
+        m.tack ||= Math.sign(wrap(want - outward)) || m.side;
+        want = outward + m.tack * 1.24;
+        if (hit.distance < sh.length) sail = 0.35;
+      } else m.tack = 0;
       const turn = wrap(want - sh.h);
       sh.ctrl.turn = Math.max(-1, Math.min(1, -turn * 2.2));
       sh.ctrl.throttle = Math.max(-1, Math.min(1, (sail - sh.sail) * 4));
