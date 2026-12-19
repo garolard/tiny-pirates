@@ -1,6 +1,7 @@
 {"value":"bots.galleon.chasing","is":false,"point":"battle","why":"The galleon starts on patrol so the sloop has room to explore.","date":"2026-12-19"}
 {"value":"seen.harbor.inView","is":true,"point":"harbor","why":"The harbor view must frame the island and its docks","date":"2026-12-19"}
 {"value":"seen.island-large-1.inView","is":true,"point":"coast","why":"The coastal view must frame a large island's south shore","date":"2026-12-19"}
+{"value":"seen.sea.inView","is":true,"point":"swell","why":"Keep open water in frame for checking the spacing and shape of the crests.","date":"2026-12-19"}
 {"value":"seen.shore-gun-2.inView","is":true,"point":"redoubt","why":"Keep the first outer battery in the close-up for checking the gun and canopy.","date":"2026-12-19"}
 {"value":"time.isDay","is":false,"point":"night","why":"The night harbor must be moonlit","date":"2026-12-19"}
 {"value":"weatherDraw.rainVisible","is":true,"point":"storm","why":"Storm views need visible rain over the sea.","date":"2026-12-19"}

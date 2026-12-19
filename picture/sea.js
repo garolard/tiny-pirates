@@ -11,7 +11,7 @@ import { cloudShadow } from 'threedog/tsl';
 import { createRain } from './rain.js';
 import { titleTime } from './title.js';
 import { ARENA, FIELD, coastField } from '../game/coast.js';
-import { WAVES, WAVE_MAX, seaState } from '../game/waves.js';
+import { WAVES, WAVE_RMS, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
 
 const SIZE = 280, SEG = 280, CELL = SIZE / SEG;   // meters; one quad per meter (the snap step that keeps vertices still under the moving plane)
@@ -59,11 +59,13 @@ export function createSea(engine, ctx) {
   // pixels: the same waves again for an exact normal, plus small ripples that only shade
   const p = positionWorld.xz;
   const W = waveNodes(p, uT, uSea);
-  const crest = W.h.div(uSea.mul(WAVE_MAX));
+  // Keep the foam line tied to typical swell height even when many waves overlap.
+  const crest = W.h.div(uSea.mul(2.6 * WAVE_RMS));
   // Steepen the optical normal near the lip, leaving the buoyancy surface intact.
   const steep = float(1.25).add(smoothstep(-0.2, 0.8, crest).mul(0.65));
-  const r1 = cos(p.x.mul(1.7).add(p.y.mul(0.9)).sub(uT.mul(2.3))).mul(0.033);
-  const r2 = cos(p.x.mul(-0.6).add(p.y.mul(2.1)).sub(uT.mul(2.9))).mul(0.027);
+  const bend = mx_noise_float(vec3(p.mul(0.24), uT.mul(0.35))).mul(3);
+  const r1 = cos(p.x.mul(1.7).add(p.y.mul(0.9)).sub(uT.mul(2.3)).add(bend)).mul(0.033);
+  const r2 = cos(p.x.mul(-0.6).add(p.y.mul(2.1)).sub(uT.mul(2.9)).sub(bend)).mul(0.027);
   const n = normalize(vec3(W.gx.mul(steep).add(r1.mul(1.7)).add(r2.mul(-0.6)).negate(), 1, W.gz.mul(steep).add(r1.mul(0.9)).add(r2.mul(2.1)).negate()));
   mat.normalNode = transformNormalToView(n);
 

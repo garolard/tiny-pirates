@@ -1,6 +1,7 @@
 [
   {"name": "start"},
   {"name": "battle", "play": true},
+  {"name": "swell", "time": "13:00", "weather": "clear", "cam": "-230,67,-260,-230,0,-300,42", "play": true},
   {"name": "coast", "cam": "-11,16,300,-11,1,272,55", "play": true},
   {"name": "redoubt", "cam": "-17,24,242,-17,1,218,34", "play": true},
   {"name": "dusk", "time": "17:32", "weather": "clear", "cam": "18,38,19,18,1,-17,48", "play": true},

@@ -3,7 +3,7 @@
 **Goal and Done condition**: DESIGN.md "Done for this version": a playable sloop-vs-squadron battle on a living pixel-art sea.
 
 **Done** (item, its files)
-- Sea with shared wave function: game/waves.js, picture/sea.js
+- Twelve crossing waves drive the sea and ship motion in game/waves.js and picture/sea.js. The swell view in shots.json frames open water.
 - Archipelago (large, medium, small islands and an atoll) in game/archipelago.js and picture/islands.js; sea chart (M) in game/map.js.
 - Solid shores, harbor and coastal batteries in game/coast.js, game/cannons.js, picture/islands.js, picture/harbor.js and picture/batteries.js. The harbor and redoubt views in shots.json frame both types of fortification.
 - Calendar, weather, cloud shadows, mist, rain, wind-driven waves and lightning in main.js, game/waves.js, picture/daylight.js, picture/lightning.js and picture/sea.js. The dusk, night, storm and mist views are in shots.json.
@@ -20,7 +20,7 @@
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).
 - `npx threedog verify escape` passed. The sloop draws the galleon alone, escapes east and the galleon resumes its patrol.
 - `npx threedog verify lose` passed. Anchoring within the galleon's reach leads to defeat.
-- `npx threedog test` passed 107 checks including patrol speed, saved pursuit, wind shifts in steady weather, chart and archipelago, weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
+- `npx threedog test` passed 112 checks including wave repetition, typical height and slope, patrol speed, saved pursuit, wind shifts in steady weather, chart and archipelago, weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
 - Battle results and replay: scripted in tests/specs/results.mjs. Aim preview, wakes and splashes checked visually.
 
 **Open problems**

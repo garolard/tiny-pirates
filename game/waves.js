@@ -4,13 +4,21 @@
 // Both sides read seconds from engine.time.now('world'), so ships and the drawn water agree, and both stop while the game is paused.
 
 const G = 9.81;
-/** dir: degrees the crests travel toward; len: wavelength (m); amp: height (m); phase: radians */
+// Spread the same energy across crossing swells and shorter chop so crests build and fade in different places.
+/** dir: degrees the crests travel toward; len: wavelength (m); amp: amplitude (m); phase: radians */
 const SPEC = [
-  { dir: 20, len: 34, amp: 0.55, phase: 0.0 },
-  { dir: -15, len: 19, amp: 0.38, phase: 1.7 },
-  { dir: 55, len: 12, amp: 0.22, phase: 4.1 },
-  { dir: -60, len: 7.5, amp: 0.11, phase: 2.3 },
-  { dir: 95, len: 4.6, amp: 0.06, phase: 5.2 },
+  { dir: 18, len: 31.8, amp: 0.32, phase: 0.0 },
+  { dir: -10, len: 37.7, amp: 0.30, phase: 3.8 },
+  { dir: 32, len: 29.7, amp: 0.265, phase: 2.4 },
+  { dir: -36, len: 24.2, amp: 0.25, phase: 1.3 },
+  { dir: 17, len: 23.2, amp: 0.235, phase: 4.7 },
+  { dir: -17, len: 19.3, amp: 0.20, phase: 1.7 },
+  { dir: 57, len: 16.4, amp: 0.17, phase: 0.5 },
+  { dir: 24, len: 12.5, amp: 0.145, phase: 4.1 },
+  { dir: -48, len: 10.4, amp: 0.13, phase: 5.9 },
+  { dir: -5, len: 9.2, amp: 0.10, phase: 2.3 },
+  { dir: 69, len: 7, amp: 0.08, phase: 1.1 },
+  { dir: 3, len: 4.5, amp: 0.055, phase: 5.2 },
 ];
 
 /** Precomputed wave rows: dx, dz (unit), k (rad/m), w (rad/s), a (m), p (rad) */
@@ -19,8 +27,8 @@ export const WAVES = SPEC.map(s => {
   return { dx: Math.sin(r), dz: -Math.cos(r), k, w: Math.sqrt(G * k), a: s.amp, p: s.phase };
 });
 
-/** The highest the sum can reach at sea state 1 (foam thresholds are fractions of it) */
-export const WAVE_MAX = WAVES.reduce((s, w) => s + w.a, 0);
+/** Typical height at sea state 1. Each sine contributes half its squared amplitude to the variance. */
+export const WAVE_RMS = Math.sqrt(WAVES.reduce((s, w) => s + w.a * w.a, 0) / 2);
 
 /** Wind amplifies the slow swell sets. The sea shader reads the same scale. */
 export function seaState(weather, t) {
