@@ -16,4 +16,23 @@ export const specs = [{
     check('Bow stops short of land', result.gap > 10 && result.gap < 12 && result.speed < 0.1, result);
     check('Sailing away from contact works', result.escaped, result);
   },
+}, {
+  name: 'Harbor channel, dock and old save recovery',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev }) {
+    const result = await ev(() => {
+      const sh = ships.player;
+      function approach(x) {
+        Object.assign(sh, { x, z: 7, h: Math.PI, speed: 9, sail: 1, vx: 0, vz: 0 });
+        for (let i = 0; i < 80; i++) ships.fixed(1 / 60);
+        return sh.z;
+      }
+      const pier = approach(17.2), berth = approach(22);
+      const old = ships.spawn({ id: 'legacy', team: 'enemy', kind: 'sloop', name: 'Legacy', x: 14, z: -11, h: 1.5 });
+      return { pier, berth, clear: !engine.colliders.overlap([old.x, 1, old.z], { radius: old.beam / 2 }) };
+    });
+    check('The pier stops a full-speed ship', result.pier > 2 && result.pier < 5, result);
+    check('The berth between piers is navigable', result.berth < -3, result);
+    check('Ships saved on new terrain return to water', result.clear, result);
+  },
 }];

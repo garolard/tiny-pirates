@@ -8,7 +8,7 @@ import {
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
 } from 'three/tsl';
 import { titleTime } from './title.js';
-import { COAST, SPACING } from '../game/coast.js';
+import { COAST, SPACING, HARBOR } from '../game/coast.js';
 import { WAVES, WAVE_MAX, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
 
@@ -57,7 +57,11 @@ export function createSea(engine, ctx) {
   // depth zones: a slow fractal field decides deep, mid, shallow, sand; banded into steps like painted pixel art
   // Snap the bearing to the nearest island so every beach gets a lagoon and a broken surf line.
   const bearing = floor(atan(p.x, p.y.negate().add(0.0001)).div(SPACING).add(0.5)).mul(SPACING);
-  const shore = length(p.sub(vec2(sin(bearing), cos(bearing).negate()).mul(COAST))).add(ripple.mul(0.5));
+  let coast = length(p.sub(vec2(sin(bearing), cos(bearing).negate()).mul(COAST)));
+  for (const { x, z, radius } of HARBOR) {
+    coast = coast.min(length(p.sub(vec2(x, z))).sub(radius).add(7.6));
+  }
+  const shore = coast.add(ripple.mul(0.5));
   const lagoon = smoothstep(7, 24, shore).oneMinus();
   const field = mx_fractal_noise_float(vec3(bed.mul(0.012), 0.0), 3, 2.0, 0.5).add(lagoon.mul(0.8));
   const shallowRaw = smoothstep(0.04, 0.53, field);

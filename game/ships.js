@@ -3,7 +3,7 @@
 // this file moves the ships, floats them on the waves (heave, pitch, roll, surfing down slopes), keeps them apart, sinks them and saves them.
 import { THREE } from 'threedog';
 import { waveSample, waveHeight } from './waves.js';
-import { ARENA, beach } from './coast.js';
+import { ARENA, PIERS, beach } from './coast.js';
 import { buildShip } from '../picture/shipModel.js';
 
 /** Ship kinds: speeds in m/s, turn in rad/s at speed, reload in seconds per side */
@@ -26,6 +26,7 @@ const SINK_SECONDS = 7;
 /** @param {any} engine @param {{ fx: any }} deps */
 export function createShips(engine, { fx: effects }) {
   /** @type {Ship[]} */ const list = [];
+  const previous = new Map();
   const s = { h: 0, gx: 0, gz: 0 };
 
   /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, hp?: number, sail?: number, anchored?: boolean, speed?: number }} o */
@@ -42,7 +43,12 @@ export function createShips(engine, { fx: effects }) {
       vx: 0, vz: 0, heave: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, heaveV: 0,
       ctrl: { throttle: 0, turn: 0 }, model, length: model.length, beam: model.beam,
     };
-    beach(ship);   // older saves can start on newly added land
+    // A ship saved before the harbor existed may be deep inside the quay.
+    if (!beach(ship)) {
+      // Follow the piers out toward their open ends.
+      ship.z = PIERS[0].z + PIERS[0].halfLength + ship.length / 2 + 1;
+      ship.speed = 0;
+    }
     ship.heave = waveHeight(ship.x, ship.z, engine.time.now('world'));
     list.push(ship);
     place(ship);
@@ -54,7 +60,7 @@ export function createShips(engine, { fx: effects }) {
       engine.scene.remove(sh.model.group);
       sh.model.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     }
-    list.length = 0;
+    list.length = 0; previous.clear();
   }
 
   /** Forward unit vector (x, z) of a heading */
@@ -82,6 +88,7 @@ export function createShips(engine, { fx: effects }) {
   function fixed(dt) {
     const t = engine.time.now('world');
     for (const sh of list) {
+      previous.set(sh, { x: sh.x, z: sh.z, h: sh.h });
       const K = KINDS[sh.kind];
       for (const side of ['1', '-1']) sh.reload[side] = Math.max(0, sh.reload[side] - dt);
 
@@ -149,7 +156,10 @@ export function createShips(engine, { fx: effects }) {
       if (!sh.alive && sh.sinkT < SINK_SECONDS && engine.random.next() < 0.5) effects.foam(sh.x + (engine.random.next() - 0.5) * sh.beam * 2, sh.z + (engine.random.next() - 0.5) * sh.length, 0, 0);
     }
     collide();
-    for (const sh of list) if (sh.sinkT < 2) beach(sh);
+    for (const sh of list) {
+      // A long hull cannot turn broadside inside a narrow berth.
+      if (sh.sinkT < 2 && !beach(sh)) Object.assign(sh, previous.get(sh), { speed: 0 });
+    }
   }
 
   /** Hulls as three circles each; overlapping hulls push apart and scrape */

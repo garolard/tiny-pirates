@@ -2,6 +2,7 @@
 import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 
+import { buildHarbor } from './harbor.js';
 import { ISLETS } from '../game/coast.js';
 
 function palm(grid, x, z, height, lean) {
@@ -69,6 +70,11 @@ export function createIslands(engine, ctx, material) {
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
+  const harbor = new THREE.Mesh(buildHarbor(palm), material);
+  harbor.name = 'harbor';
+  harbor.castShadow = harbor.receiveShadow = true;
+  group.add(harbor);
+  shapes.push(harbor.geometry);
   engine.scene.add(group);
   ctx.track({ remove() { group.removeFromParent(); shapes.forEach(g => g.dispose()); } });
 }

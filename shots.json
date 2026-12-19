@@ -1,5 +1,6 @@
 [
-  { "name": "start" },
-  { "name": "battle", "play": true },
-  { "name": "coast", "cam": "0,14,-198,0,1,-216,55", "play": true }
+  {"name": "start"},
+  {"name": "battle", "play": true},
+  {"name": "coast", "cam": "0,14,-198,0,1,-216,55", "play": true},
+  {"name": "harbor", "cam": "22,38,19,22,1,-17,48", "play": true}
 ]

@@ -7,30 +7,52 @@ export const ISLETS = Array.from({ length: 32 }, (_, i) => ({
   x: Math.sin(i * SPACING) * COAST, z: -Math.cos(i * SPACING) * COAST, radius: 7.6,
 }));
 
+// A sheltered inlet between two headlands. Piers run north-south, with a clear berth between them.
+export const HARBOR = [
+  { x: 22, z: -21, radius: 11.6 },
+  { x: 11.6, z: -14, radius: 7.6 },
+  { x: 32.4, z: -14, radius: 7.6 },
+];
+export const PIERS = [17.2, 26.8].map(x => ({ x, z: -6, radius: 1.2, halfLength: 5.6 }));
+const LAND = [...ISLETS, ...HARBOR].map(l => ({ ...l, halfLength: 0 })).concat(PIERS);
+
 export function createCoast(engine) {
-  for (const { x, z, radius } of ISLETS) {
+  for (const { x, z, radius } of [...ISLETS, ...HARBOR]) {
     engine.colliders.add({ shape: 'circle', position: { x, z }, radius, height: 2.8, occluder: false });
+  }
+  for (const { x, z, radius, halfLength } of PIERS) {
+    engine.colliders.add({ shape: 'box', position: { x, z }, size: [2 * radius, 3.6, 2 * halfLength], y: -2, occluder: false });
   }
 }
 
 // Project the hull out along the beach normal. Keep tangential drift so glancing blows slide.
 export function beach(sh) {
   const fx = Math.sin(sh.h), fz = Math.cos(sh.h);
-  for (const land of ISLETS) {
-    const radius = land.radius + sh.beam / 2;
-    if (Math.abs(sh.x - land.x) > radius + sh.length / 2 || Math.abs(sh.z - land.z) > radius + sh.length / 2) continue;
-    for (const along of [0, sh.length / 3, -sh.length / 3]) {
-      const dx = sh.x + along * fx - land.x, dz = sh.z + along * fz - land.z;
-      const d = Math.hypot(dx, dz);
-      if (d >= radius) continue;
-      const nx = d ? dx / d : 1, nz = d ? dz / d : 0;
-      sh.x += nx * (radius - d);
-      sh.z += nz * (radius - d);
-      const closing = Math.min(0, sh.vx * nx + sh.vz * nz);
-      sh.vx -= closing * nx;
-      sh.vz -= closing * nz;
-      const into = fx * nx + fz * nz;
-      if (into * sh.speed < 0) sh.speed *= 1 - into * into;
+  // An old save can overlap several parts of the inlet. Resolve those together before drawing.
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    for (const land of LAND) {
+      const radius = land.radius + sh.beam / 2;
+      const half = Math.max(0, land.halfLength - land.radius);
+      if (Math.abs(sh.x - land.x) > radius + sh.length / 2 || Math.abs(sh.z - land.z) > radius + half + sh.length / 2) continue;
+      for (const along of [0, sh.length / 3, -sh.length / 3]) {
+        const dx = sh.x + along * fx - land.x;
+        const offset = sh.z + along * fz - land.z;
+        const dz = offset - Math.max(-half, Math.min(half, offset));
+        const d = Math.hypot(dx, dz);
+        if (d >= radius) continue;
+        moved = true;
+        const nx = d ? dx / d : 1, nz = d ? dz / d : 0;
+        sh.x += nx * (radius - d + 0.001);
+        sh.z += nz * (radius - d + 0.001);
+        const closing = Math.min(0, sh.vx * nx + sh.vz * nz);
+        sh.vx -= closing * nx;
+        sh.vz -= closing * nz;
+        const into = fx * nx + fz * nz;
+        if (into * sh.speed < 0) sh.speed *= 1 - into * into;
+      }
     }
+    if (!moved) return true;
   }
+  return false;
 }
