@@ -19,8 +19,8 @@ const skies = {
   storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
 };
 
-/** @param {any} engine @param {{ ships: any, battle: any, player: any, loot: any }} deps */
-export function createHud(engine, { ships, battle, player, loot }) {
+/** @param {any} engine @param {{ ships: any, battle: any, player: any, loot: any, ports: any }} deps */
+export function createHud(engine, { ships, battle, player, loot, ports }) {
   const root = engine.ui.root;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
@@ -47,6 +47,7 @@ export function createHud(engine, { ships, battle, player, loot }) {
       <div class="pz-row">${gun}<span>Starboard</span><div class="pz-reload" id="pz-r-1"><i></i></div></div>
     </div>
     <div class="pz-help" id="pz-help"><span id="pz-aim"></span></div>
+    <div class="pz-panel pz-port" id="pz-port" style="display:none"></div>
     <div class="pz-msg" id="pz-msg"></div>
     <div class="pz-panel pz-banner" id="pz-banner" role="dialog" aria-labelledby="pz-banner-t" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s"></div><button id="pz-again">Sail again</button></div>`;
   root.append(hud);
@@ -58,7 +59,7 @@ export function createHud(engine, { ships, battle, player, loot }) {
   /** @type {Map<string, { el: HTMLElement, bar: HTMLElement, arrow: HTMLElement }>} */
   const foes = new Map();
   const v = new THREE.Vector3();
-  let last = '', lastSky = '', weather = engine.weather.name;
+  let last = '', lastSky = '', lastPort = '', weather = engine.weather.name;
   engine.events.on('state:replaced', () => { weather = engine.weather.name; });
   const difference = type => {
     const { current, types } = engine.weather, preset = types[type];
@@ -149,6 +150,12 @@ export function createHud(engine, { ships, battle, player, loot }) {
     $('pz-tons').textContent = `Hold ${bag.weight}/${bag.maxWeight}`;
     $('pz-tons').classList.toggle('full', bag.weight >= bag.maxWeight);
 
+    // In a safe port's waters: how to moor, or how to trade once moored
+    const near = ports.near, moored = ports.moored();
+    const portText = !near ? '' : moored ? `<b>${moored.name}</b><span>Moored · <kbd>${label('trade')}</kbd> trade · <kbd>${label('anchor')}</kbd> weigh anchor</span>`
+      : `<b>${near.name}</b><span>Safe waters · <kbd>${label('anchor')}</kbd> drop anchor inside the buoys to trade</span>`;
+    if (portText !== lastPort) { $('pz-port').innerHTML = portText; $('pz-port').style.display = portText ? '' : 'none'; lastPort = portText; }
+
     // a refused shot or a full hold says why, briefly
     const now = engine.time.now('real');
     const msg = now - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : now - loot.state.fullAt < 1.5 ? 'The hold is full!' : '';
@@ -172,7 +179,7 @@ export function createHud(engine, { ships, battle, player, loot }) {
   const hint = (actions, text) => `<div class="pz-hint"><kbd>${label(actions)}</kbd><span>${text}</span></div>`;
   engine.settings.defineSection('controls-help', {
     title: 'How to play', order: 0,
-    render: () => `<div class="pz-keys">${hint('moveForward moveBack', 'Sails')}${hint('moveLeft moveRight', 'Turn')}${hint('anchor', 'Anchor')}${hint('map', 'Chart')}${hint('inventory', 'Ship and hold')}${hint('aim', 'Hold to aim · Release to fire')}</div>`,
+    render: () => `<div class="pz-keys">${hint('moveForward moveBack', 'Sails')}${hint('moveLeft moveRight', 'Turn')}${hint('anchor', 'Anchor')}${hint('map', 'Chart')}${hint('inventory', 'Ship and hold')}${hint('trade', 'Trade (moored in a safe port)')}${hint('aim', 'Hold to aim · Release to fire')}</div>`,
   });
 
   return { frame };

@@ -11,6 +11,7 @@ import { createIslands } from './islands.js';
 import { createSea } from './sea.js';
 import { createWindTrails } from './wind.js';
 import { voxelMaterial } from './shipModel.js';
+import { createPorts } from './ports.js';
 import { LIGHT, SEA, POSTERIZE } from './palette.js';
 
 const SHADOW_BOX = 40, SHADOW_SNAP = 0.5;
@@ -56,6 +57,7 @@ export function createPicture() {
       createWindTrails(engine, ctx);
       const lightning = createLightning(engine, ctx);
       const guns = createBatteries(engine, ctx, voxel);
+      createPorts(engine, ctx, voxel);
       createTitleScene(engine, ctx, voxel);
       ctx.track({ remove() { voxel.dispose(); } });
 

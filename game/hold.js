@@ -9,14 +9,14 @@ import { HULLS } from '../picture/shipModel.js';
 export const HOLD_TONS = 20;
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
-const ICONS = {
+export const ICONS = {
   gold: icon('<path fill="#9a5a1c" d="M2 9h12v1h1v4h-1v1H2v-1H1v-4h1z"/><path fill="#ffd34d" d="M2 9h12v2H2z"/><path fill="#c98a1f" d="M4 2h8v1h1v4h-1v1H4V7H3V3h1z"/><path fill="#ffe98f" d="M4 2h8v2H4z"/><path fill="#9a5a1c" d="M7 4h2v2H7zm-1 8h4v1H6z"/>'),
   planks: icon('<path fill="#5c2c1d" d="M1 3h14v3H1zm0 4h14v3H1zm0 4h14v3H1z"/><path fill="#c98b4c" d="M1 3h14v2H1zm0 4h14v2H1zm0 4h14v2H1z"/><path fill="#5c2c1d" d="M4 3h1v2H4zm7 4h1v2h-1zm-5 4h1v2H6z"/>'),
   rum: icon('<path fill="#8a4a26" d="M4 1h8v1h1v12h-1v1H4v-1H3V2h1z"/><path fill="#c98b4c" d="M5 2h2v12H5z"/><path fill="#3a2a2e" d="M3 4h10v1H3zm0 7h10v1H3z"/>'),
   spices: icon('<path fill="#c98b4c" d="M2 3h12v11H2z"/><path fill="#8f5530" d="M2 3h12v1H2zm0 10h12v1H2zM2 3h1v11H2zm11 0h1v11h-1z"/><path fill="#e24735" d="M6 6h4v4H6z"/><path fill="#ffbe58" d="M7 7h2v2H7z"/>'),
   silk: icon('<path fill="#2f7fae" d="M2 4h10v8H2z"/><path fill="#a6e3ff" d="M2 4h10v2H2z"/><path fill="#ffe5ae" d="M12 5h2v6h-2z"/><path fill="#e24735" d="M6 4h1v8H6z"/>'),
 };
-const BLANK = icon('<path fill="#a6c8d6" d="M3 3h10v10H3z"/>');
+export const BLANK = icon('<path fill="#a6c8d6" d="M3 3h10v10H3z"/>');
 
 /** @param {any} engine @param {{ ships: any, loot: any }} deps */
 export function createHold(engine, { ships, loot }) {

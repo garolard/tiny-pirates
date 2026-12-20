@@ -1,7 +1,7 @@
 // @ts-check
 // pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a living sea; waves move every hull and every shot.
 // Systems (game/): waves (the sea's shape), wind (direction; speeds ships running before it), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
-// battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), loot (floating barrels, crates, chests), hold (I: the ship window). Land: archipelago (islands), coast (colliders, batteries). Picture (picture/): sea shader, voxel ships, lights, posterize.
+// battle (fleet, win / lose, restart), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), loot (floating barrels, crates, chests), hold (I: the ship window), ports (safe trading posts: market and shipwright). Land: archipelago (islands), coast (colliders, batteries). Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
 import { createEngine, world, calendar, weather, colliders, lightPool, ambience, settings, swarm, content, inventory, followRig, THREE } from 'threedog';
 import data from './content/index.js';
@@ -20,11 +20,12 @@ import { createHud } from './game/hud.js';
 import { createMap } from './game/map.js';
 import { createLoot } from './game/loot.js';
 import { createHold, HOLD_TONS } from './game/hold.js';
+import { createPorts } from './game/ports.js';
 import { sound, sounds, createSound } from './game/sound.js';
 
 const engine = createEngine({
   audio: sound,
-  bindings: { anchor: ['KeyE'], aim: ['Mouse0'], map: ['KeyM'], inventory: ['KeyI'] },   // WASD / arrows move by default: W/S sails, A/D rudder, M chart, I ship window
+  bindings: { anchor: ['KeyE'], aim: ['Mouse0'], map: ['KeyM'], inventory: ['KeyI'], trade: ['KeyT'] },   // WASD / arrows move by default: W/S sails, A/D rudder, M chart, I ship window
   canvas: typeof document !== 'undefined' ? /** @type {HTMLCanvasElement} */ (document.getElementById('view')) : undefined,
   lights: false, ao: false, autoExposure: false, pixelSize: 2,   // pixel art: one art pixel = 2 screen pixels, no AO smear, fixed exposure
   ui: {
@@ -64,13 +65,14 @@ const player = createPlayer(engine, { ships, cannons });
 const bots = createBots(engine, { ships });
 const battle = createBattle(engine, { ships, cannons, bots, fx });
 const loot = createLoot(engine, { ships, fx });
-const hud = createHud(engine, { ships, battle, player, loot });
-const chart = createMap(engine, { ships });
 createHold(engine, { ships, loot });
+const ports = createPorts(engine, { ships });
+const hud = createHud(engine, { ships, battle, player, loot, ports });
+const chart = createMap(engine, { ships });
 
 // one fixed step, in order: who steers, then the ships move and haul in loot, then the guns fire, then the battle is judged
 engine.onFixed(dt => { player.fixed(battle.state.over); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt, battle.state.over); battle.fixed(); });
-engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); chart.frame(); });
+engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); chart.frame(); ports.frame(); });
 
 // camera: a fixed tilted orthographic view, pixel-snapped, following a point a little ahead of the player's bow (it does not bob with the hull)
 const focus = new THREE.Object3D();
@@ -89,4 +91,4 @@ engine.cameras.add(followRig({ target: focus, yaw: 0, pitch: 0.85, lockPitch: tr
 
 battle.setup();   // prime the fleet for tools; Start / Continue restore it through session:start or the save
 loot.setup();     // the same for the flotsam
-Object.assign(globalThis, { ships, cannons, battle, player, chart, loot, islands: ISLANDS });
+Object.assign(globalThis, { ships, cannons, battle, player, chart, loot, ports, islands: ISLANDS });

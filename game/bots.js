@@ -1,9 +1,10 @@
 // @ts-check
 // Enemy captains: each steers its own ship with the same controls the player has (throttle, rudder, 'ship.fire').
-// Each ship patrols its own route until the sloop comes close. Give chase a wider radius so crossing the lookout line doesn't flip the helm back and forth.
+// Each ship patrols its own route until the sloop comes close, and leaves it be in a safe port's waters. Give chase a wider radius so crossing the lookout line doesn't flip the helm back and forth.
 import { PATROLS } from './battle.js';
 import { ARENA } from './coast.js';
 import { RANGE } from './cannons.js';
+import { safeWaters } from './ports.js';
 
 const SPOT = RANGE.max, BREAK_OFF = 76;
 
@@ -46,7 +47,8 @@ export function createBots(engine, { ships }) {
       if (sh.team !== 'enemy' || !sh.alive) continue;
       const m = mind(sh);
       if (sh.anchored) sh.anchored = false;
-      const dist = target?.alive ? Math.hypot(target.x - sh.x, target.z - sh.z) : Infinity;
+      // A sloop in a port's safe waters is left alone: no chase, no fire.
+      const dist = target?.alive && !safeWaters(target.x, target.z) ? Math.hypot(target.x - sh.x, target.z - sh.z) : Infinity;
       m.chasing = dist <= (m.chasing ? BREAK_OFF : SPOT);
       let want, sail = 1 / 3;
       const r = Math.hypot(sh.x, sh.z);

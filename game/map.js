@@ -1,9 +1,10 @@
 // @ts-check
-// The sea chart: M opens a chart over the view with every island, the harbor, the shore batteries and the edge of the sea, and the player's
+// The sea chart: M opens a chart over the view with every island, the harbor, the shore batteries, the safe ports and the edge of the sea, and the player's
 // sloop moving on it live. North (-z) is up, as on screen. The islands are drawn once from the baked coast field (game/coast.js);
 // each frame while it is open only the markers are drawn again. It reads ship state and writes nothing to it.
 import { ARENA, BATTERIES, HARBOR, FIELD, coastField } from './coast.js';
 import { SEA } from '../picture/palette.js';
+import { PORTS, MOOR } from './ports.js';
 
 const SPAN = ARENA + 24;   // meters from the middle to the chart's edge
 const PX = 2;              // meters per chart pixel (one coast field cell)
@@ -59,6 +60,16 @@ export function createMap(engine, { ships }) {
     g.fillRect(at(HARBOR[0].x) - 3, at(HARBOR[0].z) - 3, 6, 6);
     g.fillStyle = '#e24735';
     for (const b of BATTERIES) g.fillRect(at(b.x) - 2, at(b.z) - 2, 4, 4);
+    // Safe ports: the anchorage ring in white, the name beside it.
+    g.font = 'bold 11px system-ui, sans-serif'; g.textBaseline = 'middle';
+    for (const p of PORTS) {
+      const x = at(p.anchor.x), y = at(p.anchor.z), left = p.anchor.x > 0;
+      g.strokeStyle = '#fff3d4'; g.lineWidth = 2; g.setLineDash([]);
+      g.beginPath(); g.arc(x, y, MOOR / PX, 0, Math.PI * 2); g.stroke();
+      g.textAlign = left ? 'right' : 'left';
+      g.lineWidth = 3; g.strokeStyle = '#06172a'; g.strokeText(p.name, x + (left ? -11 : 11), y);
+      g.fillStyle = '#fff3d4'; g.fillText(p.name, x + (left ? -11 : 11), y);
+    }
     const sh = ships.player;
     if (!sh) return;
     // The sloop: a gold arrow along its heading, ringed so it is found at a glance.

@@ -8,5 +8,6 @@
   {"name": "night", "time": "23:00", "weather": "clear", "cam": "18,38,19,18,1,-17,48", "play": true},
   {"name": "storm", "time": "13:00", "weather": "storm", "play": true},
   {"name": "mist", "time": "07:00", "weather": "fog", "play": true},
-  {"name": "harbor", "cam": "22,38,19,22,1,-17,48", "play": true}
+  {"name": "harbor", "cam": "22,38,19,22,1,-17,48", "play": true},
+  {"name": "port", "cam": "96,30,180,96,1,148,44", "play": true}
 ]
