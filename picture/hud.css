@@ -98,3 +98,43 @@
 .pz-chart[hidden] { display:none; }
 .pz-chart .pz-panel { position:static; }
 .pz-chart canvas { display:block; margin-top:8px; width:min(78vh, 86vw); height:auto; aspect-ratio:1; image-rendering:pixelated; border:2px solid var(--ink, #06172a); }
+/* Gold and hold tons under the hull bar */
+.pz-purse { margin-top:6px; font-size:11px; color:var(--gold); }
+#pz-tons { color:#a6c8d6; }
+#pz-tons.full { color:#ff8869; }
+/* The ship window (game/hold.js): ship state and the hold, centered over a frozen view */
+.pz-ship { display:grid; place-items:center; background:#06172a88; pointer-events:auto; }
+.pz-ship[hidden] { display:none; }
+.pz-ship .pz-panel { position:static; width:min(620px,92vw); max-height:88vh; overflow:auto; padding:14px 16px; }
+.pz-ship-head b { font-size:16px; }
+.pz-ship-cols { display:grid; grid-template-columns:1fr 1.15fr; gap:18px; margin-top:10px; }
+.pz-ship h2 { margin:0 0 8px; font:700 12px Georgia,serif; letter-spacing:.12em; text-transform:uppercase; color:#a6c8d6; border-bottom:1px solid #375369; padding-bottom:4px; }
+.pz-ship section .pz-row { margin-top:5px; }
+.pz-ship section .pz-row > span { color:#a6c8d6; font-weight:600; }
+.pz-ship .pz-bar { margin:5px 0 8px; }
+.pz-ship .pz-tons .pz-seg { background:#ffbe50; box-shadow:inset 0 2px #ffef9f, inset 0 -2px #af592b; }
+.pz-ship .pz-tons .pz-seg.off { background:#2a3a48; box-shadow:none; }
+.pz-ship em { font-style:normal; }
+.pz-ship em.ok { color:#73f3e5; }
+.pz-ship em.bad { color:#ff8869; font-size:11px; }
+.pz-gold strong { color:var(--gold); font-size:16px; }
+.pz-gold > span { flex:1; }
+.pz-cargo { list-style:none; margin:4px 0 8px; padding:0; display:grid; gap:4px; }
+.pz-cargo li { display:flex; align-items:center; gap:8px; padding:5px 6px; background:#0a1c30; border:1px solid #284258; }
+.pz-cargo li > span { flex:1; display:flex; flex-direction:column; }
+.pz-cargo small { color:#a6c8d6; font-weight:400; font-size:10px; }
+.pz-cargo svg { width:24px; height:24px; flex:none; }
+.pz-cargo li.pz-empty { color:#a6c8d6; font-weight:400; line-height:1.4; }
+.pz-ship button {
+  font:bold 11px system-ui,sans-serif; color:#341d20; background:#ffc75b; border:2px solid #071328; padding:3px 7px; cursor:pointer;
+  box-shadow:inset 0 2px #fff3a4, inset 0 -3px #c46b2d; text-shadow:none;
+}
+.pz-ship button.pz-throw, .pz-ship-head button { background:#284258; color:#fff1cf; box-shadow:inset 0 2px #577487, inset 0 -3px #142838; }
+.pz-ship button:disabled { opacity:.45; cursor:default; }
+.pz-ship button:is(:hover,:focus-visible):not(:disabled) { outline:2px solid #ffe6a2; }
+@media(max-width:560px) { .pz-ship-cols { grid-template-columns:1fr; } }
+/* The engine's pickup toasts ("Got Doubloons ×34"): under the clock panel, in the HUD's panel style */
+.threedog-ui.threedog-toasts { top:calc(64px + env(safe-area-inset-top,0px)); }
+.threedog-toasts .threedog-toast { border-radius:0; border:2px solid #06172a; background:linear-gradient(#15344af7,#0a1c30fa); color:#ffd278;
+  font:700 12px/1.2 system-ui,sans-serif; box-shadow:inset 0 0 0 1px #d69c54, 0 3px #06182aa8; text-shadow:0 2px #071328; padding:6px 12px; }
+@media(max-width:560px) { .threedog-ui.threedog-toasts { top:calc(100px + env(safe-area-inset-top,0px)); } }

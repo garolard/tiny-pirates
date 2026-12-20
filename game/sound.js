@@ -33,6 +33,16 @@ export const sounds = {
     }
     return 2;
   },
+  coins(a, { gold }, out) {
+    // A purse of doubloons clinks; cargo thumps on the deck.
+    const n = gold ? 5 : 2;
+    for (let i = 0; i < n; i++) {
+      const delay = i * 0.055 + (i % 2) * 0.02;
+      if (gold) { a.playTone({ out, delay, freq: 2400 + i * 260, vol: 0.05, dur: 0.18 }); a.playTone({ out, delay, freq: 3700 + i * 310, vol: 0.025, dur: 0.1 }); }
+      a.playNoise({ out, delay: gold ? delay : i * 0.12, freq: gold ? 5200 : 420, vol: gold ? 0.05 : 0.3, dur: gold ? 0.03 : 0.12 });
+    }
+    return 0.5;
+  },
   result(a, { won }, out) {
     const notes = won ? [0, 4, 7, 12, 7, 12, 16] : [7, 3, 0, -2, -5, -12];
     const beat = won ? 0.19 : 0.28;
@@ -113,6 +123,7 @@ export function createSound(engine, ships) {
       ending = engine.audio.playSfx('result', { bus: 'music', params: { won: result === 'won' } });
     });
   }
+  engine.events.on('loot:take', ({ got }) => engine.audio.playSfx('coins', { params: { gold: !!got.gold } }));
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {
     if (id === ships.player?.id) engine.audio.playSfx('chain', { params: { down: anchored } });

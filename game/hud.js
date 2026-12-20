@@ -1,5 +1,5 @@
 // @ts-check
-// The HUD: the player's hull bar, sails and speed, anchor, wind (direction and how it meets the bow), both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
+// The HUD: the player's hull bar, gold and hold tons, sails and speed, anchor, wind (direction and how it meets the bow), both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
 // the aim readout and the end-of-battle banner (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
@@ -19,15 +19,16 @@ const skies = {
   storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
 };
 
-/** @param {any} engine @param {{ ships: any, battle: any, player: any }} deps */
-export function createHud(engine, { ships, battle, player }) {
+/** @param {any} engine @param {{ ships: any, battle: any, player: any, loot: any }} deps */
+export function createHud(engine, { ships, battle, player, loot }) {
   const root = engine.ui.root;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
 
     <div class="pz-panel pz-row pz-top">
       ${icon('<path fill="#fff3cd" d="M8 0h1v11H2V9h2V7h1V5h2V3h1zm2 3h1v2h1v2h1v2h1v2h-4z"/><path fill="#e24735" d="M9 0h5v2H9z"/><path fill="#fcbb59" d="M0 12h16v1h-2v2H3v-1H1v-1H0z"/><path fill="#60ded6" d="M2 15h12v1H2z"/>')}
-      <div class="pz-hull"><div class="pz-row"><b>Sloop</b><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div></div>
+      <div class="pz-hull"><div class="pz-row"><b>Sloop</b><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div>
+        <div class="pz-row pz-purse"><span id="pz-gold"></span><span id="pz-tons"></span></div></div>
     </div>
     <div class="pz-panel pz-row pz-sky">
       <span id="pz-sky-icon"></span><span id="pz-clock"></span><b id="pz-weather"></b>
@@ -143,8 +144,14 @@ export function createHud(engine, { ships, battle, player }) {
     $('pz-aim').textContent = player.aim.label;
     $('pz-aim').style.color = player.aim.color;
 
-    // a refused shot says why, briefly
-    const msg = engine.time.now('real') - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : '';
+    const bag = engine.inventory.of();
+    $('pz-gold').textContent = `${bag.count('gold')} gold`;
+    $('pz-tons').textContent = `Hold ${bag.weight}/${bag.maxWeight}`;
+    $('pz-tons').classList.toggle('full', bag.weight >= bag.maxWeight);
+
+    // a refused shot or a full hold says why, briefly
+    const now = engine.time.now('real');
+    const msg = now - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : now - loot.state.fullAt < 1.5 ? 'The hold is full!' : '';
     $('pz-msg').textContent = msg; $('pz-msg').style.display = msg ? '' : 'none';
 
     const over = battle.state.over;
@@ -165,7 +172,7 @@ export function createHud(engine, { ships, battle, player }) {
   const hint = (actions, text) => `<div class="pz-hint"><kbd>${label(actions)}</kbd><span>${text}</span></div>`;
   engine.settings.defineSection('controls-help', {
     title: 'How to play', order: 0,
-    render: () => `<div class="pz-keys">${hint('moveForward moveBack', 'Sails')}${hint('moveLeft moveRight', 'Turn')}${hint('anchor', 'Anchor')}${hint('map', 'Chart')}${hint('aim', 'Hold to aim · Release to fire')}</div>`,
+    render: () => `<div class="pz-keys">${hint('moveForward moveBack', 'Sails')}${hint('moveLeft moveRight', 'Turn')}${hint('anchor', 'Anchor')}${hint('map', 'Chart')}${hint('inventory', 'Ship and hold')}${hint('aim', 'Hold to aim · Release to fire')}</div>`,
   });
 
   return { frame };

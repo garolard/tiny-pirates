@@ -12,6 +12,7 @@
 - Voxel ships, lights, posterize: picture/
 - Patrol routes in game/battle.js and pursuit, disengagement and saved orders in game/bots.js.
 - Ships, cannons, player helm + aim, battle, fx, HUD: game/*.js, wired in main.js
+- Floating loot (flotsam, wreck spills, jettison) in game/loot.js and picture/lootModel.js; the 20-ton hold, repairs and the I ship window in game/hold.js and content/items.js.
 
 **Live**: https://pirates.devs4fun.com (Cloudflare Worker `tiny-pirates`, static assets from dist/; `npm run deploy` builds and deploys). `/api/*` runs worker/index.js, reserved for online play.
 
@@ -20,7 +21,7 @@
 - `npx threedog verify anchor`: PASS (E stops the ship; E again releases).
 - `npx threedog verify escape` passed. The sloop draws the galleon alone, escapes east and the galleon resumes its patrol.
 - `npx threedog verify lose` passed. Anchoring within the galleon's reach leads to defeat.
-- `npx threedog test` passed 112 checks including wave repetition, typical height and slope, patrol speed, saved pursuit, wind shifts in steady weather, chart and archipelago, weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
+- `npx threedog test` passed 124 checks (tests/specs/hold.mjs: flotsam pickup, wreck spill, full hold, ship window repair / throw / Esc, save) including wave repetition, typical height and slope, patrol speed, saved pursuit, wind shifts in steady weather, chart and archipelago, weather and calendar saves, storm aim, reduced motion, thunder timing, grounding, approach to the piers, older ship positions, cover, shore gun fire, light decay and production startup.
 - Battle results and replay: scripted in tests/specs/results.mjs. Aim preview, wakes and splashes checked visually.
 
 **Open problems**
@@ -31,4 +32,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-1. Something to find on the islands (exploration payoff). 2. Bots that use the wind. 3. Ammo types (chain, grape).
+1. A market at the harbor to sell cargo and buy planks (prices are already on the items). 2. Bots that use the wind. 3. Ammo types (chain, grape).

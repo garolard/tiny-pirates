@@ -20,7 +20,8 @@ const KINDS = {
   small: { count: 36, radius: [3.5, 7], lobes: [0, 2], walk: false, peak: [5, 7], armed: 0, cluster: 0.75 },
 };
 
-function prng(seed) {
+/** A seeded random stream in [0, 1), for anything placed the same in every game @param {number} seed */
+export function prng(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;

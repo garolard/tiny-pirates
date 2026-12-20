@@ -98,6 +98,15 @@ export function createShips(engine, { fx: effects }) {
     }
   }
 
+  /** Repair: the one place hp goes up; returns how much was patched @param {Ship} sh @param {number} amount */
+  function repair(sh, amount) {
+    if (!sh.alive) return 0;
+    const before = sh.hp;
+    sh.hp = Math.min(sh.maxHp, sh.hp + amount);
+    engine.events.emit('ship:repaired', { id: sh.id, amount: sh.hp - before, hp: sh.hp });
+    return sh.hp - before;
+  }
+
   /** One fixed step for every ship @param {number} dt */
   function fixed(dt) {
     const t = engine.time.now('world');
@@ -228,7 +237,7 @@ export function createShips(engine, { fx: effects }) {
   });
 
   return {
-    list, spawn, clear, damage, fixed, frame,
+    list, spawn, clear, damage, repair, fixed, frame,
     /** @param {string} id */ get: id => list.find(sh => sh.id === id) ?? null,
     get player() { return list.find(sh => sh.team === 'player') ?? null; },
     fwd: h => [fwdX(h), fwdZ(h)],
