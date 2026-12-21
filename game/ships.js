@@ -17,7 +17,7 @@ const SINK_SECONDS = 7;
 /**
  * @typedef {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string,
  *   x: number, z: number, h: number, speed: number, sail: number, rudder: number, anchored: boolean,
- *   hp: number, maxHp: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
+ *   hp: number, maxHp: number, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
  *   vx: number, vz: number, heave: number, pitch: number, roll: number, pitchV: number, rollV: number, heaveV: number,
  *   ctrl: { throttle: number, turn: number },
  *   model: ReturnType<typeof buildShip>, length: number, beam: number }} Ship
@@ -29,8 +29,11 @@ export function createShips(engine, { fx: effects }) {
   const previous = new Map();
   let deckLight;
   const s = { h: 0, gx: 0, gz: 0 };
+  let uid = 0;
+  // ships saved before patrol loops travelled with them
+  const OLD_ROUTES = { 'brig-1': 0, 'brig-2': 1, galleon: 2 };
 
-  /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, hp?: number, sail?: number, anchored?: boolean, speed?: number }} o */
+  /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, hp?: number, sail?: number, anchored?: boolean, speed?: number, route?: number, leg?: number }} o */
   function spawn(o) {
     const K = KINDS[o.kind];
     const model = buildShip(o.kind, o.team, engine.picture.materials.voxel);
@@ -39,6 +42,7 @@ export function createShips(engine, { fx: effects }) {
     /** @type {Ship} */
     const ship = {
       id: o.id, kind: o.kind, team: o.team, name: o.name,
+      uid: uid++, route: o.route ?? OLD_ROUTES[o.id] ?? 0, leg: o.leg ?? 0,
       x: o.x, z: o.z, h: o.h, speed: o.speed ?? 0, sail: o.sail ?? 0.5, rudder: 0, anchored: o.anchored ?? false,
       hp: o.hp ?? K.hp, maxHp: K.hp, alive: (o.hp ?? K.hp) > 0, sinkT: 0, reload: { '1': 0, '-1': 0 },
       vx: 0, vz: 0, heave: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, heaveV: 0,
@@ -69,11 +73,22 @@ export function createShips(engine, { fx: effects }) {
   function clear() {
     deckLight?.remove();
     deckLight = null;
-    for (const sh of list) {
-      engine.scene.remove(sh.model.group);
-      sh.model.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-    }
-    list.length = 0; previous.clear();
+    for (const sh of list) drop(sh);
+    list.length = 0; previous.clear(); uid = 0;
+  }
+
+  function drop(sh) {
+    engine.scene.remove(sh.model.group);
+    sh.model.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+  }
+
+  /** Take one ship off the sea (an enemy wreck that has gone under) @param {string} id */
+  function remove(id) {
+    const i = list.findIndex(sh => sh.id === id);
+    if (i < 0) return;
+    drop(list[i]);
+    previous.delete(list[i]);
+    list.splice(i, 1);
   }
 
   /** Forward unit vector (x, z) of a heading */
@@ -225,7 +240,7 @@ export function createShips(engine, { fx: effects }) {
   // saves: the battle as it stands
   engine.saves.define('ships', {
     version: 1,
-    save: () => ({ ships: list.map(sh => ({ id: sh.id, kind: sh.kind, team: sh.team, name: sh.name, x: sh.x, z: sh.z, h: sh.h, speed: sh.speed, sail: sh.sail, anchored: sh.anchored, hp: sh.hp, sunk: !sh.alive })) }),
+    save: () => ({ ships: list.map(sh => ({ id: sh.id, kind: sh.kind, team: sh.team, name: sh.name, x: sh.x, z: sh.z, h: sh.h, speed: sh.speed, sail: sh.sail, anchored: sh.anchored, hp: sh.hp, route: sh.route, leg: sh.leg, sunk: !sh.alive })) }),
     load: data => {
       clear();
       for (const o of data.ships ?? []) {
@@ -237,7 +252,7 @@ export function createShips(engine, { fx: effects }) {
   });
 
   return {
-    list, spawn, clear, damage, repair, fixed, frame,
+    list, spawn, remove, clear, damage, repair, fixed, frame,
     /** @param {string} id */ get: id => list.find(sh => sh.id === id) ?? null,
     get player() { return list.find(sh => sh.team === 'player') ?? null; },
     fwd: h => [fwdX(h), fwdZ(h)],

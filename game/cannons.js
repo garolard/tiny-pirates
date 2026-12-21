@@ -142,7 +142,7 @@ export function createCannons(engine, { ships, fx }) {
       return false;
     }
     // hulls: the ball's position in each ship's own frame against its box (hull and rigging)
-    const shooter = ships.list[d.owner[i]];   // -1 is an enemy shore gun
+    const shooter = ships.list.find(s => s.uid === d.owner[i]);   // -1 is an enemy shore gun
     for (const sh of ships.list) {
       if (!sh.alive || sh.team === (shooter?.team ?? 'enemy')) continue;   // balls pass over allies
       const dx = d.x[i] - sh.x, dz = d.z[i] - sh.z;
@@ -179,7 +179,7 @@ export function createCannons(engine, { ships, fx }) {
       const fx0 = Math.sin(sh.h), fz0 = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h), g = q.gun;
       const x = sh.x + rx * g.x + fx0 * g.z, z = sh.z + rz * g.x + fz0 * g.z, y = sh.heave + g.y + Math.sin(sh.roll) * g.x;
       const dmg = sh.team === 'player' ? 6 + engine.random.next() * 4 : 3.5 + engine.random.next() * 3;
-      launch(x, y, z, q.v, ships.list.indexOf(sh), dmg, rx * g.side, rz * g.side);
+      launch(x, y, z, q.v, sh.uid, dmg, rx * g.side, rz * g.side);
     }
   }
 

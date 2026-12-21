@@ -30,11 +30,12 @@ function cargo(R) {
     : roll < 0.88 ? { spices: 1 + Math.floor(R() * 2) } : { silk: 1 };
 }
 
-/** The flotsam of a new game: the same pieces in the same channels every time, one dead ahead of the start to show how it works */
-function flotsam() {
+/** The flotsam of a new game: the same pieces in the same channels every time, one dead ahead of the sloop to show how it works
+ * @param {{ x: number, z: number, h: number }} start */
+function flotsam(start) {
   const R = prng(0x10f7);
   /** @type {{ kind: Loot['kind'], goods: Record<string, number>, x: number, z: number }[]} */
-  const list = [{ kind: 'barrel', goods: { rum: 2 }, x: 0, z: -24 }];
+  const list = [{ kind: 'barrel', goods: { rum: 2 }, x: start.x + Math.sin(start.h) * 16, z: start.z + Math.cos(start.h) * 16 }];
   while (list.length < 18) {
     const a = R() * Math.PI * 2, r = 40 + Math.sqrt(R()) * (ARENA - 70);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -169,7 +170,7 @@ export function createLoot(engine, { ships, fx }) {
     return add({ kind: goods.gold ? 'chest' : goods.rum ? 'barrel' : 'crate', goods, x: sh.x - Math.sin(sh.h) * back, z: sh.z - Math.cos(sh.h) * back, armed: false });
   }
 
-  function setup() { clear(); for (const o of flotsam()) add(o); }
+  function setup() { clear(); for (const o of flotsam(ships.player ?? { x: 0, z: 0, h: Math.PI })) add(o); }
 
   let loaded = false;
   engine.saves.define('loot', {

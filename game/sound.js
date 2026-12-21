@@ -43,9 +43,8 @@ export const sounds = {
     }
     return 0.5;
   },
-  result(a, { won }, out) {
-    const notes = won ? [0, 4, 7, 12, 7, 12, 16] : [7, 3, 0, -2, -5, -12];
-    const beat = won ? 0.19 : 0.28;
+  result(a, p, out) {
+    const notes = [7, 3, 0, -2, -5, -12], beat = 0.28;
     notes.forEach((note, i) => {
       const freq = 293.66 * 2 ** (note / 12), delay = 0.3 + i * beat;
       const dur = i === notes.length - 1 ? 1.7 : beat * 3;
@@ -118,11 +117,7 @@ export function createSound(engine, ships) {
     ending?.stop({ fade: 0.1 });
     engine.audio.playSfx('bell', { bus: 'ui' });
   });
-  for (const result of ['won', 'lost']) {
-    engine.events.on('battle:' + result, () => {
-      ending = engine.audio.playSfx('result', { bus: 'music', params: { won: result === 'won' } });
-    });
-  }
+  engine.events.on('battle:lost', () => { ending = engine.audio.playSfx('result', { bus: 'music' }); });
   engine.events.on('loot:take', ({ got }) => engine.audio.playSfx('coins', { params: { gold: !!got.gold } }));
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {

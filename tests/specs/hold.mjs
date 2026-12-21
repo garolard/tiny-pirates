@@ -2,10 +2,10 @@ export const specs = [{
   name: 'Loot: sailing through flotsam fills the hold, wrecks spill cargo, a full hold leaves it floating',
   url: '/?fresh=1&play=1',
   async run({ check, ev }) {
-    const start = await ev(() => ({ floating: loot.list.length, hold: engine.describe().hold, ahead: loot.list.find(p => p.x === 0) && loot.get('loot-1')?.goods }));
+    const start = await ev(() => ({ floating: loot.list.length, hold: engine.describe().hold, ahead: loot.get('loot-1')?.goods }));
     check('A new game scatters flotsam and starts with an empty hold', start.floating === 18 && start.hold.tons === 0 && start.hold.gold === 0, JSON.stringify(start));
 
-    const taken = await ev(() => { for (let i = 0; i < 9 * 60; i++) engine.dev.step(1 / 60); return engine.describe().hold; });
+    const taken = await ev(() => { Object.assign(ships.player, { anchored: false, sail: 0.5 }); for (let i = 0; i < 9 * 60; i++) engine.dev.step(1 / 60); return engine.describe().hold; });
     check('Sailing ahead hauls the barrel ahead of the start into the hold', taken.cargo.rum === 2 && taken.tons === 2, JSON.stringify(taken));
 
     const wreck = await ev(() => {

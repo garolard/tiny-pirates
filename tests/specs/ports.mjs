@@ -4,7 +4,7 @@ export const specs = [{
   async run({ check, ev, frames, page }) {
     const outside = await ev(() => {
       const p = ports.list.find(p => p.id === 'gull');
-      Object.assign(ships.player, { x: p.anchor.x + 25, z: p.anchor.z, speed: 0 });
+      Object.assign(ships.player, { x: p.anchor.x + 25, z: p.anchor.z, speed: 0, anchored: false });
       engine.ops.run('ship.anchor', { ship: 'player' });
       const r = { open: ports.screen.open, sell: engine.ops.can('port.sell', { port: 'gull', item: 'rum', n: 1 }).code };
       engine.ops.run('ship.anchor', { ship: 'player' });
@@ -14,7 +14,7 @@ export const specs = [{
 
     await ev(() => {
       const p = ports.list.find(p => p.id === 'gull'), bag = engine.inventory.of();
-      Object.assign(ships.player, { x: p.anchor.x + 3, z: p.anchor.z, speed: 0, hp: 60 });
+      Object.assign(ships.player, { x: p.anchor.x + 3, z: p.anchor.z, speed: 0, hp: 60, anchored: false });
       bag.change('gold', 50); bag.change('silk', 2);
     });
     await page.keyboard.press('KeyE');

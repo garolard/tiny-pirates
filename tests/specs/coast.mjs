@@ -6,7 +6,7 @@ export const specs = [{
       const sh = ships.player;
       // A one-lobe island: its beach is a plain circle, approached from the south heading north.
       const { x, z, r } = islands.find(i => i.kind === 'small' && i.circles.length === 1).circles[0];
-      Object.assign(sh, { x, z: z + r + 5.4, h: Math.PI, speed: 9, sail: 1, vx: 0, vz: 0 });
+      Object.assign(sh, { x, z: z + r + 5.4, h: Math.PI, anchored: false, speed: 9, sail: 1, vx: 0, vz: 0 });
       for (let i = 0; i < 60; i++) ships.fixed(1 / 60);
       const gap = sh.z - z - r;
       const speed = sh.speed;
@@ -24,7 +24,7 @@ export const specs = [{
     const result = await ev(() => {
       const sh = ships.player;
       function approach(x) {
-        Object.assign(sh, { x, z: 7, h: Math.PI, speed: 9, sail: 1, vx: 0, vz: 0 });
+        Object.assign(sh, { x, z: 7, h: Math.PI, anchored: false, speed: 9, sail: 1, vx: 0, vz: 0 });
         for (let i = 0; i < 80; i++) ships.fixed(1 / 60);
         return sh.z;
       }

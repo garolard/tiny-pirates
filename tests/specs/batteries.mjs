@@ -4,7 +4,7 @@ export const specs = [{
   async run({ check, ev }) {
     const result = await ev(async () => {
       const sh = ships.player;
-      Object.assign(sh, { anchored: true, speed: 0 });
+      Object.assign(sh, { x: 0, z: 0, h: Math.PI, anchored: true, speed: 0 });
       let lit = false;
       const flashing = () => engine.gfx.lightPool.stats.slots.some(s => s.source === 'cannon-flash');
       const watch = engine.onRender(() => { lit ||= flashing() && engine.picture.sea.flash.w > 0; });
@@ -30,7 +30,7 @@ export const specs = [{
     });
     check('Flash and water reflection appear and fade together', result.lit, result);
     check('Harbor gun depresses and hits an exposed ship', result.angle > 0 && result.hit?.id === 'player', result);
-    check('No extra shots during reload or after victory', !result.reload && !result.over, result);
+    check('No extra shots during reload or once the battle is over', !result.reload && !result.over, result);
     check('Guns hold fire behind cover', !result.blocked, result);
     check('Approaching an armed island draws fire', result.outer === 1, result);
   },

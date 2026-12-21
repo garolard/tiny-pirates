@@ -1,14 +1,14 @@
 {
-  "name": "E drops the anchor: the sloop stops and stays anchored; E again weighs it and the sails carry it off",
+  "name": "A new game starts anchored: E weighs the anchor, E again drops it and the port market opens",
   "url": "/",
   "state": { "fresh": 1, "play": 1 },
   "steps": [
     { "step": 4 },
-    { "press": "anchor" },
-    { "step": 4 },
     { "expect": { "battle.ships.0.anchored": true, "battle.ships.0.speed": 0 } },
     { "press": "anchor" },
     { "step": 4 },
-    { "expect": { "battle.ships.0.anchored": false } }
+    { "expect": { "battle.ships.0.anchored": false } },
+    { "press": "anchor" },
+    { "expect": { "battle.ships.0.anchored": true, "ports.open": true } }
   ]
 }

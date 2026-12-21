@@ -1,7 +1,7 @@
 // @ts-check
 // Enemy captains: each steers its own ship with the same controls the player has (throttle, rudder, 'ship.fire').
 // Each ship patrols its own route until the sloop comes close, and leaves it be in a safe port's waters. Give chase a wider radius so crossing the lookout line doesn't flip the helm back and forth.
-import { PATROLS } from './battle.js';
+import { ROUTES } from './battle.js';
 import { ARENA } from './coast.js';
 import { RANGE } from './cannons.js';
 import { safeWaters } from './ports.js';
@@ -16,7 +16,7 @@ export function createBots(engine, { ships }) {
   function mind(sh) {
     let m = minds.get(sh.id);
     if (!m) {
-      m = { waypoint: 0, chasing: false, tack: 0, range: 17 + R() * 9, side: R() < 0.5 ? 1 : -1, think: R(), aim: 0.9 + R() * 0.6 };
+      m = { waypoint: sh.leg, chasing: false, tack: 0, range: 17 + R() * 9, side: R() < 0.5 ? 1 : -1, think: R(), aim: 0.9 + R() * 0.6 };
       minds.set(sh.id, m);
     }
     return m;
@@ -34,7 +34,7 @@ export function createBots(engine, { ships }) {
         if (sh.team !== 'enemy' || !order) continue;
         const m = mind(sh);
         m.chasing = order.chasing === true;
-        if (Number.isInteger(order.waypoint) && PATROLS.get(sh.id)?.[order.waypoint]) m.waypoint = order.waypoint;
+        if (Number.isInteger(order.waypoint) && ROUTES[sh.route][order.waypoint]) m.waypoint = order.waypoint;
       }
     },
   });
@@ -55,7 +55,7 @@ export function createBots(engine, { ships }) {
       if (r > ARENA + 5 && !(m.chasing && Math.hypot(target.x, target.z) > ARENA - 20)) {
         want = Math.atan2(-sh.x, -sh.z);   // back toward the middle
       } else if (!m.chasing) {
-        const route = PATROLS.get(sh.id) ?? PATROLS.get('brig-1');
+        const route = ROUTES[sh.route];
         let [x, z] = route[m.waypoint];
         if (Math.hypot(x - sh.x, z - sh.z) < sh.length * 1.5) {
           m.waypoint = (m.waypoint + 1) % route.length;

@@ -2,13 +2,13 @@
 // The archipelago: every island's shape, made once from a fixed seed (the same world in every game, so it needs no save).
 // An island is a union of overlapping circles: a main body plus lobes, which reads as headlands and bays and stays exact for
 // the engine's circle colliders (ship grounding, bot steering, cannon cover). Large, medium and small islands are scattered
-// with open channels between them, clear of the harbor and the battle's starting waters. Some carry a shore battery.
+// with open channels between them, clear of the harbor and the middle channels. Some carry a shore battery.
 
 /** The edge of the sailable sea: past it a current turns ships back */
 export const ARENA = 440;
 
 const SEED = 20261219, GAP = 13;
-/** Waters kept open: the harbor and the fleet's starting points (game/battle.js FLEET) */
+/** Waters kept open: the harbor and the middle channels (moving these reshapes the whole world) */
 const CLEAR = [
   { x: 22, z: -18, r: 42 }, { x: 0, z: 0, r: 26 },
   { x: -42, z: -78, r: 22 }, { x: 58, z: -66, r: 22 }, { x: 8, z: -128, r: 24 },

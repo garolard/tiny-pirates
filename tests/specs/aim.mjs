@@ -3,6 +3,7 @@ export const specs = ['clear', 'storm'].map(weather => ({
   url: '/?fresh=1&play=1&weather=' + weather,
   async run({ check, ev }) {
     const ticks = await ev(async () => {
+      Object.assign(ships.player, { x: 0, z: 0, h: Math.PI, anchored: false, sail: 0.5 });
       const { x, y, z, v } = cannons.plan(ships.player, 35, 0).guns[0];
       const predicted = cannons.trace(x, y, z, v).length;
       const start = engine.time.tick;

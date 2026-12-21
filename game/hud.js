@@ -1,6 +1,6 @@
 // @ts-check
 // The HUD: the player's hull bar, gold and hold tons, sails and speed, anchor, wind (direction and how it meets the bow), both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
-// the aim readout and the end-of-battle banner (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
+// the aim readout and the sunk banner (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
 import { KINDS } from './ships.js';
@@ -111,7 +111,7 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
       }
     }
     const alive = ships.list.filter(s => s.team === 'enemy' && s.alive).length;
-    $('pz-foes').textContent = `${alive} / ${ships.list.filter(s => s.team === 'enemy').length}`;
+    $('pz-foes').textContent = `${alive}`;
 
     // enemy bars over the ships, arrows at the edge for ships off screen
     const cam = engine.cameras.output?.() ?? engine.camera, W = root.clientWidth, H = root.clientHeight;
@@ -166,10 +166,10 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
     if (key !== last) {
       last = key;
       hud.classList.toggle('finished', !!over);
-      $('pz-banner').classList.toggle('lost', over === 'lost');
+      $('pz-banner').classList.toggle('lost', !!over);
       $('pz-banner').style.display = over ? '' : 'none';
-      $('pz-banner-t').textContent = over === 'won' ? 'VICTORY!' : over === 'lost' ? 'SUNK!' : '';
-      $('pz-banner-s').textContent = over === 'won' ? 'The enemy squadron rests on the sea floor.' : over === 'lost' ? 'Your sloop went down with all hands.' : '';
+      $('pz-banner-t').textContent = over ? 'SUNK!' : '';
+      $('pz-banner-s').textContent = over ? 'Your sloop went down with all hands.' : '';
       if (over) $('pz-again').focus();
     }
   }
