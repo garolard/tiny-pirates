@@ -171,13 +171,16 @@
 /* Touch controls (game/touch.js). The engine's own action bar only holds its Inventory button here; ours replaces it. */
 body .threedog-touch-bar { display:none; }
 .pz-touch {
-  position:fixed; right:calc(10px + env(safe-area-inset-right,0px)); top:50%; transform:translateY(-50%);
+  position:fixed; right:calc(9px + env(safe-area-inset-right,0px)); top:68px;   /* just under the Enemies panel */
   display:grid; gap:10px; pointer-events:auto; z-index:var(--threedog-z-touch);
 }
 .pz-touch[hidden] { display:none; }
-/* Both sticks sit above the helm and gun panels; the fire stick leaves the right edge to the buttons. */
+/* Narrow screens stack the clock under Enemies; short ones have no room for a column above the fire stick, so they get a row. */
+@media(max-width:560px) { .pz-touch { top:108px; } }
+@media(max-height:500px) { .pz-touch { grid-auto-flow:column; } }
+/* Both sticks sit above the helm and gun panels. */
 body .threedog-stick { bottom:calc(122px + env(safe-area-inset-bottom,0px)); }
-body .threedog-stick.pz-aim-stick { left:auto; right:calc(80px + env(safe-area-inset-right,0px)); }
+body .threedog-stick.pz-aim-stick { left:auto; right:calc(24px + env(safe-area-inset-right,0px)); }
 body .threedog-stick[hidden] { display:none; }
 /* The aim readout and the port panel move above the sticks where the screen is too narrow to fit them between. */
 @media(pointer:coarse) and (max-width:750px) {

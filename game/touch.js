@@ -1,5 +1,5 @@
 // @ts-check
-// Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fire) and three buttons on the right edge
+// Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fire) and three buttons under the top-right panels
 // (ship window, anchor, chart). The helm stick is the engine's own.
 // Plain DOM under engine.ui.root; hidden whenever play does not take input.
 
