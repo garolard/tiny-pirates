@@ -3,7 +3,7 @@
 // Only the eyes read these; they live in two swarms because a swarm is a cheap instanced pool that steps on the fixed clock and stops while paused.
 // hint-off(particles): voxel cubes, not sprites, are the look (DESIGN.md "Picture and controls")
 import { THREE } from 'threedog';
-import { waveHeight } from './waves.js';
+import { waveHeight } from '../sim/waves.js';
 
 const KIND = { splash: 0, smoke: 1, splinter: 2, flash: 3 };
 

@@ -1,24 +1,12 @@
 // @ts-check
 // The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold the left mouse button to aim a broadside
-// (an outlined arc and landing marks preview it), release to fire. Keys are read in the fixed step; the aim point follows the mouse every frame.
+// (an outlined arc and landing marks preview it), release to fire, all through the sim's ops (ship.anchor, ship.fire). Keys are read in the fixed
+// step; the aim point follows the mouse every frame.
 // On touch the fire stick (game/touch.js) sets the aim instead, as an offset from the sloop.
 import { THREE } from 'threedog';
 
 /** @param {any} engine @param {{ ships: any, cannons: any }} deps */
 export function createPlayer(engine, { ships, cannons }) {
-  engine.ops.define('ship.anchor', {
-    desc: 'Drop or weigh a ship\'s anchor',
-    args: { ship: 'string' },
-    can(e, { ship }) { const sh = ships.get(ship); return !sh ? 'noShip' : !sh.alive ? 'sunk' : true; },
-    run(e, { ship }) {
-      const sh = ships.get(ship);
-      sh.anchored = !sh.anchored;
-      engine.events.emit('ship:anchor', { id: sh.id, anchored: sh.anchored });
-      return sh.anchored;
-    },
-    reasons: { noShip: 'No such ship', sunk: 'The ship has sunk' },
-  });
-
   const aim = { active: false, label: '', color: '', x: 0, z: 0, has: false, lastRefusal: '', refusedAt: -10 };
   engine.events.on('session:start', () => { aim.active = false; aim.refusedAt = -10; });
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();

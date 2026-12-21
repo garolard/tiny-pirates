@@ -1,0 +1,97 @@
+// @ts-check
+// The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk captain comes back. There is no victory and no defeat:
+// the sea never runs out of enemies, and a sunk captain wakes moored in a random safe port with half a hull, an empty hold and no gold.
+// A new sea puts `fleet` enemies on patrol loops far from every captain; a sunk enemy is replaced a while later.
+import { PORTS, safeWaters } from './ports.js';
+import { KINDS, SINK_SECONDS } from './ships.js';
+import { ROUTES } from './routes.js';
+
+export { ROUTES };
+/** Enemy ships afloat at most in single-player (and at the start of a game) */
+export const FLEET_SIZE = 5;
+/** Seconds between a fleet short of ships and the next one putting to sea */
+export const RESPAWN = 30;
+/** A new enemy starts at least this far from every captain (off screen, well past its lookouts) and this far from other hulls, meters */
+const CLEAR_OF_CAPTAINS = 150, CLEAR_OF_SHIPS = 40;
+
+const NAMES = ['Santa Rosa', 'San Telmo', 'Esperanza', 'Candelaria', 'La Paloma', 'San Bruno', 'Trinidad', 'Santa Ines', 'El Halcon', 'Soledad', 'La Sirena', 'San Lucas'];
+
+/**
+ * @param {import('./index.js').Env} env
+ * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, cannons: any, bots: any, fleet?: () => number }} deps
+ */
+export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SIZE }) {
+  const state = { wait: RESPAWN, spawned: 0 };
+
+  /**
+   * A captain's sloop, anchored inside a random port's buoys with its bow to open water. Its id is the captain's id.
+   * @param {string} captain @param {string} name @param {number} [hp]
+   */
+  function moor(captain, name, hp = KINDS.sloop.hp) {
+    const p = env.random.pick(PORTS);
+    const h = Math.atan2(p.anchor.x - p.shore.x, p.anchor.z - p.shore.z);
+    return ships.spawn({ id: captain, captain, kind: 'sloop', team: 'player', name, x: p.anchor.x, z: p.anchor.z, h, sail: 0, anchored: true, hp });
+  }
+
+  /** A free waypoint to put to sea from: far from captains and other hulls, outside safe waters, on a loop nobody else sails if possible */
+  function berth() {
+    const captains = ships.list.filter(s => s.captain);
+    const busy = new Set(ships.list.filter(s => s.team === 'enemy' && s.alive).map(s => s.route));
+    const all = ROUTES.flatMap((points, route) => points.map(([x, z], leg) => ({ route, leg, x, z })));
+    const clear = all.filter(p => captains.every(c => Math.hypot(p.x - c.x, p.z - c.z) >= CLEAR_OF_CAPTAINS) && !safeWaters(p.x, p.z)
+      && ships.list.every(s => s.captain || Math.hypot(p.x - s.x, p.z - s.z) >= CLEAR_OF_SHIPS));
+    const lone = clear.filter(p => !busy.has(p.route));
+    return clear.length ? env.random.pick(lone.length ? lone : clear) : null;
+  }
+
+  /** Put one more enemy to sea: brigs, with one galleon in the fleet; false when no water is clear */
+  function reinforce() {
+    const at = berth();
+    if (!at) return false;
+    const galleon = !ships.list.some(s => s.kind === 'galleon' && s.alive);
+    const kind = galleon ? 'galleon' : 'brig';
+    let n = 1;
+    const idOf = () => n === 1 && galleon ? 'galleon' : `${kind}-${n}`;
+    while (ships.get(idOf())) n++;
+    const points = ROUTES[at.route], leg = (at.leg + 1) % points.length;
+    const name = NAMES[state.spawned++ % NAMES.length];
+    ships.spawn({ id: idOf(), kind, team: 'enemy', name: `${galleon ? 'Galleon' : 'Brig'} ${name}`, x: at.x, z: at.z,
+      h: Math.atan2(points[leg][0] - at.x, points[leg][1] - at.z), sail: 0, route: at.route, leg });
+    return true;
+  }
+
+  /** Empty the sea of ships, balls and orders */
+  function clear() {
+    ships.clear(); cannons.clear(); bots.clear();
+    env.events.emit('sea:clear', {});
+  }
+
+  /** A new single-player sea: the sloop moored at a random port, the fleet on patrol @param {string} [name] */
+  function setup(name = 'Your sloop') {
+    clear();
+    Object.assign(state, { wait: RESPAWN, spawned: 0 });
+    moor('player', name);
+    for (let i = 0; i < fleet(); i++) reinforce();
+  }
+
+  /** @param {number} dt */
+  function fixed(dt) {
+    if (ships.list.length === 0) return;
+    // the sinking time lives on the ship, so a sea saved mid-sinking (or after it) still respawns when loaded
+    for (const sh of [...ships.list]) {
+      if (!sh.captain || sh.alive || sh.sinkT < SINK_SECONDS) continue;
+      ships.remove(sh.id);
+      moor(sh.captain, sh.name, KINDS.sloop.hp / 2);
+      const bag = env.bag(sh.captain);   // gold and cargo went down with the sloop
+      for (const { key, count } of bag.list()) bag.change(key, -count, { silent: true });
+      env.events.emit('player:respawn', { id: sh.captain });
+    }
+    // wrecks leave the sea once they are under; a fleet short of ships gets one more after a while
+    for (const sh of [...ships.list]) if (sh.team === 'enemy' && !sh.alive && sh.sinkT >= SINK_SECONDS) ships.remove(sh.id);
+    if (ships.list.filter(s => s.team === 'enemy' && s.alive).length >= fleet()) { state.wait = RESPAWN; return; }
+    state.wait -= dt;
+    if (state.wait <= 0 && reinforce()) state.wait = RESPAWN;
+  }
+
+  return { fixed, state, setup, clear, moor, reinforce };
+}

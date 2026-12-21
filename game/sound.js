@@ -1,6 +1,6 @@
 // @ts-check
-import { HARBOR } from './coast.js';
-import { seaState } from './waves.js';
+import { HARBOR } from '../sim/coast.js';
+import { seaState } from '../sim/waves.js';
 
 const distance = { ref: 6, max: 72 };
 export const sound = {

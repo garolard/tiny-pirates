@@ -37,11 +37,14 @@ browser (threedog engine: picture, sound, HUD, input)          Worker tiny-pirat
   sim/ (own sloop prediction, ball flights, waves, wind)                                      SQLite: world snapshot, captains
 ```
 - **sim/**: pure data, no three.js, no engine: `waves.js` (moved as is), `wind.js`, `ships.js` (motion, buoyancy, collisions, sinking),
-  `cannons.js` (plan, guns, balls, hits), `bots.js`, `battle.js` (fleet, respawn), `loot.js`, `ports.js` (prices, safe waters, trades),
-  `hold.js` (20-ton rules), `islands.js` (circles and the coast field from game/archipelago.js and game/coast.js), `rand.js` (seeded PRNG).
+  `cannons.js` (plan, guns, balls, hits), `bots.js`, `battle.js` (fleet, respawn), `routes.js`, `loot.js`, `ports.js` (prices, safe waters, trades),
+  `hold.js` (20-ton rules, ops), `bag.js` (a captain's hold off the engine), `archipelago.js` + `coast.js` (islands, harbor, `COLLIDERS`, coast
+  field), `land.js` (overlap / lineClear / sweep over `COLLIDERS`), `hulls.js` (kinds, hull sizes, gun positions), `rand.js` (seeded PRNG).
+  `sim/index.js` `createSea(env)` wires them; `env` supplies random, clock, weather, wind, land, bags and events (game/sea.js fills it from the
+  engine).
   Gun positions come from a per-kind table in `sim/ships.js`, not from the mesh; picture/shipModel.js reads the same table.
 - **game/** becomes the view and input layer: it draws what the sim says, keeps fx, sound, HUD, chart, touch, aim preview, and sends inputs and op
-  requests through `game/net.js`.
+  requests through `game/net.js` (phase 2). <!-- r18-ignore-line -->
 - **worker/sea.js**: the Durable Object. Accepts sockets, runs the tick with `setInterval` while anyone is connected, stops it and saves when the
   last captain leaves (the object may then sleep), and on wake fast-forwards the clock, wind, weather and bot patrols by the time slept.
 
@@ -122,5 +125,5 @@ of them "further operations on your Durable Objects may fail with an error", so 
 - The free daily caps: a busy day can stop the sea until 00:00 UTC. The guard and the per-captain input budget keep it below; the dashboard
   shows the real numbers after phase 2, and moving to Workers Paid fixes it without code changes.
 - Prediction drift if client and server sims differ: both import the same `sim/` files; no `Math.random` or engine time inside `sim/`.
-- The coast field is baked on the client today (game/coast.js); the server needs it too, so it is generated from the seed in `sim/islands.js` or
-  shipped as a built asset.
+- The coast field (sim/coast.js `coastField()`) is computed on first use from the seeded islands, on the server too: ~260k cells once per object
+  start; ship it as a built asset if it shows in cold-start time.

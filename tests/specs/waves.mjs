@@ -1,4 +1,4 @@
-import { WAVES, WAVE_RMS } from '../../game/waves.js';
+import { WAVES, WAVE_RMS } from '../../sim/waves.js';
 
 export const specs = [{
   name: 'Swell varies across the view and over time without changing typical ship motion',

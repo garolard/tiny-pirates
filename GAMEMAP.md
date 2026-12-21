@@ -64,21 +64,21 @@ Picture intent (optional): saturated, dark-nights
 | System | One line | Detail |
 |---|---|---|
 | Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks fall at fixed world points and leave faint rings on the moving sea, so they never slide with the camera. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
-| Wind | Even in steady weather the wind shifts every 25–40 seconds. Each shift turns 60–120° either way at 8° per second (picked, not asked). A new front also triggers a shift. Weather sets strength. Every ship gains or loses up to 20–41% top speed with or against the wind, with no change on a beam reach. White ribbons curl downwind, rain leans with the wind, cloud shadows follow it and the HUD arrow shows fair / abeam / head. Saves keep the turn and the time until the next shift. | game/wind.js, picture/wind.js, game/hud.js |
-| Waves | Twelve crossing waves with different lengths and speeds build uneven crests that break up as they travel. Fine ripples bend the reflections. Typical height and slope stay near the original values, with up to 45% more height in storms (picked, not asked). Ships, cannon aim, impacts, rain and the visible surface share one wave sum. | game/waves.js, picture/sea.js |
-| Archipelago | The seed fixes 6 large islands (including a navigable atoll), 15 medium and 36 small, mostly grouped with channels at least 13 m wide. Their circles stay live for collisions, bots, guns and the chart. Past 440 m the water darkens and a current turns ships back (picked, not asked). | game/archipelago.js, game/coast.js |
+| Wind | Even in steady weather the wind shifts every 25–40 seconds. Each shift turns 60–120° either way at 8° per second (picked, not asked). A new front also triggers a shift. Weather sets strength. Every ship gains or loses up to 20–41% top speed with or against the wind, with no change on a beam reach. White ribbons curl downwind, rain leans with the wind, cloud shadows follow it and the HUD arrow shows fair / abeam / head. Saves keep the turn and the time until the next shift. | sim/wind.js, game/wind.js, picture/wind.js, game/hud.js |
+| Waves | Twelve crossing waves with different lengths and speeds build uneven crests that break up as they travel. Fine ripples bend the reflections. Typical height and slope stay near the original values, with up to 45% more height in storms (picked, not asked). Ships, cannon aim, impacts, rain and the visible surface share one wave sum. | sim/waves.js, picture/sea.js |
+| Archipelago | The seed fixes 6 large islands (including a navigable atoll), 15 medium and 36 small, mostly grouped with channels at least 13 m wide. Their circles stay live for collisions, bots, guns and the chart. Past 440 m the water darkens and a current turns ships back (picked, not asked). | sim/archipelago.js, sim/coast.js, sim/land.js |
 | Rendering | Cut to the sloop on start. Fit the sea grid to the view and stream nearby islands and harbor. Preload 16 m beyond the view on low graphics or ≤4 GB reported memory, 32 m otherwise (picked, not asked). | picture/islands.js, picture/sea.js |
-| Loot | Barrels, crates and chests float on the shared wave sum, drift downwind and ring themselves with foam. 18 seeded pieces float in the channels on a new game (one dead ahead of the sloop); a sunk brig spills a pay chest (40–70 gold) and two crates, the galleon 160–240 gold and three. Sailing within 1.3 m of the hull runs op `loot.take`; what does not fit stays afloat. Saved (picked, not asked). | game/loot.js, picture/lootModel.js |
-| Hold | The player's bag (engine inventory) holds 20 tons; doubloons weigh nothing, every other piece one ton. Items: doubloons, timber planks (use: +20 hull, op `ship.repair`), rum, spices, silk, each with a doubloon value. I opens the ship window over a frozen sea: class, hull and condition, top speed lost to damage, sails, anchor, wind, both broadsides; the hold with Repair and Throw (op `hold.jettison`, astern, not re-taken until clear). HUD shows gold and tons; pickups toast (picked, not asked). | game/hold.js, content/items.js, game/hud.js |
-| Ports | Four friendly trading posts on outer islands (Palmetto Landing W, Gull Rock S, Cinder Bay N, Driftwood Cove E), each a stilted hut in its flag color with a jetty and a ring of 10 buoys (14 m) on the waves. Dropping anchor inside the ring opens the commerce screen over a frozen sea (T reopens it): sell any cargo at 0.8× and buy what the port stocks at 1.2× of base price × its factor (0.7–1.35), so goods carried from a cheap port sell dear at another; its shipwright patches hull for 1–3 doubloons a point. Within 42 m enemy captains break off and hold fire. Ops `port.sell`, `port.buy`, `port.repair`. Unlimited stock, fixed prices; ships pass through the jetty (picked, not asked). | game/ports.js, picture/ports.js, game/hud.js, game/map.js |
+| Loot | Barrels, crates and chests float on the shared wave sum, drift downwind and ring themselves with foam. 18 seeded pieces float in the channels on a new game (one dead ahead of the sloop); a sunk brig spills a pay chest (40–70 gold) and two crates, the galleon 160–240 gold and three. Sailing within 1.3 m of the hull runs op `loot.take`; what does not fit stays afloat. Saved (picked, not asked). | sim/loot.js, game/loot.js, picture/lootModel.js |
+| Hold | The player's bag (engine inventory) holds 20 tons; doubloons weigh nothing, every other piece one ton. Items: doubloons, timber planks (use: +20 hull, op `ship.repair`), rum, spices, silk, each with a doubloon value. I opens the ship window over a frozen sea: class, hull and condition, top speed lost to damage, sails, anchor, wind, both broadsides; the hold with Repair and Throw (op `hold.jettison`, astern, not re-taken until clear). HUD shows gold and tons; pickups toast (picked, not asked). | sim/hold.js, game/hold.js, content/items.js, game/hud.js |
+| Ports | Four friendly trading posts on outer islands (Palmetto Landing W, Gull Rock S, Cinder Bay N, Driftwood Cove E), each a stilted hut in its flag color with a jetty and a ring of 10 buoys (14 m) on the waves. Dropping anchor inside the ring opens the commerce screen over a frozen sea (T reopens it): sell any cargo at 0.8× and buy what the port stocks at 1.2× of base price × its factor (0.7–1.35), so goods carried from a cheap port sell dear at another; its shipwright patches hull for 1–3 doubloons a point. Within 42 m enemy captains break off and hold fire. Ops `port.sell`, `port.buy`, `port.repair`. Unlimited stock, fixed prices; ships pass through the jetty (picked, not asked). | sim/ports.js, game/ports.js, picture/ports.js, game/hud.js, game/map.js |
 | Sea chart | M toggles a pixel chart over the view: every island, the harbor, shore batteries, the safe ports by name, the sea's edge and the sloop live as a gold arrow. It does not pause and shows no enemies (picked, not asked). | game/map.js |
-| Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | game/coast.js, picture/harbor.js |
-| Shore guns | Two red-flagged bastions at the harbor entrance, and eight more on two large and four medium islands, facing open water; most islands are unarmed. Fixed hazards fire at the sloop within 38 m, with a six-second reload. | picture/batteries.js, game/coast.js, game/cannons.js |
-| Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | game/ships.js |
-| Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
+| Coast | A lighthouse, warehouses and twin piers mark the eastern harbor (picked, not asked). Hulls slide on the shore. Grounding stops forward motion without damage (picked, not asked). | sim/coast.js, picture/harbor.js |
+| Shore guns | Two red-flagged bastions at the harbor entrance, and eight more on two large and four medium islands, facing open water; most islands are unarmed. Fixed hazards fire at the sloop within 38 m, with a six-second reload. | picture/batteries.js, sim/coast.js, sim/cannons.js |
+| Ships | Sail/rudder/anchor motion, buoyancy springs, slope drift, collisions, sinking, saves | sim/ships.js, sim/hulls.js, game/ships.js |
+| Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, balls hit/splash | sim/cannons.js, game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
-| Bots | Enemies sail one of eight patrol loops round the archipelago at one-third sail. Each captain gives chase within 58 m, closes at 85% sail and resumes the interrupted route beyond 76 m (picked, not asked). In combat they circle at preferred range, avoid shooting through land and lead with errors from distance and roll. Saves keep pursuit and the next waypoint. | game/bots.js, game/battle.js |
-| Battle | No victory: up to five enemies (brigs, one galleon). A sunk one leaves the sea once under, and 30 s later another puts to sea on a random loop, at least 150 m from the sloop and outside safe waters. A new game moors the sloop, anchored, in a random safe port. A sunk sloop (7 s going under) wakes moored at a random safe port: half hull, no gold, empty hold. Describe `battle` (picked, not asked: delay, distance). | game/battle.js |
+| Bots | Enemies sail one of eight patrol loops round the archipelago at one-third sail. Each captain gives chase within 58 m, closes at 85% sail and resumes the interrupted route beyond 76 m (picked, not asked). In combat they circle at preferred range, avoid shooting through land and lead with errors from distance and roll. Saves keep pursuit and the next waypoint. | sim/bots.js, sim/routes.js |
+| Battle | No victory: up to five enemies (brigs, one galleon). A sunk one leaves the sea once under, and 30 s later another puts to sea on a random loop, at least 150 m from the sloop and outside safe waters. A new game moors the sloop, anchored, in a random safe port. A sunk sloop (7 s going under) wakes moored at a random safe port: half hull, no gold, empty hold. Describe `battle` (picked, not asked: delay, distance). | sim/battle.js, game/sea.js |
 | Sound | Synthesized wind, rain, water, harbor birds by day and crickets at night, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and a short musical ending when sunk (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel weather icons, ship clock, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 
@@ -129,25 +129,22 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 |---|---|---|
 | content/index.js | 5 |  |
 | content/items.js | 15 |  |
-| game/archipelago.js | 129 | @ts-check The archipelago: every island's shape, made once from a fixed seed (the same world in eve… |
-| game/battle.js | 101 | @ts-check The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk sloo… |
-| game/bots.js | 116 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
-| game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/cannons.js | 52 | @ts-check Cannons in the picture and sound: a swarm draws every ball of the sim (sim/cannons.js) wh… |
 | game/captain.js | 53 | @ts-check The captain: Start on the title screen asks for a name before the new game begins. The na… |
-| game/coast.js | 96 | @ts-check Land: the archipelago's islands (game/archipelago.js) and the harbor at the middle of the… |
+| game/coast.js | 13 | @ts-check Land in the browser: the engine's colliders get every solid piece of sim/coast.js, so the… |
 | game/fx.js | 148 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
-| game/hold.js | 125 | @ts-check The hold and the ship window. The hold is the player's bag (engine.inventory, saved with … |
+| game/hold.js | 94 | @ts-check The ship window. The hold is the player's bag (engine.inventory, saved with the game) wit… |
 | game/hud.js | 187 | @ts-check The HUD: the player's hull bar, gold and hold tons, sails and speed, anchor, wind (direct… |
-| game/loot.js | 202 | @ts-check Floating loot: barrels, crates and chests that ride the waves until the sloop sails throu… |
+| game/loot.js | 59 | @ts-check Floating loot in the picture: one voxel barrel, crate or chest per piece of the sim (sim/… |
 | game/map.js | 103 | @ts-check The sea chart: M opens a chart over the view with every island, the harbor, the shore bat… |
-| game/player.js | 150 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
-| game/ports.js | 207 | @ts-check Safe ports: four friendly trading posts on the archipelago's outer islands. Each has an a… |
-| game/ships.js | 262 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
+| game/player.js | 138 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
+| game/ports.js | 99 | @ts-check Safe ports in the browser: the commerce screen. Dropping anchor inside a port's buoys ope… |
+| game/sea.js | 61 | @ts-check The sea in the browser: sim/ (ships, cannons, enemy captains, fleet, loot, ports, hold) r… |
+| game/ships.js | 88 | @ts-check Ships in the picture: one voxel model per ship of the sim (sim/ships.js), posed from its … |
 | game/sound.js | 154 | @ts-check |
 | game/touch.js | 71 | @ts-check Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fir… |
-| game/waves.js | 59 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
-| game/wind.js | 64 | @ts-check Wind: the one owner of the wind's direction. Strength is the weather's `wind` field (0.65… |
-| main.js | 107 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| game/wind.js | 21 | @ts-check The wind inside the engine: engine.wind is sim/wind.js (direction, shifts, sailing factor… |
+| main.js | 114 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
@@ -160,11 +157,29 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | picture/ports.js | 75 | @ts-check The safe ports' picture: a trading post on stilts at the beach (a hut roofed in the port'… |
 | picture/rain.js | 59 | @ts-check |
 | picture/sea.js | 186 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
-| picture/shipModel.js | 166 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
+| picture/shipModel.js | 147 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/title.js | 42 | @ts-check |
 | picture/voxel.js | 116 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
 | picture/wind.js | 94 | @ts-check Wind trails: now and then a bold white ribbon shoots downwind high over the sea (game/win… |
-| worker/index.js | 12 | The game's Worker: static files come straight from dist/ (wrangler.jsonc assets); only /api/* runs … |
+| sim/archipelago.js | 119 | @ts-check The archipelago: every island's shape, made once from a fixed seed (the same world in eve… |
+| sim/bag.js | 45 | @ts-check A captain's bag without the engine: the part of engine.inventory's container the sim uses… |
+| sim/battle.js | 98 | @ts-check The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk capt… |
+| sim/bots.js | 129 | @ts-check Enemy captains: each steers its own ship with the same controls a captain has (throttle, … |
+| sim/cannons.js | 232 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| sim/coast.js | 93 | @ts-check Land: the archipelago's islands (sim/archipelago.js) and the harbor at the middle of the … |
+| sim/hold.js | 44 | @ts-check The hold: each captain's bag of doubloons and cargo, HOLD_TONS at most; doubloons weigh n… |
+| sim/hulls.js | 51 | @ts-check Ship kinds as data: sailing numbers (KINDS) and hull shapes in voxels (HULLS), with what … |
+| sim/index.js | 59 | @ts-check The sea as a simulation: ships, cannons, enemy captains, the fleet, loot, ports and the h… |
+| sim/land.js | 88 | @ts-check Land questions without the engine: the same three the sim asks engine.colliders in the br… |
+| sim/loot.js | 178 | @ts-check Floating loot: barrels, crates and chests that drift downwind until a captain sails throu… |
+| sim/ports.js | 125 | @ts-check Safe ports: four friendly trading posts on the archipelago's outer islands. Each has an a… |
+| sim/rand.js | 28 | @ts-check Seeded randomness for the sim. prng: one stream in [0, 1). createRandom: the same shape a… |
+| sim/routes.js | 14 | @ts-check Patrol loops through the channels all round the archipelago, in [x, z] metres. The fleet … |
+| sim/ships.js | 231 | @ts-check Ships: the one owner of every ship's state. Controllers (the player's helm, sim/bots.js, … |
+| sim/waves.js | 59 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
+| sim/wind.js | 52 | @ts-check Wind: the one owner of the wind's direction. Strength comes from the weather's `wind` fie… |
+| worker/index.js | 15 | The game's Worker: static files come straight from dist/ (wrangler.jsonc assets); only /api/* runs … |
+| worker/sea.js | 148 | @ts-nocheck (Workers runtime module: cloudflare:workers has no types in this project) The Sea: one … |
 
 ## NPCs (content/npcs.js)
 
@@ -201,20 +216,5 @@ Starting inventory: empty. Pickups: 0.
 Code that breaks saves or manages world models: none (rule R33).
 
 ## Key actions defined by the game (the engine's own are in node_modules/threedog/docs/CODEMAP.md)
-
-(none)
-
-## Events the game emits / listens to
-
-| Event | Emitted by the game | Listened to by the game |
-|---|---|---|
-| audio:ready | — | sound.js |
-| loot:take | loot.js | sound.js |
-| page:blur | — | touch.js |
-| player:respawn | battle.js | main.js |
-| port:trade | ports.js | — |
-| session:end | — | battle.js, loot.js |
-| session:start | — | battle.js, loot.js, player.js, ports.js, sound.js, main.js |
-| ship:anchor | player.js | ports.js, sound.js |
 
 > ⚠ The map exceeds 220 lines and the rest was cut off. For details read content/ and main.js directly.

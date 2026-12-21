@@ -1,12 +1,8 @@
 // @ts-check
-// The hold and the ship window. The hold is the player's bag (engine.inventory, saved with the game) with a weight limit in tons; doubloons weigh
-// nothing. I opens the ship window (the engine's UI part 'inventory', drawn here): the sloop's state on the left, the hold on the right, with
-// Repair (use a plank) and Throw overboard (op hold.jettison) per cargo row. Ops: ship.repair, hold.jettison. It reads ship state; it changes
-// hp only through ships.repair.
-import { KINDS } from './ships.js';
-import { HULLS } from '../picture/shipModel.js';
-
-export const HOLD_TONS = 20;
+// The ship window. The hold is the player's bag (engine.inventory, saved with the game) with a weight limit in tons (sim/hold.js); doubloons
+// weigh nothing. I opens the ship window (the engine's UI part 'inventory', drawn here): the sloop's state on the left, the hold on the right,
+// with Repair (use a plank) and Throw overboard (op hold.jettison) per cargo row. The ops (ship.repair, hold.jettison) live in sim/hold.js.
+import { KINDS, HULLS } from '../sim/hulls.js';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
 export const ICONS = {
@@ -18,35 +14,8 @@ export const ICONS = {
 };
 export const BLANK = icon('<path fill="#a6c8d6" d="M3 3h10v10H3z"/>');
 
-/** @param {any} engine @param {{ ships: any, loot: any }} deps */
-export function createHold(engine, { ships, loot }) {
-  engine.ops.define('ship.repair', {
-    desc: 'Patch the sloop\'s hull',
-    args: { amount: 'number' },
-    can(e, { amount }) {
-      const sh = ships.player;
-      return !sh ? 'noShip' : !sh.alive ? 'sunk' : !(amount > 0) ? 'badAmount' : sh.hp >= sh.maxHp ? 'hullSound' : true;
-    },
-    run(e, { amount }) { return ships.repair(ships.player, amount); },
-    reasons: { noShip: 'No ship', sunk: 'The ship has sunk', badAmount: 'Repair by a positive amount', hullSound: 'The hull is sound' },
-  });
-
-  engine.ops.define('hold.jettison', {
-    desc: 'Throw one piece of cargo overboard, astern of the sloop',
-    args: { item: 'string' },
-    can(e, { item }, ctx) {
-      const sh = ships.player;
-      if (!sh || !sh.alive) return 'noShip';
-      if (item === 'gold') return 'notCargo';
-      return e.inventory.of(ctx.actor).has(item) || 'notCarried';
-    },
-    run(e, { item }, ctx) {
-      e.inventory.of(ctx.actor).change(item, -1, { silent: true });
-      return loot.jettison({ [item]: 1 })?.id ?? null;
-    },
-    reasons: { noShip: 'No ship', notCargo: 'Doubloons stay aboard', notCarried: 'Not in the hold' },
-  });
-
+/** @param {any} engine @param {{ ships: any }} deps */
+export function createHold(engine, { ships }) {
   // The ship window: the engine opens and closes it (the inventory key, Esc) and freezes play while it is open.
   engine.ui.set('inventory', () => {
     const el = document.createElement('div');

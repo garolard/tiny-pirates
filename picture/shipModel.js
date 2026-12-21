@@ -7,23 +7,9 @@ import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { attribute, vec3, positionWorld } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
 import { GLASS, WOOD, SAIL, TEAMS } from './palette.js';
+import { VOXEL, HULLS, halfWidth, hull as hullOf } from '../sim/hulls.js';
 
-export const VOXEL = 0.25;   // meters per voxel
-
-/** Hull shapes in voxels. length along +Z (bow at +Z), beam across X (odd), masts as fractions of the length, sails' heights */
-export const HULLS = {
-  sloop: { length: 28, beam: 9, masts: [0.32, 0.7], mastTop: 19, guns: 4 },
-  brig: { length: 30, beam: 9, masts: [0.32, 0.7], mastTop: 18, guns: 4 },
-  galleon: { length: 38, beam: 11, masts: [0.3, 0.55, 0.78], mastTop: 21, guns: 5 },
-};
-
-/** Half width (voxels) at a fraction u along the hull (0 stern, 1 bow) */
-function halfWidth(u, hw) {
-  if (u < 0.12) return hw * (0.78 + (u / 0.12) * 0.22);
-  if (u < 0.58) return hw;
-  const t = (u - 0.58) / 0.42;
-  return hw * Math.pow(Math.cos(t * Math.PI / 2), 0.75);
-}
+export { VOXEL };
 
 const SKULL = ['01110', '11111', '10101', '01110'];
 const LAYER = { '-1': 0.35, 0: 0.68, 1: 0.88, 2: 1.0, 3: 1.0 };
@@ -78,18 +64,13 @@ export function buildShip(kind, team, material) {
   // bowsprit
   for (let i = 0; i < 6; i++) hull.set(0, 4 + Math.floor(i / 3), L + i - 1, WOOD.mast);
 
-  // gun ports, evenly spaced on the topsides (layer 2)
-  /** @type {{ x: number, y: number, z: number, side: number }[]} */
-  const guns = [];
-  for (let i = 0; i < H.guns; i++) {
-    const z = Math.round(L * (0.24 + (0.56 * i) / Math.max(1, H.guns - 1)));
-    const xe = edge.get(z) ?? hw;
-    for (const s of [1, -1]) {
-      hull.set(s * xe, 2, z, WOOD.port);
-      hull.set(s * (xe + 1), 2, z, 0x38354a);
-      hull.set(s * xe, 4, z, WOOD.port);
-      guns.push({ x: s * (xe + 0.9) * VOXEL, y: 1.6 * VOXEL, z: (z + 0.5 - L / 2) * VOXEL, side: s });
-    }
+  // gun ports where the sim's guns are (sim/hulls.js): evenly spaced on the topsides (layer 2)
+  const guns = hullOf(kind).guns;
+  for (const g of guns) {
+    const z = Math.round(g.z / VOXEL + L / 2 - 0.5), xe = Math.round(Math.abs(g.x) / VOXEL - 0.9), s = g.side;
+    hull.set(s * xe, 2, z, WOOD.port);
+    hull.set(s * (xe + 1), 2, z, 0x38354a);
+    hull.set(s * xe, 4, z, WOOD.port);
   }
 
   // masts and yards

@@ -1,5 +1,5 @@
 // @ts-check
-import { HARBOR, PIERS, LIGHTHOUSE, STORES } from '../game/coast.js';
+import { HARBOR, PIERS, LIGHTHOUSE, STORES } from '../sim/coast.js';
 import { GLASS, WINDOW } from './palette.js';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 

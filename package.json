@@ -8,6 +8,7 @@
     "build": "threedog build",
     "preview": "threedog preview",
     "test": "threedog test",
+    "test:sim": "node --test tests/sim/",
     "check": "threedog check",
     "map": "threedog map",
     "shot": "threedog shot",

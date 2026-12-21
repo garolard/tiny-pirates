@@ -3,7 +3,7 @@ import { THREE } from 'threedog';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { positionLocal, smoothstep } from 'three/tsl';
 import { QUAY_LAMPS } from './harbor.js';
-import { LIGHTHOUSE } from '../game/coast.js';
+import { LIGHTHOUSE } from '../sim/coast.js';
 
 export function createBeacon(engine, ctx) {
   const { x, z } = LIGHTHOUSE;

@@ -1,10 +1,10 @@
 // @ts-check
 // The sea chart: M opens a chart over the view with every island, the harbor, the shore batteries, the safe ports and the edge of the sea, and the player's
-// sloop moving on it live. North (-z) is up, as on screen. The islands are drawn once from the baked coast field (game/coast.js);
+// sloop moving on it live. North (-z) is up, as on screen. The islands are drawn once from the baked coast field (sim/coast.js);
 // each frame while it is open only the markers are drawn again. It reads ship state and writes nothing to it.
-import { ARENA, BATTERIES, HARBOR, FIELD, coastField } from './coast.js';
+import { ARENA, BATTERIES, HARBOR, FIELD, coastField } from '../sim/coast.js';
 import { SEA } from '../picture/palette.js';
-import { PORTS, MOOR } from './ports.js';
+import { PORTS, MOOR } from '../sim/ports.js';
 
 const SPAN = ARENA + 24;   // meters from the middle to the chart's edge
 const PX = 2;              // meters per chart pixel (one coast field cell)

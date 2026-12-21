@@ -3,8 +3,8 @@ import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels, meshColumns } from './voxel.js';
 
 import { buildHarbor } from './harbor.js';
-import { HARBOR, ISLANDS } from '../game/coast.js';
-import { inside } from '../game/archipelago.js';
+import { HARBOR, ISLANDS } from '../sim/coast.js';
+import { inside } from '../sim/archipelago.js';
 
 function palm(grid, x, z, height, lean, base = 5) {
   for (let y = 0; y <= height; y++) {
@@ -39,7 +39,7 @@ function rng(seed) {
 const hills = (x, z, seed) => 0.5 + 0.25 * Math.sin(x * 0.11 + seed) * Math.cos(z * 0.09 - seed * 0.7)
   + 0.17 * Math.sin(x * 0.23 - z * 0.19 + seed * 1.3) + 0.08 * Math.sin(z * 0.41 + x * 0.07);
 
-/** One island's terrain and its palms and rocks, in world coordinates @param {import('../game/archipelago.js').Island} isle */
+/** One island's terrain and its palms and rocks, in world coordinates @param {import('../sim/archipelago.js').Island} isle */
 function island(isle) {
   const x0 = Math.floor((isle.x - isle.reach - 2) / SIZE), z0 = Math.floor((isle.z - isle.reach - 2) / SIZE);
   const w = Math.ceil((2 * isle.reach + 4) / SIZE), d = w;

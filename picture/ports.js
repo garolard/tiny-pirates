@@ -2,8 +2,8 @@
 // The safe ports' picture: a trading post on stilts at the beach (a hut roofed in the port's color, a lantern, crates, a flag) with a short
 // jetty toward the anchorage, and a ring of buoys riding the waves around where the sloop may moor. Positions come from game/ports.js.
 import { THREE } from 'threedog';
-import { PORTS, MOOR } from '../game/ports.js';
-import { waveHeight } from '../game/waves.js';
+import { PORTS, MOOR } from '../sim/ports.js';
+import { waveHeight } from '../sim/waves.js';
 import { GLASS, WINDOW } from './palette.js';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 

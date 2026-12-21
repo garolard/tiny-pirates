@@ -1,6 +1,6 @@
 // @ts-check
 import { THREE } from 'threedog';
-import { BATTERIES, GUN_HEIGHT } from '../game/coast.js';
+import { BATTERIES, GUN_HEIGHT } from '../sim/coast.js';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 
 function bastion() {

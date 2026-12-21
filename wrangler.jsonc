@@ -10,6 +10,9 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  // The shared sea (worker/sea.js): SQLite-backed, the only kind the Workers Free plan allows.
+  "durable_objects": { "bindings": [{ "name": "SEA", "class_name": "Sea" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sea"] }],
   "routes": [{ "pattern": "pirates.devs4fun.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }

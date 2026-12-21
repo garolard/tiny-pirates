@@ -3,7 +3,7 @@
 // the aim readout and the sunk notice (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
-import { KINDS } from './ships.js';
+import { KINDS } from '../sim/hulls.js';
 import '../picture/hud.css';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
@@ -127,7 +127,7 @@ export function createHud(engine, { ships, player, loot, ports }) {
       f.el.style.display = show && on ? '' : 'none';
       if (show && on) {
         const mastZ = s.z - Math.abs(Math.cos(s.h)) * s.length * 0.25;
-        v.set(s.x, s.heave + s.model.height, mastZ).project(cam);
+        v.set(s.x, s.heave + s.height, mastZ).project(cam);
         f.el.style.left = `${Math.round(Math.max(66, Math.min(W - 66, sx)))}px`;
         f.el.style.top = `${Math.max(32, Math.round((1 - v.y) * H / 2) - 7)}px`;
         fill(f.bar, s.hp / s.maxHp);

@@ -1,9 +1,9 @@
 // @ts-check
 import { fixedRig, THREE } from 'threedog';
 import { buildShip } from './shipModel.js';
-import { ISLANDS } from '../game/coast.js';
-import { inside } from '../game/archipelago.js';
-import { waveSample } from '../game/waves.js';
+import { ISLANDS } from '../sim/coast.js';
+import { inside } from '../sim/archipelago.js';
+import { waveSample } from '../sim/waves.js';
 
 // The title frames the smallest unarmed medium island; the sloop passes its south beach.
 const isle = ISLANDS.filter(i => i.kind === 'medium' && !i.batteries.length).sort((a, b) => a.reach - b.reach)[0];

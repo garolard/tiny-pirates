@@ -1,5 +1,5 @@
 // @ts-check
-// The sea: one subdivided plane that follows the view, lifted by the same wave sum the ships float on (game/waves.js), shaded in TSL:
+// The sea: one subdivided plane that follows the view, lifted by the same wave sum the ships float on (sim/waves.js), shaded in TSL:
 // deep blue to turquoise shallows over sand in banded zones, reef blobs, moving caustic lines, crest foam and sun glints.
 import { THREE } from 'threedog';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
@@ -10,14 +10,14 @@ import {
 import { cloudShadow } from 'threedog/tsl';
 import { createRain } from './rain.js';
 import { titleTime } from './title.js';
-import { ARENA, FIELD, coastField } from '../game/coast.js';
-import { WAVES, WAVE_RMS, seaState } from '../game/waves.js';
+import { ARENA, FIELD, coastField } from '../sim/coast.js';
+import { WAVES, WAVE_RMS, seaState } from '../sim/waves.js';
 import { SEA, LIGHT } from './palette.js';
 
 // One quad per metre, always centred on a whole metre so the same vertices survive a resize.
 const plane = size => new THREE.PlaneGeometry(size, size, size, size).rotateX(-Math.PI / 2);
 
-/** The wave sum as TSL nodes, term for term the same as waveSample() in game/waves.js */
+/** The wave sum as TSL nodes, term for term the same as waveSample() in sim/waves.js */
 function waveNodes(p, t, s) {
   let h = float(0), gx = float(0), gz = float(0);
   for (const w of WAVES) {
@@ -74,7 +74,7 @@ export function createSea(engine, ctx) {
   const ripple = mx_noise_float(vec3(p.mul(vec2(0.85, 2.8)).sub(vec2(uT.mul(0.4), uT)), uT.mul(0.35)));
   const bed = p.add(n.xz.mul(1.65)).add(ripple.mul(0.2));
   // depth zones: a slow fractal field decides deep, mid, shallow, sand; banded into steps like painted pixel art
-  // Every beach gets a lagoon and a broken surf line: the distance to the nearest shore comes from the baked coast field (game/coast.js).
+  // Every beach gets a lagoon and a broken surf line: the distance to the nearest shore comes from the baked coast field (sim/coast.js).
   const coast = texture(coastTexture(ctx), p.add(FIELD.HALF).div(FIELD.HALF * 2)).r.mul(ENCODE).sub(NEAR).add(7.6);
   const shore = coast.add(ripple.mul(0.5));
   const lagoon = smoothstep(7, 24, shore).oneMinus();

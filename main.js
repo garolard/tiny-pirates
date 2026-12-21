@@ -1,7 +1,9 @@
 // @ts-check
 // pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a living sea; waves move every hull and every shot.
-// Systems (game/): waves (the sea's shape), wind (direction; speeds ships running before it), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
-// battle (fleet and its reinforcements, respawn), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), loot (floating barrels, crates, chests), hold (I: the ship window), ports (safe trading posts: market and shipwright). Land: archipelago (islands), coast (colliders, batteries). Picture (picture/): sea shader, voxel ships, lights, posterize.
+// The sea itself is sim/ (no drawing, no engine: the same code will run on the server): waves, wind, ships, cannons, bots (enemy captains), battle (fleet,
+// respawn), loot, ports, hold, archipelago and coast. game/sea.js runs it on the engine (ops, saves, describe, session). game/ draws and hears it and reads
+// input: ships, cannons, loot (models), player (helm + aim), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), hold (I: the ship window),
+// ports (the market screen), wind (engine.wind), coast (colliders). Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start, which asks the captain's name), autosave, Esc = pause + settings.
 import { createEngine, world, calendar, weather, colliders, lightPool, ambience, settings, swarm, content, inventory, followRig, THREE } from 'threedog';
 import data from './content/index.js';
@@ -10,16 +12,17 @@ import { rain } from './picture/rain.js';
 import { wind } from './game/wind.js';
 import { createPicture } from './picture/index.js';
 import { createFx } from './game/fx.js';
-import { createCoast, ISLANDS } from './game/coast.js';
+import { createCoast } from './game/coast.js';
+import { ISLANDS } from './sim/archipelago.js';
+import { createSeaInEngine } from './game/sea.js';
 import { createShips } from './game/ships.js';
 import { createCannons } from './game/cannons.js';
 import { createPlayer } from './game/player.js';
-import { createBots } from './game/bots.js';
-import { createBattle } from './game/battle.js';
 import { createHud } from './game/hud.js';
 import { createMap } from './game/map.js';
 import { createLoot } from './game/loot.js';
-import { createHold, HOLD_TONS } from './game/hold.js';
+import { createHold } from './game/hold.js';
+import { HOLD_TONS } from './sim/hold.js';
 import { createPorts } from './game/ports.js';
 import { createTouch } from './game/touch.js';
 import { createCaptain, startItem } from './game/captain.js';
@@ -60,23 +63,27 @@ await engine.content.load(data);   // items (content/items.js)
 
 createCoast(engine);
 const fx = createFx(engine);
-const ships = createShips(engine, { fx });
+const sea = createSeaInEngine(engine);
+const { ships, cannons, battle, loot } = sea;
+engine.events.on('sea:clear', () => fx.clear());
+const shipView = createShips(engine, { sea, fx });
 createSound(engine, ships);
 createCaptain(engine);
-const cannons = createCannons(engine, { ships, fx });
+const cannonView = createCannons(engine, { sea, fx });
 const player = createPlayer(engine, { ships, cannons });
-const bots = createBots(engine, { ships });
-const battle = createBattle(engine, { ships, cannons, bots, fx });
-const loot = createLoot(engine, { ships, fx });
-createHold(engine, { ships, loot });
+const lootView = createLoot(engine, { sea, fx });
+createHold(engine, { ships });
 const ports = createPorts(engine, { ships });
-const hud = createHud(engine, { ships, player, loot, ports });
+const hud = createHud(engine, { ships, player, loot: lootView, ports });
 const chart = createMap(engine, { ships });
 const touch = createTouch(engine, { ships, player, chart });
 
-// one fixed step, in order: who steers, then the ships move and haul in loot, then the guns fire, then the battle is judged
-engine.onFixed(dt => { player.fixed(); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt); battle.fixed(dt); });
-engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); chart.frame(); ports.frame(); touch.frame(); });
+// one fixed step, in order: the helm, then the sea (sim/index.js: captains steer, ships move, loot, guns, battle), then what the picture follows
+engine.onFixed(dt => { player.fixed(); sea.fixed(dt); shipView.fixed(dt); lootView.fixed(dt); cannonView.fixed(); });
+engine.onFrame(() => {
+  shipView.frame(); cannonView.frame(); lootView.frame();
+  player.frame(); hud.frame(); chart.frame(); ports.frame(); touch.frame();
+});
 
 // camera: a fixed tilted orthographic view, pixel-snapped, following a point a little ahead of the player's bow (it does not bob with the hull)
 const focus = new THREE.Object3D();

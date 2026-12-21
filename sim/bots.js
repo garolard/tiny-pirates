@@ -1,17 +1,21 @@
 // @ts-check
-// Enemy captains: each steers its own ship with the same controls the player has (throttle, rudder, 'ship.fire').
-// Each ship patrols its own route until the sloop comes close, and leaves it be in a safe port's waters. Give chase a wider radius so crossing the lookout line doesn't flip the helm back and forth.
-import { ROUTES } from './battle.js';
+// Enemy captains: each steers its own ship with the same controls a captain has (throttle, rudder, a broadside through cannons.fire).
+// Each ship patrols its own route until a captain comes close (the nearest one outside a port's safe waters), and leaves captains in safe waters
+// be. Give chase a wider radius so crossing the lookout line doesn't flip the helm back and forth.
+import { ROUTES } from './routes.js';
 import { ARENA } from './coast.js';
 import { RANGE } from './cannons.js';
 import { safeWaters } from './ports.js';
 
 const SPOT = RANGE.max, BREAK_OFF = 76;
 
-/** @param {any} engine @param {{ ships: any }} deps */
-export function createBots(engine, { ships }) {
+/**
+ * @param {import('./index.js').Env} env
+ * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, cannons: ReturnType<typeof import('./cannons.js').createCannons> }} deps
+ */
+export function createBots(env, { ships, cannons }) {
   const minds = new Map();
-  const R = () => engine.random.next();
+  const R = () => env.random.next();
 
   function mind(sh) {
     let m = minds.get(sh.id);
@@ -23,32 +27,41 @@ export function createBots(engine, { ships }) {
   }
 
   const orders = () => Object.fromEntries([...minds].map(([id, { waypoint, chasing }]) => [id, { waypoint, chasing }]));
-  engine.describe.add('bots', orders);
-  engine.events.on('ship:sunk', ({ id }) => minds.delete(id));
-  engine.events.on('ships:loaded', () => minds.clear());
-  engine.saves.define('bots', {
-    version: 1, save: orders,
-    load(data) {
-      for (const sh of ships.list) {
-        const order = data?.[sh.id];
-        if (sh.team !== 'enemy' || !order) continue;
-        const m = mind(sh);
-        m.chasing = order.chasing === true;
-        if (Number.isInteger(order.waypoint) && ROUTES[sh.route][order.waypoint]) m.waypoint = order.waypoint;
-      }
-    },
-  });
+  env.events.on('ship:sunk', ({ id }) => minds.delete(id));
+  env.events.on('ships:loaded', () => minds.clear());
+
+  /** @param {any} data */
+  function load(data) {
+    for (const sh of ships.list) {
+      const order = data?.[sh.id];
+      if (sh.team !== 'enemy' || !order) continue;
+      const m = mind(sh);
+      m.chasing = order.chasing === true;
+      if (Number.isInteger(order.waypoint) && ROUTES[sh.route][order.waypoint]) m.waypoint = order.waypoint;
+    }
+  }
 
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+  /** The nearest captain this ship may chase: afloat and outside every port's safe waters @param {any} sh */
+  function quarry(sh) {
+    let best = null, dist = Infinity;
+    for (const c of ships.list) {
+      if (!c.captain || !c.alive || safeWaters(c.x, c.z)) continue;
+      const d = Math.hypot(c.x - sh.x, c.z - sh.z);
+      if (d < dist) { best = c; dist = d; }
+    }
+    return { target: best, dist };
+  }
+
+  /** @param {number} dt */
   function fixed(dt) {
-    const target = ships.player;
     for (const sh of ships.list) {
       if (sh.team !== 'enemy' || !sh.alive) continue;
       const m = mind(sh);
       if (sh.anchored) sh.anchored = false;
-      // A sloop in a port's safe waters is left alone: no chase, no fire.
-      const dist = target?.alive && !safeWaters(target.x, target.z) ? Math.hypot(target.x - sh.x, target.z - sh.z) : Infinity;
+      // A captain in a port's safe waters is left alone: no chase, no fire.
+      const { target, dist } = quarry(sh);
       m.chasing = dist <= (m.chasing ? BREAK_OFF : SPOT);
       let want, sail = 1 / 3;
       const r = Math.hypot(sh.x, sh.z);
@@ -83,7 +96,7 @@ export function createBots(engine, { ships }) {
           const tz = target.z + Math.cos(target.h) * target.speed * flight + (R() - 0.5) * 2 * err;
           const bearing = Math.abs(wrap(toT - sh.h));
           if (bearing > 0.75 && bearing < Math.PI - 0.75 &&
-              engine.colliders.lineClear([sh.x, 1, sh.z], [tx, 1, tz]) && engine.ops.can('ship.fire', { ship: sh.id, x: tx, z: tz }).ok) engine.ops.run('ship.fire', { ship: sh.id, x: tx, z: tz }, { source: 'game' });
+              env.land.lineClear([sh.x, 1, sh.z], [tx, 1, tz]) && cannons.canFire(sh, tx, tz) === true) cannons.fire(sh, tx, tz);
         }
       }
       // Keep clear of other hulls on patrol and in combat.
@@ -97,7 +110,7 @@ export function createBots(engine, { ships }) {
       }
       // Pick a side once and follow the shore until the intended course clears it.
       const reach = sh.length + Math.max(0, sh.speed) * 1.8;
-      const hit = engine.colliders.sweep([sh.x, 1, sh.z],
+      const hit = env.land.sweep([sh.x, 1, sh.z],
         [sh.x + reach * Math.sin(want), 1, sh.z + reach * Math.cos(want)], { radius: sh.beam / 2 });
       if (hit) {
         const outward = Math.atan2(hit.normal.x, hit.normal.z);
@@ -111,5 +124,5 @@ export function createBots(engine, { ships }) {
     }
   }
 
-  return { fixed, clear: () => minds.clear() };
+  return { fixed, clear: () => minds.clear(), save: orders, load, orders };
 }

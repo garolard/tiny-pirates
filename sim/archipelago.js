@@ -3,6 +3,7 @@
 // An island is a union of overlapping circles: a main body plus lobes, which reads as headlands and bays and stays exact for
 // the engine's circle colliders (ship grounding, bot steering, cannon cover). Large, medium and small islands are scattered
 // with open channels between them, clear of the harbor and the middle channels. Some carry a shore battery.
+import { prng } from './rand.js';
 
 /** The edge of the sailable sea: past it a current turns ships back */
 export const ARENA = 440;
@@ -19,17 +20,6 @@ const KINDS = {
   medium: { count: 15, radius: [10, 15], lobes: [4, 7], walk: true, peak: [9, 12], armed: 4, cluster: 0.6 },
   small: { count: 36, radius: [3.5, 7], lobes: [0, 2], walk: false, peak: [5, 7], armed: 0, cluster: 0.75 },
 };
-
-/** A seeded random stream in [0, 1), for anything placed the same in every game @param {number} seed */
-export function prng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * @typedef {{ x: number, z: number, r: number }} Circle
