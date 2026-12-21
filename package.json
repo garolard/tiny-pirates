@@ -17,7 +17,8 @@
     "assets": "threedog assets",
     "doctor": "threedog doctor",
     "deploy": "threedog build && wrangler deploy",
-    "worker": "threedog build && wrangler dev"
+    "worker": "threedog build && wrangler dev",
+    "sea": "wrangler dev --port 8787"
   },
   "keywords": [],
   "author": "",

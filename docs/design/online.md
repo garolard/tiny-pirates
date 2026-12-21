@@ -44,9 +44,11 @@ browser (threedog engine: picture, sound, HUD, input)          Worker tiny-pirat
   engine).
   Gun positions come from a per-kind table in `sim/ships.js`, not from the mesh; picture/shipModel.js reads the same table.
 - **game/** becomes the view and input layer: it draws what the sim says, keeps fx, sound, HUD, chart, touch, aim preview, and sends inputs and op
-  requests through `game/net.js` (phase 2). <!-- r18-ignore-line -->
-- **worker/sea.js**: the Durable Object. Accepts sockets, runs the tick with `setInterval` while anyone is connected, stops it and saves when the
-  last captain leaves (the object may then sleep), and on wake fast-forwards the clock, wind, weather and bot patrols by the time slept.
+  requests through `game/net.js`. `game/clock.js` is the sea's clock (engine world time plus the server offset): waves, floats and the sea shader read it.
+- **worker/room.js**: the server's logic without Cloudflare (joins, inputs, ops, snapshots, the guard), so Node tests drive it with fake links
+  and a fake clock (tests/sim/room.test.mjs). `sim/weather.js` holds the weather table and the server's weather cycle.
+- **worker/sea.js**: the Durable Object around the room. Accepts sockets, runs the tick with `setInterval` while anyone is connected, stops it and
+  saves when the last captain leaves (the object may then sleep), and on wake fast-forwards the clock, wind, weather and bot patrols by the time slept.
 
 ## Netcode
 - **Tick**: server fixed step 30 Hz. Snapshots 15 Hz per client.
@@ -60,8 +62,9 @@ browser (threedog engine: picture, sound, HUD, input)          Worker tiny-pirat
   refusals.
 - **Server to client**:
   - `welcome`: your ship id, captain record, server clock, wind, weather, the static seed.
-  - `snap` (15 Hz): server time, last input seq you sent that it applied, and ships within 160 m of you: `id, kind, x, z, h, speed, sail, rudder,
-    hp, anchored, alive, sinkT, name`. Heave, pitch and roll are not sent: each client computes them from the shared wave function.
+  - `snap` (15 Hz): server time, last input seq you sent that it applied, the echo of your last `ct` timestamp (for the round trip), and ships
+    within 160 m of you as arrays `[id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz]`; `add` names a ship the first time
+    (`kind, team, captain, name`), `gone` lists those that left your view. Heave, pitch and roll are not sent: each client computes them from the shared wave function.
   - `fire` events: ship, side, each gun's start and velocity, server time. Clients fly the balls themselves for the picture; only the server's
     flight decides hits.
   - `hit`, `sunk`, `loot` (spawned / taken, within range), `bag` (your gold and hold after a change), `result` (op answers), `env` (wind target,
@@ -119,6 +122,13 @@ of them "further operations on your Durable Objects may fail with an error", so 
 5. **Persist and wake**: SQLite, reconnect with token, sleep when empty and fast-forward on wake, disconnect grace. Proves: a captain leaves
    and returns with the same gold; a deploy mid-fight reconnects everyone.
 6. **Polish**: "Reconnecting…", "The sea is full", ping in the HUD, shot views with several captains in shots.json.
+
+**Phase 2 state (local only, 2026-12-21)**: `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api to it. Open
+`/?online` (the title reads "SHARED SEA"; from a phone, the dev server's Network address). Each tab of a browser is its own captain (a slot
+claimed in localStorage); `&lag=150` adds round trip, `&as=2` forces a slot. Shortcuts until later phases: online the
+fleet and the shore guns are off (phase 3); only `ship.anchor` is an online op, the rest answer `notOnline` (phases 3-4); a leaving captain's sloop
+goes at once and nothing is stored but the guard's day count (phase 5). A captain berths at the port where most other captains are (picked, not asked: the chart hides captains, so
+players would not find each other), on a free spot of 7 per port.
 
 ## Risks
 - Durable Object CPU limits and eviction with a constant interval: checked in phase 0.

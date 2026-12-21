@@ -13,6 +13,7 @@ import { titleTime } from './title.js';
 import { ARENA, FIELD, coastField } from '../sim/coast.js';
 import { WAVES, WAVE_RMS, seaState } from '../sim/waves.js';
 import { SEA, LIGHT } from './palette.js';
+import { seaClock } from '../game/clock.js';
 
 // One quad per metre, always centred on a whole metre so the same vertices survive a resize.
 const plane = size => new THREE.PlaneGeometry(size, size, size, size).rotateX(-Math.PI / 2);
@@ -169,7 +170,7 @@ export function createSea(engine, ctx) {
         mesh.position.set(Math.round(f.x), 0, Math.round(f.z));
       }
       uOffset.value.set(mesh.position.x, mesh.position.z);
-      const t = engine.ui.isOpen('title') ? titleTime(engine) : engine.time.now('world');
+      const t = engine.ui.isOpen('title') ? titleTime(engine) : seaClock.now(engine);
       uT.value = t; uSea.value = seaState(engine.weather, t);
       // Round the ground diagonal up in blocks with 8 m spare on each edge for wave height and snapping.
       const span = ortho

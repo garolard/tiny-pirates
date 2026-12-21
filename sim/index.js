@@ -34,10 +34,10 @@ import { createHold } from './hold.js';
  *   reasons: Record<string, string> }} Op
  */
 
-/** @param {Env} env @param {{ fleet?: () => number }} [opts] */
+/** @param {Env} env @param {{ fleet?: () => number, shoreGuns?: boolean }} [opts] */
 export function createSea(env, opts = {}) {
   const ships = createShips(env);
-  const cannons = createCannons(env, { ships });
+  const cannons = createCannons(env, { ships, shoreGuns: opts.shoreGuns });
   const bots = createBots(env, { ships, cannons });
   const loot = createLoot(env, { ships });
   const battle = createBattle(env, { ships, cannons, bots, fleet: opts.fleet });

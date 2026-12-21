@@ -4,14 +4,15 @@
 // Hand-rolled on purpose instead of the engine's pickups: the takers are hulls, not walking characters, and loot floats on the shared wave sum, not at a fixed lift above ground
 import { waveSample } from '../sim/waves.js';
 import { buildLoot } from '../picture/lootModel.js';
+import { seaClock } from './clock.js';
 
-/** @param {any} engine @param {{ sea: any, fx: any, local?: string }} deps */
-export function createLoot(engine, { sea, fx, local = 'player' }) {
+/** @param {any} engine @param {{ sea: any, fx: any }} deps */
+export function createLoot(engine, { sea, fx }) {
   const loot = sea.loot;
   /** @type {Map<any, { mesh: any, glint: number }>} */ const drawn = new Map();
   const s = { h: 0, gx: 0, gz: 0 };
   const state = { fullAt: -10 };
-  engine.events.on('loot:full', ({ actor }) => { if (actor === local) state.fullAt = engine.time.now('real'); });
+  engine.events.on('loot:full', ({ actor }) => { if (actor === sea.ships.local) state.fullAt = engine.time.now('real'); });
 
   function sync() {
     for (const [piece, d] of drawn) {
@@ -26,7 +27,7 @@ export function createLoot(engine, { sea, fx, local = 'player' }) {
       mesh.name = piece.id;
       engine.scene.add(mesh);
       drawn.set(piece, { mesh, glint: engine.random.next() * 2 });
-      place(piece, mesh, engine.time.now('world'));
+      place(piece, mesh, seaClock.now(engine));
     }
   }
   engine.events.on('loot:add', sync);
@@ -50,7 +51,7 @@ export function createLoot(engine, { sea, fx, local = 'player' }) {
 
   function frame() {
     sync();
-    const t = engine.time.now('world');
+    const t = seaClock.now(engine);
     for (const [piece, d] of drawn) place(piece, d.mesh, t);
   }
 

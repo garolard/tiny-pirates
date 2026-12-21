@@ -19,8 +19,8 @@ export const SHORE = { RELOAD: 6, SPEED: 22, BARREL: 2.75, NEAR: 6, FAR: 38 };
  *   life: number, dmg: number }} Ball
  */
 
-/** @param {import('./index.js').Env} env @param {{ ships: ReturnType<typeof import('./ships.js').createShips> }} deps */
-export function createCannons(env, { ships }) {
+/** @param {import('./index.js').Env} env @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, shoreGuns?: boolean }} deps */
+export function createCannons(env, { ships, shoreGuns = true }) {
   /** @type {Ball[]} */ const flying = [];
   let serial = 0;
   const balls = {
@@ -207,7 +207,7 @@ export function createCannons(env, { ships }) {
   function fixed(dt) {
     clock += dt;
     flyBalls(dt);
-    defendCoast(dt);
+    if (shoreGuns) defendCoast(dt);
     for (let i = queue.length - 1; i >= 0; i--) {
       const q = queue[i];
       if (q.at > clock) continue;

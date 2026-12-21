@@ -4,6 +4,7 @@
 // hint-off(particles): voxel cubes, not sprites, are the look (DESIGN.md "Picture and controls")
 import { THREE } from 'threedog';
 import { waveHeight } from '../sim/waves.js';
+import { seaClock } from './clock.js';
 
 const KIND = { splash: 0, smoke: 1, splinter: 2, flash: 3 };
 
@@ -21,7 +22,7 @@ export function createFx(engine) {
   foam.onStep((d, i, dt) => {
     d.x[i] += d.vx[i] * dt; d.z[i] += d.vz[i] * dt;
     const k = Math.max(0, 1 - 0.74 * dt); d.vx[i] *= k; d.vz[i] *= k;
-    d.y[i] = waveHeight(engine.weather, d.x[i], d.z[i], engine.time.now('world')) + 0.02;
+    d.y[i] = waveHeight(engine.weather, d.x[i], d.z[i], seaClock.now(engine)) + 0.02;
     const left = (d.life[i] -= dt) / d.max[i];
     d.scale[i] = d.size[i] * Math.min(1, left * 1.4);
     return left > 0;
@@ -42,7 +43,7 @@ export function createFx(engine) {
     d.x[i] += d.vx[i] * dt; d.y[i] += d.vy[i] * dt; d.z[i] += d.vz[i] * dt;
     d.yaw[i] += d.spin[i] * dt; d.roll[i] += d.spin[i] * 0.7 * dt;
     if (kind === KIND.splash || kind === KIND.splinter) {
-      const w = waveHeight(engine.weather, d.x[i], d.z[i], engine.time.now('world'));
+      const w = waveHeight(engine.weather, d.x[i], d.z[i], seaClock.now(engine));
       if (d.vy[i] < 0 && d.y[i] < w) {
         if (kind === KIND.splinter) { foamAt(d.x[i], d.z[i], 0, 0, 0.3, 0x8a5428, 6); }
         return false;
@@ -74,7 +75,7 @@ export function createFx(engine) {
   const R = () => engine.random.next();
   /** @param {number} x @param {number} z @param {number} vx @param {number} vz @param {number} [size] @param {number} [color] @param {number} [life] */
   function foamAt(x, z, vx, vz, size = 0.3 + R() * 0.2, color = 0xf0fbff, life = 2.2 + R() * 1.6) {
-    foam.spawn({ x, y: waveHeight(engine.weather, x, z, engine.time.now('world')), z, vx, vz, life, max: life, size, scale: size, yaw: R() * 0.3, color });
+    foam.spawn({ x, y: waveHeight(engine.weather, x, z, seaClock.now(engine)), z, vx, vz, life, max: life, size, scale: size, yaw: R() * 0.3, color });
   }
 
   return {
@@ -85,7 +86,7 @@ export function createFx(engine) {
     },
     /** a ball hits the water @param {number} x @param {number} z @param {number} [big] */
     splash(x, z, big = 1) {
-      const y = waveHeight(engine.weather, x, z, engine.time.now('world'));
+      const y = waveHeight(engine.weather, x, z, seaClock.now(engine));
       for (let i = 0; i < 14 * big; i++) {
         const a = R() * Math.PI * 2, r = R() * 2.3;
         const life = 0.9 + R() * 0.6;

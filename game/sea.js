@@ -3,12 +3,17 @@
 // wind, colliders and inventory. This file is the only bridge: it registers the sim's ops as engine ops, saves the sea with the game, reports
 // it in describe(), and starts or clears it with the session. The picture and sound follow the sim through game/ships.js, cannons.js, loot.js.
 import { createSea } from '../sim/index.js';
+import { seaClock } from './clock.js';
 
-/** @param {any} engine */
-export function createSeaInEngine(engine) {
+/**
+ * @param {any} engine
+ * @param {{ online?: boolean }} [o] online: the server runs the sea (game/net.js mirrors it): nothing here is saved or set up, and ops go to
+ *   the server through `sea.remote` once it is connected
+ */
+export function createSeaInEngine(engine, { online = false } = {}) {
   const sea = createSea({
     random: engine.random,
-    now: () => engine.time.now('world'),
+    now: () => seaClock.now(engine),
     dt: () => engine.time.dt('world'),
     weather: engine.weather,
     wind: engine.wind,
@@ -20,27 +25,39 @@ export function createSeaInEngine(engine) {
   const { ships, bots, battle, loot } = sea;
 
   // ops: the sim decides, the engine logs, checks argument shapes and rolls back atomic ones; single-player acts as captain 'player'
+  // online, the local check runs first (on the mirror) and the server has the last word
+  /** @type {{ ops: Set<string>, request(name: string, args: any): any } | null} */
+  let remote = null;
+  // the engine's actor for the player's own requests is 'player': online that is this machine's captain
+  const who = ctx => (!ctx?.actor || ctx.actor === 'player') ? ships.local : ctx.actor;
   for (const [name, op] of Object.entries(sea.ops)) {
     engine.ops.define(name, {
-      desc: op.desc, args: op.args, reasons: op.reasons, ...(op.atomic ? { atomic: true } : {}),
-      can: (_e, args, ctx) => op.can(args, ctx?.actor ?? 'player'),
-      run: (_e, args, ctx) => op.run(args, ctx?.actor ?? 'player'),
+      desc: op.desc, args: op.args, ...(op.atomic ? { atomic: true } : {}),
+      reasons: { ...op.reasons, offline: 'Not at sea yet', notOnline: 'Not on the shared sea yet' },
+      can: (_e, args, ctx) => {
+        if (online && !remote) return 'offline';
+        if (remote && !remote.ops.has(name)) return 'notOnline';
+        return op.can(args, who(ctx));
+      },
+      run: (_e, args, ctx) => remote ? remote.request(name, args) : op.run(args, who(ctx)),
     });
   }
 
-  engine.saves.define('ships', { version: 1, save: ships.save, load: ships.load });
-  engine.saves.define('bots', { version: 1, save: bots.save, load: bots.load });
   let lootLoaded = false;
-  engine.saves.define('loot', { version: 1, save: loot.save, load: d => { loot.load(d); lootLoaded = true; } });
-
   engine.events.on('session:end', () => { sea.clear(); lootLoaded = false; });
-  engine.events.on('session:start', ({ kind }) => {
-    if (kind === 'new' || ships.list.length === 0) battle.setup();
-    else Object.assign(battle.state, { wait: 30, spawned: ships.list.length - 1 });
-    // A new game scatters fresh flotsam; a save from before loot existed gets it too.
-    if (kind === 'new' || !lootLoaded) loot.setup();
-    lootLoaded = false;
-  });
+  if (!online) {
+    engine.saves.define('ships', { version: 1, save: ships.save, load: ships.load });
+    engine.saves.define('bots', { version: 1, save: bots.save, load: bots.load });
+    engine.saves.define('loot', { version: 1, save: loot.save, load: d => { loot.load(d); lootLoaded = true; } });
+
+    engine.events.on('session:start', ({ kind }) => {
+      if (kind === 'new' || ships.list.length === 0) battle.setup();
+      else Object.assign(battle.state, { wait: 30, spawned: ships.list.length - 1 });
+      // A new game scatters fresh flotsam; a save from before loot existed gets it too.
+      if (kind === 'new' || !lootLoaded) loot.setup();
+      lootLoaded = false;
+    });
+  }
 
   engine.describe.add('battle', () => ({
     ships: ships.list.map(s => ({ id: s.id, hp: Math.round(s.hp), alive: s.alive, x: Math.round(s.x), z: Math.round(s.z), speed: +s.speed.toFixed(1), anchored: s.anchored })),
@@ -56,5 +73,5 @@ export function createSeaInEngine(engine) {
     })(),
   }));
 
-  return sea;
+  return Object.assign(sea, { online, /** Online: route ops to the server (game/net.js) @param {typeof remote} r */ connect: r => { remote = r; } });
 }

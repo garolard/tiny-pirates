@@ -4,15 +4,17 @@
 import { THREE } from 'threedog';
 import { buildShip } from '../picture/shipModel.js';
 
-/** @param {any} engine @param {{ sea: any, fx: any, local?: string }} deps */
-export function createShips(engine, { sea, fx, local = 'player' }) {
+/** @param {any} engine @param {{ sea: any, fx: any }} deps */
+export function createShips(engine, { sea, fx }) {
   const ships = sea.ships;
   /** @type {Map<any, ReturnType<typeof buildShip>>} */ const models = new Map();
   let lantern = /** @type {{ ship: any, light: any } | null} */ (null);
 
   function place(sh, m) {
-    m.group.position.set(sh.x, sh.heave, sh.z);
-    m.group.rotation.set(-sh.pitch, sh.h, sh.roll, 'YXZ');
+    // online, the own sloop is drawn eased over a server correction (game/net.js)
+    const v = sh.vis;
+    m.group.position.set(sh.x + (v?.x ?? 0), sh.heave, sh.z + (v?.z ?? 0));
+    m.group.rotation.set(-sh.pitch, sh.h + (v?.h ?? 0), sh.roll, 'YXZ');
   }
 
   function build(sh) {
@@ -20,7 +22,7 @@ export function createShips(engine, { sea, fx, local = 'player' }) {
     m.group.name = sh.id;
     engine.scene.add(m.group);
     models.set(sh, m);
-    if (sh.captain === local && sh.alive) {
+    if (sh.captain === ships.local && sh.alive) {
       // A warm stern light keeps the captain's deck readable against dark troughs.
       const lamp = new THREE.Object3D();
       lamp.name = 'stern-lamp';

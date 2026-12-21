@@ -10,7 +10,7 @@ export function wind() {
     name: 'wind', type: 'world', stage: 'environment', requires: ['weather'], skipKind: 'approx',
     install(engine, ctx) {
       api = createWind({ random: engine.random, strength: () => engine.weather.current.wind ?? 1 });
-      ctx.track(engine.events.on('weather:change', () => api.veer()));
+      ctx.track(engine.events.on('weather:change', () => { if (!api.follow) api.veer(); }));
       engine.saves.define('wind', { version: 1, save: () => api.save(), load: d => api.load(d) });
       return api;
     },

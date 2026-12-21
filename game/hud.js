@@ -19,8 +19,8 @@ const skies = {
   storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
 };
 
-/** @param {any} engine @param {{ ships: any, player: any, loot: any, ports: any }} deps */
-export function createHud(engine, { ships, player, loot, ports }) {
+/** @param {any} engine @param {{ ships: any, player: any, loot: any, ports: any, net?: any }} deps */
+export function createHud(engine, { ships, player, loot, ports, net = null }) {
   const root = engine.ui.root;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
@@ -71,7 +71,7 @@ export function createHud(engine, { ships, player, loot, ports }) {
   function foeEl(sh) {
     let f = foes.get(sh.id);
     if (!f) {
-      const el = document.createElement('div'); el.className = 'pz-foe';
+      const el = document.createElement('div'); el.className = sh.team === 'enemy' ? 'pz-foe' : 'pz-foe pz-rival';
       el.innerHTML = `<span></span><div class="pz-bar">${'<i class="pz-seg"></i>'.repeat(10)}</div>`;
       el.querySelector('span').textContent = sh.name;
       const arrow = document.createElement('div'); arrow.className = 'pz-arrow';
@@ -118,7 +118,7 @@ export function createHud(engine, { ships, player, loot, ports }) {
     // enemy bars over the ships, arrows at the edge for ships off screen
     const cam = engine.cameras.output?.() ?? engine.camera, W = root.clientWidth, H = root.clientHeight;
     for (const s of ships.list) {
-      if (s.team !== 'enemy') continue;
+      if (s.team !== 'enemy' && s.captain === ships.local) continue;   // enemies and, online, the other captains
       const f = foeEl(s);
       const show = s.alive || s.sinkT < 2;
       v.set(s.x, s.heave, s.z).project(cam);
@@ -164,7 +164,8 @@ export function createHud(engine, { ships, player, loot, ports }) {
     // a refused shot or a full hold says why, briefly
     const now = engine.time.now('real');
     const msg = now - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : now - loot.state.fullAt < 1.5 ? 'The hold is full!' : '';
-    $('pz-msg').textContent = msg; $('pz-msg').style.display = msg ? '' : 'none';
+    const line = msg || (net?.state.notice ?? '');   // online: connecting, reconnecting, or why the sea turned us away
+    $('pz-msg').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
 
     const sunk = !!sh && !sh.alive;
     if (sunk !== lastSunk) {

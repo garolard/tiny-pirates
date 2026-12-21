@@ -10,6 +10,8 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createWind({ random, strength }) {
   const wind = {
     dir: 0.7, target: 0.7, shiftIn: 30,
+    /** Online in the browser: the server picks the shifts (load() brings them); this wind only turns toward the target */
+    follow: false,
     get strength() { return strength(); },
     get x() { return Math.sin(wind.dir); },
     get z() { return Math.cos(wind.dir); },
@@ -30,7 +32,7 @@ export function createWind({ random, strength }) {
     /** @param {number} dt */
     advance(dt) {
       wind.shiftIn -= dt;
-      if (wind.shiftIn <= 0) wind.veer();
+      if (wind.shiftIn <= 0 && !wind.follow) wind.veer();
       const d = wrap(wind.target - wind.dir);
       wind.dir = wrap(wind.dir + Math.sign(d) * Math.min(Math.abs(d), TURN * dt));
     },

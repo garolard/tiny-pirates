@@ -16,14 +16,13 @@
 - Floating loot (flotsam, wreck spills, jettison) in sim/loot.js, game/loot.js and picture/lootModel.js; the 20-ton hold, repairs and the I ship window in sim/hold.js, game/hold.js and content/items.js.
 - Four safe ports with markets, shipwrights, buoyed anchorages and safe waters in sim/ports.js, game/ports.js and picture/ports.js; the port view is in shots.json.
 
-**Live**: https://pirates.devs4fun.com (Cloudflare Worker `tiny-pirates`, static assets from dist/; `npm run deploy` builds and deploys). `/api/*` runs worker/index.js; `/api/sea` (worker/sea.js, the phase 0 Durable Object spike) is on this branch only, not deployed.
+**Live**: https://pirates.devs4fun.com (Cloudflare Worker `tiny-pirates`, static assets from dist/; `npm run deploy` builds and deploys). `/api/*` runs worker/index.js; `/api/sea` (worker/sea.js + worker/room.js, the shared sea) is on this branch only, not deployed.
 
 **Verified** (command, result)
 - `npx threedog check`: passed; one warning (DESIGN.md over 12 KB).
 - `npx threedog test` passed 149 checks, including mesh release, return trips and water coverage after resizing (tests/specs/map.mjs); sim/land.js matches the engine colliders (tests/specs/land.mjs).
-- `npm run test:sim` (Node): 6 pass, incl. 10 simulated minutes, determinism, PvP hits.
-- Phase 0 spike, local `wrangler dev`: 25 sockets, 30 ticks/s, worst gap 23 ms. Not measured deployed.
-- At 1280×720 in local Chromium the title loaded 7 of 57 islands; island buffers fell from 121.6 to 6.9 MiB.
+- `npm run test:sim` (Node): 15 pass: the sim (10 minutes, determinism, PvP) and the room (25-cap, culling, ops, flood, guard, berths).
+- Phase 2, local wrangler: 25 captains, 15 snaps/s, 30 steps/s, ~7.7 KB/s each. Two tabs at +150 ms: smooth 60 fps, corrections avg 5 mm, clocks within 30 ms, reconnect after restart. Not deployed.
 - Aim preview, wakes, splashes checked visually.
 
 **Open problems**
@@ -35,4 +34,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0 (local) and 1 done; next phase 2 (join and sail), and the phase 0 spike deployed. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).
+0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0, 1 and 2 done locally (docs/design/online.md "Phase 2 state"); next phase 3 (fight), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).

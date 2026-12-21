@@ -6,6 +6,7 @@ import { PORTS, MOOR } from '../sim/ports.js';
 import { waveHeight } from '../sim/waves.js';
 import { GLASS, WINDOW } from './palette.js';
 import { VoxelGrid, meshVoxels } from './voxel.js';
+import { seaClock } from '../game/clock.js';
 
 const V = 0.25;   // meters per voxel, as the ships
 const C = { timber: 0x683923, plank: 0xc98b4c, plankDark: 0x9a6236, wall: 0xffe8b8, trim: 0x502726, crate: 0xc98b4c, pole: 0x4a2a20,
@@ -64,7 +65,7 @@ export function createPorts(engine, ctx, material) {
   engine.scene.add(group);
   // Buoys ride the shared wave sum and nod.
   ctx.track(engine.onFrame(() => {
-    const t = engine.time.now('world');
+    const t = seaClock.now(engine);
     buoys.forEach((b, k) => {
       b.position.y = waveHeight(engine.weather, b.position.x, b.position.z, t) + 0.12;
       b.rotation.z = Math.sin(t * 1.4 + k) * 0.14;

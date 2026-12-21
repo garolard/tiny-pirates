@@ -6,9 +6,9 @@ import { createWindow } from 'threedog';
 import { ICONS, BLANK } from './hold.js';
 import { PORTS, GOODS, safeWaters, sellPrice, buyPrice, mooredAt } from '../sim/ports.js';
 
-/** @param {any} engine @param {{ ships: any }} deps */
+/** @param {any} engine @param {{ ships: any, freeze?: boolean }} deps  freeze: false online, where the shared sea never stops */
 // shortcut: the jetty has no collider, so a hull can pass through it; add one if players berth against it
-export function createPorts(engine, { ships }) {
+export function createPorts(engine, { ships, freeze = true }) {
   /** The port the sloop is moored at: anchored inside its buoys */
   const moored = () => mooredAt(ships.player);
 
@@ -74,7 +74,7 @@ export function createPorts(engine, { ships }) {
   screen.el.classList.add('pz-commerce');
 
   let held = null;
-  engine.events.on('ui:open', id => { if (id === 'commerce') held = engine.time.freeze('commerce'); });
+  engine.events.on('ui:open', id => { if (id === 'commerce' && freeze) held = engine.time.freeze('commerce'); });
   engine.events.on('ui:close', id => { if (id === 'commerce') { held?.remove(); held = null; } });
   engine.events.on('session:start', () => screen.toggle(false));
   // Dropping anchor inside a port's buoys opens the market; T opens it again while moored.

@@ -7,8 +7,8 @@ const MAX_NAME = 16;
 /** The title screen's Start button (createEngine ui.title.items) */
 export const startItem = { id: 'start', label: e => e.i18n.t('title.start'), run: e => e.ui.open('captain') };
 
-/** @param {any} engine */
-export function createCaptain(engine) {
+/** @param {any} engine @param {{ onSail?: (name: string) => void }} [o] onSail: the new game began under this name (online: join the sea) */
+export function createCaptain(engine, { onSail = () => {} } = {}) {
   engine.ops.define('captain.name', {
     desc: 'Name the captain of this game',
     args: { name: 'string' },
@@ -21,7 +21,9 @@ export function createCaptain(engine) {
     if (!name.trim() || !engine.ui.isOpen('captain')) return;
     engine.ui.close('captain');
     // a new game empties vars, so the name goes in after it
-    if (await engine.session.newGame()) engine.ops.run('captain.name', { name }, { source: 'player' });
+    if (!await engine.session.newGame()) return;
+    engine.ops.run('captain.name', { name }, { source: 'player' });
+    onSail(name.trim());
   }
 
   engine.ui.define('captain', () => {

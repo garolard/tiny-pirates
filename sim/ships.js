@@ -95,70 +95,88 @@ export function createShips(env) {
     return sh.hp - before;
   }
 
+  /** Sails, rudder, wind, waves pushing the hull, the sea's edge: one step of a ship's motion @param {Ship} sh @param {number} dt @param {number} t */
+  function move(sh, dt, t) {
+    const K = KINDS[sh.kind];
+    for (const side of ['1', '-1']) sh.reload[side] = Math.max(0, sh.reload[side] - dt);
+
+    if (sh.alive) {
+      // sails: the throttle trims them; anchor down keeps them furled
+      sh.sail = Math.min(1, Math.max(0, sh.sail + sh.ctrl.throttle * 0.6 * dt));
+      const healthy = 0.55 + 0.45 * Math.min(1, sh.hp / sh.maxHp);
+      // wind: running before it is fastest, beating into it slowest (sim/wind.js)
+      const target = sh.anchored ? 0 : sh.sail * K.maxSpeed * healthy * env.wind.sailing(sh.h);
+      const rate = sh.anchored ? 3.2 : target > sh.speed ? K.accel : 0.9;
+      sh.speed += Math.sign(target - sh.speed) * Math.min(Math.abs(target - sh.speed), rate * dt);
+      // rudder bites with speed; an anchored ship only swings slowly on its cable
+      sh.rudder += (sh.ctrl.turn - sh.rudder) * Math.min(1, 4 * dt);
+      const bite = sh.anchored ? 0.3 : 0.28 + 0.72 * Math.min(1, Math.abs(sh.speed) / 3.5);
+      sh.h -= sh.rudder * K.turn * bite * dt;
+    } else {
+      sh.speed *= Math.max(0, 1 - 1.5 * dt);
+      sh.sinkT += dt;
+    }
+
+    // waves: slopes push the hull (surfing down a crest, slowing up one); anchored ships hold their place
+    waveSample(env.weather, sh.x, sh.z, t, s);
+    const fx = fwdX(sh.h), fz = fwdZ(sh.h);
+    const hold = sh.anchored ? 0.25 : 1;
+    sh.vx += -s.gx * 2.2 * hold * dt; sh.vz += -s.gz * 2.2 * hold * dt;
+    const damp = Math.max(0, 1 - (sh.anchored ? 2.5 : 0.7) * dt);
+    sh.vx *= damp; sh.vz *= damp;
+    sh.speed -= (fx * s.gx + fz * s.gz) * 1.6 * dt * (sh.anchored ? 0 : 1);
+
+    // the edge of the map: the current turns ships back
+    const r = Math.hypot(sh.x, sh.z);
+    if (r > ARENA) {
+      const push = Math.min(12, (r - ARENA) * 0.6);
+      sh.x -= (sh.x / r) * push * dt; sh.z -= (sh.z / r) * push * dt;
+    }
+
+    sh.x += (fx * sh.speed + sh.vx) * dt;
+    sh.z += (fz * sh.speed + sh.vz) * dt;
+  }
+
+  /** Float: heave, pitch and roll follow the surface under bow, stern and both sides, through springs so a big hull lags a little @param {Ship} sh @param {number} dt @param {number} t */
+  function float(sh, dt, t) {
+    const air = env.weather, K = KINDS[sh.kind];
+    waveSample(air, sh.x, sh.z, t, s);
+    const fx = fwdX(sh.h), fz = fwdZ(sh.h);
+    const half = sh.length * 0.4, side = sh.beam * 0.5, rx = Math.cos(sh.h), rz = -Math.sin(sh.h);
+    const hb = waveHeight(air, sh.x + fx * half, sh.z + fz * half, t), hs = waveHeight(air, sh.x - fx * half, sh.z - fz * half, t);
+    const hr = waveHeight(air, sh.x + rx * side, sh.z + rz * side, t), hl = waveHeight(air, sh.x - rx * side, sh.z - rz * side, t);
+    const sinking = sh.alive ? 0 : Math.min(1, sh.sinkT / SINK_SECONDS);
+    const heaveT = (s.h * 2 + hb + hs + hr + hl) / 6 - 0.05 - sinking * sinking * 4.5;
+    const pitchT = Math.atan2(hb - hs, half * 2) * 0.85 - sinking * 0.35;
+    const heel = -sh.rudder * Math.min(1, Math.abs(sh.speed) / K.maxSpeed) * 0.07;
+    const rollT = Math.atan2(hr - hl, side * 2) * 0.8 + heel + sinking * 0.55;
+    const k = 26, c = 7;
+    sh.heaveV += ((heaveT - sh.heave) * k - sh.heaveV * c) * dt; sh.heave += sh.heaveV * dt;
+    sh.pitchV += ((pitchT - sh.pitch) * k - sh.pitchV * c) * dt; sh.pitch += sh.pitchV * dt;
+    sh.rollV += ((rollT - sh.roll) * 18 - sh.rollV * 4) * dt; sh.roll += sh.rollV * dt;
+  }
+
   /** One fixed step for every ship @param {number} dt */
   function fixed(dt) {
     const t = env.now();
-    const air = env.weather;
     for (const sh of list) {
       previous.set(sh, { x: sh.x, z: sh.z, h: sh.h });
-      const K = KINDS[sh.kind];
-      for (const side of ['1', '-1']) sh.reload[side] = Math.max(0, sh.reload[side] - dt);
-
-      if (sh.alive) {
-        // sails: the throttle trims them; anchor down keeps them furled
-        sh.sail = Math.min(1, Math.max(0, sh.sail + sh.ctrl.throttle * 0.6 * dt));
-        const healthy = 0.55 + 0.45 * Math.min(1, sh.hp / sh.maxHp);
-        // wind: running before it is fastest, beating into it slowest (sim/wind.js)
-        const target = sh.anchored ? 0 : sh.sail * K.maxSpeed * healthy * env.wind.sailing(sh.h);
-        const rate = sh.anchored ? 3.2 : target > sh.speed ? K.accel : 0.9;
-        sh.speed += Math.sign(target - sh.speed) * Math.min(Math.abs(target - sh.speed), rate * dt);
-        // rudder bites with speed; an anchored ship only swings slowly on its cable
-        sh.rudder += (sh.ctrl.turn - sh.rudder) * Math.min(1, 4 * dt);
-        const bite = sh.anchored ? 0.3 : 0.28 + 0.72 * Math.min(1, Math.abs(sh.speed) / 3.5);
-        sh.h -= sh.rudder * K.turn * bite * dt;
-      } else {
-        sh.speed *= Math.max(0, 1 - 1.5 * dt);
-        sh.sinkT += dt;
-      }
-
-      // waves: slopes push the hull (surfing down a crest, slowing up one); anchored ships hold their place
-      waveSample(air, sh.x, sh.z, t, s);
-      const fx = fwdX(sh.h), fz = fwdZ(sh.h);
-      const hold = sh.anchored ? 0.25 : 1;
-      sh.vx += -s.gx * 2.2 * hold * dt; sh.vz += -s.gz * 2.2 * hold * dt;
-      const damp = Math.max(0, 1 - (sh.anchored ? 2.5 : 0.7) * dt);
-      sh.vx *= damp; sh.vz *= damp;
-      sh.speed -= (fx * s.gx + fz * s.gz) * 1.6 * dt * (sh.anchored ? 0 : 1);
-
-      // the edge of the map: the current turns ships back
-      const r = Math.hypot(sh.x, sh.z);
-      if (r > ARENA) {
-        const push = Math.min(12, (r - ARENA) * 0.6);
-        sh.x -= (sh.x / r) * push * dt; sh.z -= (sh.z / r) * push * dt;
-      }
-
-      sh.x += (fx * sh.speed + sh.vx) * dt;
-      sh.z += (fz * sh.speed + sh.vz) * dt;
-
-      // float: heave, pitch and roll follow the surface under bow, stern and both sides, through springs so a big hull lags a little
-      const half = sh.length * 0.4, side = sh.beam * 0.5, rx = Math.cos(sh.h), rz = -Math.sin(sh.h);
-      const hb = waveHeight(air, sh.x + fx * half, sh.z + fz * half, t), hs = waveHeight(air, sh.x - fx * half, sh.z - fz * half, t);
-      const hr = waveHeight(air, sh.x + rx * side, sh.z + rz * side, t), hl = waveHeight(air, sh.x - rx * side, sh.z - rz * side, t);
-      const sinking = sh.alive ? 0 : Math.min(1, sh.sinkT / SINK_SECONDS);
-      const heaveT = (s.h * 2 + hb + hs + hr + hl) / 6 - 0.05 - sinking * sinking * 4.5;
-      const pitchT = Math.atan2(hb - hs, half * 2) * 0.85 - sinking * 0.35;
-      const heel = -sh.rudder * Math.min(1, Math.abs(sh.speed) / K.maxSpeed) * 0.07;
-      const rollT = Math.atan2(hr - hl, side * 2) * 0.8 + heel + sinking * 0.55;
-      const k = 26, c = 7;
-      sh.heaveV += ((heaveT - sh.heave) * k - sh.heaveV * c) * dt; sh.heave += sh.heaveV * dt;
-      sh.pitchV += ((pitchT - sh.pitch) * k - sh.pitchV * c) * dt; sh.pitch += sh.pitchV * dt;
-      sh.rollV += ((rollT - sh.roll) * 18 - sh.rollV * 4) * dt; sh.roll += sh.rollV * dt;
+      move(sh, dt, t);
+      float(sh, dt, t);
     }
     collide();
     for (const sh of list) {
       // A long hull cannot turn broadside inside a narrow berth.
       if (sh.sinkT < 2 && !beach(sh)) Object.assign(sh, previous.get(sh), { speed: 0 });
     }
+  }
+
+  /** One ship on its own at time t (a captain's own prediction in the browser): motion, float, shore; no hull collisions @param {Ship} sh @param {number} dt @param {number} t */
+  function stepOne(sh, dt, t) {
+    const before = { x: sh.x, z: sh.z, h: sh.h };
+    move(sh, dt, t);
+    float(sh, dt, t);
+    if (sh.sinkT < 2 && !beach(sh)) Object.assign(sh, before, { speed: 0 });
   }
 
   /** Hulls as three circles each; overlapping hulls push apart and scrape */
@@ -208,10 +226,12 @@ export function createShips(env) {
     },
   };
 
-  return {
-    list, spawn, remove, clear, damage, repair, fixed, get, mine, ops,
-    /** The first captain's ship: the sloop in single-player (tools, tests, the HUD). The server never asks for it. */
-    get player() { return list.find(sh => sh.team === 'player') ?? null; },
+  const api = {
+    list, spawn, remove, clear, damage, repair, fixed, stepOne, float, get, mine, ops,
+    /** The captain this machine plays: 'player' in single-player, the captain's id online. The server has none. */
+    local: 'player',
+    /** This machine's captain's ship (tools, tests, the HUD, the helm). The server never asks for it. */
+    get player() { return list.find(sh => sh.captain === api.local) ?? null; },
     /** Every captain's ship, afloat or sinking */
     get captains() { return list.filter(sh => sh.captain); },
     fwd: h => [fwdX(h), fwdZ(h)],
@@ -227,4 +247,5 @@ export function createShips(env) {
       env.events.emit('ships:loaded', { count: list.length });
     },
   };
+  return api;
 }

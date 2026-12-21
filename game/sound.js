@@ -1,6 +1,7 @@
 // @ts-check
 import { HARBOR } from '../sim/coast.js';
 import { seaState } from '../sim/waves.js';
+import { seaClock } from './clock.js';
 
 const distance = { ref: 6, max: 72 };
 export const sound = {
@@ -18,7 +19,7 @@ export const sound = {
   ambience: [
     { sound: 'wind', volume: { add: { wind: 0.12 } } },
     { sound: 'rain', volume: { add: { rain: 0.105 } }, fade: 0.6 },
-    { sound: 'water', volume: e => 0.14 * seaState(e.weather, e.time.now('world')) },
+    { sound: 'water', volume: e => 0.14 * seaState(e.weather, seaClock.now(e)) },
     { sound: 'timber', every: [5, 13], volume: 0.35 },
   ],
 };
@@ -117,7 +118,7 @@ export function createSound(engine, ships) {
     ending?.stop({ fade: 0.1 });
     engine.audio.playSfx('bell', { bus: 'ui' });
   });
-  engine.events.on('ship:sunk', ({ id }) => { if (id === 'player') ending = engine.audio.playSfx('result', { bus: 'music' }); });
+  engine.events.on('ship:sunk', ({ id }) => { if (id === ships.local) ending = engine.audio.playSfx('result', { bus: 'music' }); });
   engine.events.on('loot:take', ({ got }) => engine.audio.playSfx('coins', { params: { gold: !!got.gold } }));
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {
