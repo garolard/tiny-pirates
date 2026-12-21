@@ -27,6 +27,13 @@ Content: items 5
 - Controls stay simple: WASD, E, one mouse button.
 - Pixel-art voxel look: low-res render, hard pixels, no AO/bloom smear.
 
+#### Next version: online shared sea (full PvP)
+Plan, decisions and phases: docs/design/online.md.
+- **Done when**: up to 25 captains sail one always-on sea at pirates.devs4fun.com and can sink enemy ships and each other; the server owns the world and every captain's gold and hold; a captain returns with the same state; nothing pauses the sea.
+- **How**: one Cloudflare Durable Object runs a renderer-free `sim/` at 30 Hz, shared with the browser; the threedog engine stays client-only (its `net()` is browser-hosted co-op without prediction). Own sloop predicted, others interpolated, hits decided only on the server.
+- **PvP rules (picked, not asked)**: no firing or damage in safe waters; a 60 s spawn shield; a sunk captain spills the whole hold and half the gold; a disconnect leaves the sloop 30 s at sea; the fleet grows with captains online up to 8 (user's cap).
+- **Budget**: Workers Free plan. One object awake all day uses ~85% of the free duration; inputs are sent only on change (≤1 per second per captain on average) to stay under the free requests, with a guard that refuses new joins near the daily cap.
+
 #### Loved / Not for this game
 <!-- Add one line per user reaction to a shot. -->
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
@@ -75,7 +82,7 @@ Picture intent (optional): saturated, dark-nights
 | Sound | Synthesized wind, rain, water, harbor birds by day and crickets at night, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and a short musical ending when sunk (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel weather icons, ship clock, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 
-Design files: (none)
+Design files: `docs/design/online.md`
 
 ## Engine modules (engine.use)
 
@@ -209,12 +216,5 @@ Code that breaks saves or manages world models: none (rule R33).
 | session:end | — | battle.js, loot.js |
 | session:start | — | battle.js, loot.js, player.js, ports.js, sound.js, main.js |
 | ship:anchor | player.js | ports.js, sound.js |
-| ship:fire | cannons.js | — |
-| ship:hit | ships.js | — |
-| ship:repaired | ships.js | — |
-| ship:sunk | ships.js | bots.js, loot.js, sound.js |
-| ships:loaded | ships.js | bots.js |
-| state:replaced | — | hud.js, lightning.js |
-| storm:thunder | — | sound.js |
 
 > ⚠ The map exceeds 220 lines and the rest was cut off. For details read content/ and main.js directly.
