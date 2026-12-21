@@ -36,7 +36,7 @@ Picture intent (optional): saturated, dark-nights
 | Item | Choice | Options (engine name) |
 |---|---|---|
 | Reference images | references/ (pixel-art top-down sea, turquoise shallows, voxel-ish ships) | 1-3 images or games whose picture to aim for (art/reference/) |
-| Style | pixel art at pixelSize 2, orthographic tilted camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
+| Style | pixel art at pixelSize 2, auto scaling on iOS, tilted orthographic camera (pitch 0.85), posterize 20 levels (picked, not asked) | the game's own picture/ folder (neutral baseline in picture/index.js) |
 | Ground shading | TSL sea with voxel islands (beach terraces, grass plateau, hills, palm groves, rocks); lagoon shallows follow every coast from a baked coast-distance field | smooth · texture (color map, clean color borders) · flat (one color per triangle, faceted) — `engine.gfx.terrain.material` · own three.js material / shader on the terrain mesh |
 | Character body | voxel ships with curved yards, marked sails, lanterns and projecting cannon barrels (picked, not asked) in picture/shipModel.js | placeholder capsule (prototype only, not a finished picture) · procedural asset · own GLB from Blender — `{ model }` |
 | Asset sources | all generated in code; no third-party assets | per kind (ground and terrain textures, vegetation, characters, props and buildings, effects, sounds): you make or specify · you provide (anything you choose, from anywhere) · generated (procedural code or tools, you confirm) · mix. The AI recommends with reasons; it does not pick an asset library or someone else's style on its own |
