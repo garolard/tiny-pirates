@@ -34,4 +34,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-3 done locally (docs/design/online.md "State"); next phase 4 (trade and loot), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).
+0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-3 done locally; what remains, file by file: docs/design/online-handoff.md. Next phase 4 (trade and loot), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).
