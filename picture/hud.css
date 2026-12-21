@@ -163,3 +163,16 @@
 @media(max-width:560px) { .pz-trade th:nth-child(1), .pz-trade td:nth-child(1) { display:none; } }
 .pz-hud:has(#pz-port:not([style*="none"])) :is(.pz-help, .pz-msg) { bottom:calc(var(--pad) + 62px); }
 @media(max-width:750px) { .pz-panel.pz-port { bottom:82px; } }
+/* Touch controls (game/touch.js). The engine's own action bar only holds its Inventory button here; ours replaces it. */
+body .threedog-touch-bar { display:none; }
+.pz-touch {
+  position:fixed; right:calc(10px + env(safe-area-inset-right,0px)); top:50%; transform:translateY(-50%);
+  display:grid; gap:10px; pointer-events:auto; z-index:var(--threedog-z-touch);
+}
+.pz-touch[hidden] { display:none; }
+.pz-touch button {
+  width:52px; height:52px; display:grid; place-items:center; padding:0; touch-action:manipulation; cursor:pointer;
+  background:linear-gradient(#15344af7,#0a1c30fa); border:2px solid #06172a; box-shadow:inset 0 0 0 1px #d69c54, 0 3px #06182aa8;
+}
+.pz-touch button:active { background:#30526b; }
+.pz-touch svg { width:30px; height:30px; }

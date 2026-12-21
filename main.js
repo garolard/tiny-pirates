@@ -21,6 +21,7 @@ import { createMap } from './game/map.js';
 import { createLoot } from './game/loot.js';
 import { createHold, HOLD_TONS } from './game/hold.js';
 import { createPorts } from './game/ports.js';
+import { createTouch } from './game/touch.js';
 import { sound, sounds, createSound } from './game/sound.js';
 
 const engine = createEngine({
@@ -69,10 +70,11 @@ createHold(engine, { ships, loot });
 const ports = createPorts(engine, { ships });
 const hud = createHud(engine, { ships, battle, player, loot, ports });
 const chart = createMap(engine, { ships });
+const touch = createTouch(engine, { ships, chart });
 
 // one fixed step, in order: who steers, then the ships move and haul in loot, then the guns fire, then the battle is judged
 engine.onFixed(dt => { player.fixed(battle.state.over); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt, battle.state.over); battle.fixed(dt); });
-engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); chart.frame(); ports.frame(); });
+engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); chart.frame(); ports.frame(); touch.frame(); });
 
 // camera: a fixed tilted orthographic view, pixel-snapped, following a point a little ahead of the player's bow (it does not bob with the hull)
 const focus = new THREE.Object3D();
