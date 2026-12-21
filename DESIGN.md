@@ -9,11 +9,11 @@
 
 **Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management or upgrades, stock that runs out, discovery or fog on the chart · ammo types.
 
-**Done for this version**: one sloop against up to five enemy ships on an open archipelago 880 m across, with no victory or fixed ending; a new game starts at a safe port; WASD helm, E anchor, M sea chart, I ship window (ship state and hold), hold/release mouse broadsides with a preview; floating loot to haul aboard; four safe ports to trade and repair at; waves move every hull and shot; sunk means respawn, no game over; shot-checked in landscape.
+**Done for this version**: one sloop against up to five enemy ships on an open archipelago 880 m across, with no victory or fixed ending; a new game asks the captain's name (saved) and starts at a safe port; WASD helm, E anchor, M sea chart, I ship window (ship state and hold), hold/release mouse broadsides with a preview; floating loot to haul aboard; four safe ports to trade and repair at; waves move every hull and shot; sunk means respawn, no game over; shot-checked in landscape.
 
 **Core loop**: ride the wind to explore (hauling in flotsam) or intercept a patrol → turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → turn the other side toward the enemy or pull away to escape → sail through the wreck's cargo; patch the hull with planks → anchor at a safe port to sell cargo, buy goods to carry elsewhere and pay for repairs.
 
-**Why this version**: the archipelago gives the captain room to choose when to fight. Checked by scenario, specs and live shots.
+**Why this version**: the archipelago gives the captain room to choose when to fight.
 
 **Pillars**
 - The sea is alive: waves lift, tilt and push every ship and decide where balls splash.

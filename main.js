@@ -2,7 +2,7 @@
 // pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a living sea; waves move every hull and every shot.
 // Systems (game/): waves (the sea's shape), wind (direction; speeds ships running before it), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
 // battle (fleet and its reinforcements, respawn), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), loot (floating barrels, crates, chests), hold (I: the ship window), ports (safe trading posts: market and shipwright). Land: archipelago (islands), coast (colliders, batteries). Picture (picture/): sea shader, voxel ships, lights, posterize.
-// Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
+// Wired: start screen (Continue / Start, which asks the captain's name), autosave, Esc = pause + settings.
 import { createEngine, world, calendar, weather, colliders, lightPool, ambience, settings, swarm, content, inventory, followRig, THREE } from 'threedog';
 import data from './content/index.js';
 import './picture/menus.css';
@@ -22,6 +22,7 @@ import { createLoot } from './game/loot.js';
 import { createHold, HOLD_TONS } from './game/hold.js';
 import { createPorts } from './game/ports.js';
 import { createTouch } from './game/touch.js';
+import { createCaptain, startItem } from './game/captain.js';
 import { sound, sounds, createSound } from './game/sound.js';
 
 const engine = createEngine({
@@ -30,7 +31,7 @@ const engine = createEngine({
   canvas: typeof document !== 'undefined' ? /** @type {HTMLCanvasElement} */ (document.getElementById('view')) : undefined,
   lights: false, ao: false, autoExposure: false, pixelSize: 2,   // pixel art: one art pixel = 2 screen pixels, no AO smear, fixed exposure
   ui: {
-    loading: { title: 'TINY PIRATES' }, title: { title: 'TINY PIRATES' },
+    loading: { title: 'TINY PIRATES' }, title: { title: 'TINY PIRATES', items: ['continue', startItem, 'settings'] },
     theme: { bg: '#0d2439', fg: '#fff3d4', muted: '#a6c8d6', accent: '#ffd178', good: '#70efd4',
       line: '#375369', loadingBg: '#08182b', radius: '0px', radiusSmall: '0px' },
   },
@@ -61,6 +62,7 @@ createCoast(engine);
 const fx = createFx(engine);
 const ships = createShips(engine, { fx });
 createSound(engine, ships);
+createCaptain(engine);
 const cannons = createCannons(engine, { ships, fx });
 const player = createPlayer(engine, { ships, cannons });
 const bots = createBots(engine, { ships });

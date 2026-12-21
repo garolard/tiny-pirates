@@ -4,6 +4,7 @@ export const specs = [{
   async run({ check, ev, page, frames }) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('.threedog-title button').first().click({ timeout: 5000 });
+    await page.locator('.pz-captain button[type=submit]').click({ timeout: 5000 });
     await page.waitForFunction(() => engine.audio.running && engine.input.enabled, null, { timeout: 5000 });
     await frames(30);
     const mix = await ev(() => engine.audio.info);

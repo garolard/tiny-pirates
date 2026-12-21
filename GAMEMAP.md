@@ -16,11 +16,11 @@ Content: items 5
 
 **Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management or upgrades, stock that runs out, discovery or fog on the chart · ammo types.
 
-**Done for this version**: one sloop against up to five enemy ships on an open archipelago 880 m across, with no victory or fixed ending; a new game starts at a safe port; WASD helm, E anchor, M sea chart, I ship window (ship state and hold), hold/release mouse broadsides with a preview; floating loot to haul aboard; four safe ports to trade and repair at; waves move every hull and shot; sunk means respawn, no game over; shot-checked in landscape.
+**Done for this version**: one sloop against up to five enemy ships on an open archipelago 880 m across, with no victory or fixed ending; a new game asks the captain's name (saved) and starts at a safe port; WASD helm, E anchor, M sea chart, I ship window (ship state and hold), hold/release mouse broadsides with a preview; floating loot to haul aboard; four safe ports to trade and repair at; waves move every hull and shot; sunk means respawn, no game over; shot-checked in landscape.
 
 **Core loop**: ride the wind to explore (hauling in flotsam) or intercept a patrol → turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → turn the other side toward the enemy or pull away to escape → sail through the wreck's cargo; patch the hull with planks → anchor at a safe port to sell cargo, buy goods to carry elsewhere and pay for repairs.
 
-**Why this version**: the archipelago gives the captain room to choose when to fight. Checked by scenario, specs and live shots.
+**Why this version**: the archipelago gives the captain room to choose when to fight.
 
 **Pillars**
 - The sea is alive: waves lift, tilt and push every ship and decide where balls splash.
@@ -126,6 +126,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/battle.js | 101 | @ts-check The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk sloo… |
 | game/bots.js | 116 | @ts-check Enemy captains: each steers its own ship with the same controls the player has (throttle,… |
 | game/cannons.js | 198 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
+| game/captain.js | 53 | @ts-check The captain: Start on the title screen asks for a name before the new game begins. The na… |
 | game/coast.js | 96 | @ts-check Land: the archipelago's islands (game/archipelago.js) and the harbor at the middle of the… |
 | game/fx.js | 148 | @ts-check Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splas… |
 | game/hold.js | 125 | @ts-check The hold and the ship window. The hold is the player's bag (engine.inventory, saved with … |
@@ -139,7 +140,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/touch.js | 71 | @ts-check Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fir… |
 | game/waves.js | 59 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | game/wind.js | 64 | @ts-check Wind: the one owner of the wind's direction. Strength is the weather's `wind` field (0.65… |
-| main.js | 105 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| main.js | 107 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
@@ -215,6 +216,5 @@ Code that breaks saves or manages world models: none (rule R33).
 | ships:loaded | ships.js | bots.js |
 | state:replaced | — | hud.js, lightning.js |
 | storm:thunder | — | sound.js |
-| ui:close | — | ports.js, title.js |
 
 > ⚠ The map exceeds 220 lines and the rest was cut off. For details read content/ and main.js directly.
