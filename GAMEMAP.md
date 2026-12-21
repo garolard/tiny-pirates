@@ -51,7 +51,7 @@ Picture intent (optional): saturated, dark-nights
 | Sky and time of day | A 144-second day starts at 14:00. Stern lanterns, pier lights and harbor windows light up at dusk and fade after sunrise (picked, not asked). | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
 | Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water and short inverse-square muzzle flashes cooling to ember orange. Waves reflect the shore guns and a lighthouse beam sweeps the harbor at night (picked, not asked). | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
 | Post effects | posterize only (no AO, no bloom) | none · bloom · outline · ao · color grading — `engine.gfx.post.add` · own TSL effect (`engine.gfx.post.add({ name, slot, node })`, recipe 22) |
-| Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
+| Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire. Touch: helm stick left, fire stick right (drag to aim, release to fire), buttons on the right edge for the ship window, anchor and chart (picked, not asked) | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
 
 #### Systems
 | System | One line | Detail |
@@ -132,13 +132,14 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/hud.js | 187 | @ts-check The HUD: the player's hull bar, gold and hold tons, sails and speed, anchor, wind (direct… |
 | game/loot.js | 202 | @ts-check Floating loot: barrels, crates and chests that ride the waves until the sloop sails throu… |
 | game/map.js | 103 | @ts-check The sea chart: M opens a chart over the view with every island, the harbor, the shore bat… |
-| game/player.js | 114 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
+| game/player.js | 150 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
 | game/ports.js | 205 | @ts-check Safe ports: four friendly trading posts on the archipelago's outer islands. Each has an a… |
 | game/ships.js | 262 | @ts-check Ships: the one owner of every ship's state. Controllers (player.js, bots.js) only write s… |
 | game/sound.js | 154 | @ts-check |
+| game/touch.js | 71 | @ts-check Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fir… |
 | game/waves.js | 59 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
 | game/wind.js | 64 | @ts-check Wind: the one owner of the wind's direction. Strength is the weather's `wind` field (0.65… |
-| main.js | 102 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
+| main.js | 104 | @ts-check pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a li… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
@@ -202,6 +203,7 @@ Code that breaks saves or manages world models: none (rule R33).
 | audio:ready | — | sound.js |
 | battle:lost | battle.js | sound.js |
 | loot:take | loot.js | sound.js |
+| page:blur | — | touch.js |
 | port:trade | ports.js | — |
 | session:end | — | battle.js, loot.js |
 | session:start | — | battle.js, loot.js, player.js, ports.js, sound.js, main.js |
@@ -214,7 +216,5 @@ Code that breaks saves or manages world models: none (rule R33).
 | state:replaced | — | hud.js, lightning.js |
 | storm:thunder | — | sound.js |
 | ui:close | — | ports.js, title.js |
-| ui:open | — | ports.js, title.js |
-| weather:change | — | wind.js |
 
 > ⚠ The map exceeds 220 lines and the rest was cut off. For details read content/ and main.js directly.

@@ -28,7 +28,7 @@
 - Title (picked, not asked): original pixel lettering and crossed blades over a live view of a medium island's south beach. The sloop here is scenery.
 
 ## Picture and controls
-<!-- The shot check reads the intent line. Available terms include
+<!-- Intent line terms:
      bright, dark, high-contrast, low-contrast, saturated, muted, strong-light,
      dark-nights, bright-nights, no-glare, no-pitch-black. -->
 Picture intent (optional): saturated, dark-nights
@@ -44,7 +44,7 @@ Picture intent (optional): saturated, dark-nights
 | Sky and time of day | A 144-second day starts at 14:00. Stern lanterns, pier lights and harbor windows light up at dusk and fade after sunrise (picked, not asked). | fixed time or day/night cycle, sky colors, fog — `picture/` reading the signals (recipe 21), `scene.fog`, sky presets · own three.js sky (`engine.gfx.sky.replace(mySky)`) |
 | Lighting and shadows | warm sun + sky/sea hemisphere fill, hard shadows on water and short inverse-square muzzle flashes cooling to ember orange. Waves reflect the shore guns and a lighthouse beam sweeps the harbor at night (picked, not asked). | sun strength and color, shadow type and softness — `picture/` (recipe 21), `engine.gfx.shadows`, `engine.gfx.sky.environment` · plain three.js lights |
 | Post effects | posterize only (no AO, no bloom) | none · bloom · outline · ao · color grading — `engine.gfx.post.add` · own TSL effect (`engine.gfx.post.add({ name, slot, node })`, recipe 22) |
-| Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
+| Camera and controls | followRig, ortho pixelSnap 8 art px/m for a wider broadside view (picked, not asked), looks a little ahead of the bow; W/S sails, A/D rudder, E anchor, LMB hold aim / release fire. Touch: helm and fire sticks, three buttons | follow (pointer lock or drag) · first person · top-down / rts · fixed · own camera and controls (recipe 07, sections 6-7) |
 
 ## Systems
 | System | One line | Detail |

@@ -1,6 +1,7 @@
 // @ts-check
 // The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold the left mouse button to aim a broadside
 // (an outlined arc and landing marks preview it), release to fire. Keys are read in the fixed step; the aim point follows the mouse every frame.
+// On touch the fire stick (game/touch.js) sets the aim instead, as an offset from the sloop.
 import { THREE } from 'threedog';
 
 /** @param {any} engine @param {{ ships: any, cannons: any }} deps */
@@ -22,6 +23,44 @@ export function createPlayer(engine, { ships, cannons }) {
   engine.events.on('session:start', () => { aim.active = false; aim.refusedAt = -10; });
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
 
+  /** The fire stick's offset, screen right / down, length <= 1; null while the mouse aims @type {{ x: number, y: number } | null} */
+  let stick = null;
+
+  function fire(sh) {
+    aim.active = false;
+    if (!aim.has) return;
+    const r = engine.ops.run('ship.fire', { ship: sh.id, x: aim.x, z: aim.z }, { source: 'player' });
+    if (!r.ok) { aim.lastRefusal = r.code; aim.refusedAt = engine.time.now('real'); }
+  }
+
+  /** Push the fire stick: its direction is the bearing on screen, its length the range @param {number} x @param {number} y */
+  function aimStick(x, y) {
+    stick = { x, y };
+    aim.active = true;
+  }
+
+  /** Let the fire stick go: fire, or hold fire (cancelled, or back in the middle) @param {boolean} shoot */
+  function releaseStick(shoot) {
+    if (!stick) return;
+    const sh = ships.player;
+    place(sh);
+    stick = null;
+    if (shoot && aim.active && sh?.alive && engine.input.enabled) fire(sh);
+    aim.active = false;
+  }
+
+  /** Where the stick points, on the water; the tilted camera foreshortens north-south @param {any} sh */
+  function place(sh) {
+    if (!stick || !sh) return;
+    const dx = stick.x, dz = stick.y / Math.sin(0.85), len = Math.hypot(dx, dz);
+    const push = Math.min(1, Math.hypot(stick.x, stick.y));
+    aim.has = push > 0.2;
+    if (!aim.has) return;
+    const dist = cannons.RANGE.min + (cannons.RANGE.max - cannons.RANGE.min) * (push - 0.2) / 0.8;
+    aim.x = sh.x + dx / len * dist;
+    aim.z = sh.z + dz / len * dist;
+  }
+
   function fixed(over) {
     const sh = ships.player;
     if (over || !sh || !sh.alive) { aim.active = false; return; }
@@ -30,13 +69,7 @@ export function createPlayer(engine, { ships, cannons }) {
     sh.ctrl.turn = ax.x;
     if (engine.input.pressed('anchor')) engine.ops.run('ship.anchor', { ship: sh.id }, { source: 'player' });
     if (engine.input.pressed('aim')) aim.active = true;
-    if (engine.input.released('aim') && aim.active) {
-      aim.active = false;
-      if (aim.has) {
-        const r = engine.ops.run('ship.fire', { ship: sh.id, x: aim.x, z: aim.z }, { source: 'player' });
-        if (!r.ok) { aim.lastRefusal = r.code; aim.refusedAt = engine.time.now('real'); }
-      }
-    }
+    if (engine.input.released('aim') && aim.active) fire(sh);
   }
 
   // Project the same traces over the water so even submerged endpoints stay visible.
@@ -50,11 +83,14 @@ export function createPlayer(engine, { ships, cannons }) {
   function frame() {
     const sh = ships.player;
     const cam = engine.cameras.output?.() ?? engine.camera;
-    const p = engine.input.pointer;
-    ndc.set(p.ndcX, p.ndcY);
-    ray.setFromCamera(ndc, cam);   // hint-off(picking): the aim is a point on the flat sea plane, not an object
-    aim.has = !!ray.ray.intersectPlane(plane, hit);
-    if (aim.has) { aim.x = hit.x; aim.z = hit.z; }
+    if (stick) place(sh);
+    else {
+      const p = engine.input.pointer;
+      ndc.set(p.ndcX, p.ndcY);
+      ray.setFromCamera(ndc, cam);   // hint-off(picking): the aim is a point on the flat sea plane, not an object
+      aim.has = !!ray.ray.intersectPlane(plane, hit);
+      if (aim.has) { aim.x = hit.x; aim.z = hit.z; }
+    }
 
     overlay.hidden = !aim.active || !sh?.alive || !aim.has || !engine.input.enabled;
     aim.label = '';
@@ -109,5 +145,5 @@ export function createPlayer(engine, { ships, cannons }) {
   }
 
   engine.signal.addEventListener('abort', () => overlay.remove());
-  return { fixed, frame, aim };
+  return { fixed, frame, aim, aimStick, releaseStick };
 }

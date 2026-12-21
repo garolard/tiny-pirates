@@ -170,6 +170,15 @@ body .threedog-touch-bar { display:none; }
   display:grid; gap:10px; pointer-events:auto; z-index:var(--threedog-z-touch);
 }
 .pz-touch[hidden] { display:none; }
+/* Both sticks sit above the helm and gun panels; the fire stick leaves the right edge to the buttons. */
+body .threedog-stick { bottom:calc(122px + env(safe-area-inset-bottom,0px)); }
+body .threedog-stick.pz-aim-stick { left:auto; right:calc(80px + env(safe-area-inset-right,0px)); }
+body .threedog-stick[hidden] { display:none; }
+/* The aim readout and the port panel move above the sticks where the screen is too narrow to fit them between. */
+@media(pointer:coarse) and (max-width:750px) {
+  .pz-panel.pz-port, .pz-hud .pz-help { bottom:244px; }
+  .pz-hud:has(#pz-port:not([style*="none"])) :is(.pz-help, .pz-msg) { bottom:306px; }
+}
 .pz-touch button {
   width:52px; height:52px; display:grid; place-items:center; padding:0; touch-action:manipulation; cursor:pointer;
   background:linear-gradient(#15344af7,#0a1c30fa); border:2px solid #06172a; box-shadow:inset 0 0 0 1px #d69c54, 0 3px #06182aa8;

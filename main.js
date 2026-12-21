@@ -70,7 +70,7 @@ createHold(engine, { ships, loot });
 const ports = createPorts(engine, { ships });
 const hud = createHud(engine, { ships, battle, player, loot, ports });
 const chart = createMap(engine, { ships });
-const touch = createTouch(engine, { ships, chart });
+const touch = createTouch(engine, { ships, player, chart });
 
 // one fixed step, in order: who steers, then the ships move and haul in loot, then the guns fire, then the battle is judged
 engine.onFixed(dt => { player.fixed(battle.state.over); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt, battle.state.over); battle.fixed(dt); });
