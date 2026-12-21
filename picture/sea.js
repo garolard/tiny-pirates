@@ -14,7 +14,8 @@ import { ARENA, FIELD, coastField } from '../game/coast.js';
 import { WAVES, WAVE_RMS, seaState } from '../game/waves.js';
 import { SEA, LIGHT } from './palette.js';
 
-const SIZE = 280, SEG = 280, CELL = SIZE / SEG;   // meters; one quad per meter (the snap step that keeps vertices still under the moving plane)
+// One quad per metre, always centred on a whole metre so the same vertices survive a resize.
+const plane = size => new THREE.PlaneGeometry(size, size, size, size).rotateX(-Math.PI / 2);
 
 /** The wave sum as TSL nodes, term for term the same as waveSample() in game/waves.js */
 function waveNodes(p, t, s) {
@@ -144,13 +145,12 @@ export function createSea(engine, ctx) {
     .add(col(SEA.caustic).mul(caustic.mul(0.42).mul(day).mul(uWeatherLight)))
     .add(gleam.mul(foam.mul(0.22).add(glint.mul(uWeatherLight)).mul(mix(0.42, 1, day))));
 
-  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG).rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(plane(128), mat);
   mesh.name = 'sea';
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;   // the waves move vertices past the flat box
   engine.scene.add(mesh);
-  ctx.track({ remove() { engine.scene.remove(mesh); geo.dispose(); mat.dispose(); } });
+  ctx.track({ remove() { engine.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); } });
 
   const fwd = new THREE.Vector3();
   return {
@@ -158,12 +158,27 @@ export function createSea(engine, ctx) {
     /** Each drawn frame: follow the view in whole cells, advance the waves' clock, aim the glints @param {THREE.Camera} camera @param {THREE.Vector3} sunDir @param {{day:number, gold:number}} light */
     update(camera, sunDir, light) {
       day.value = light.day; gold.value = light.gold;
-      const f = engine.view?.focus;
-      if (f) mesh.position.set(Math.round(f.x / CELL) * CELL, 0, Math.round(f.z / CELL) * CELL);
+      camera.getWorldDirection(fwd); uView.value.copy(fwd);
+      // On a camera cut the stream focus moves one frame before the camera. Keep water under the actual view.
+      const ortho = camera instanceof THREE.OrthographicCamera && fwd.y < -0.001;
+      if (ortho) {
+        mesh.position.setFromMatrixPosition(camera.matrixWorld);
+        mesh.position.addScaledVector(fwd, -mesh.position.y / fwd.y).round();
+      } else {
+        const f = engine.view.focus;
+        mesh.position.set(Math.round(f.x), 0, Math.round(f.z));
+      }
       uOffset.value.set(mesh.position.x, mesh.position.z);
       const t = engine.ui.isOpen('title') ? titleTime(engine) : engine.time.now('world');
       uT.value = t; uSea.value = seaState(engine.weather, t);
-      camera.getWorldDirection(fwd); uView.value.copy(fwd);
+      // Round the ground diagonal up in blocks with 8 m spare on each edge for wave height and snapping.
+      const span = ortho
+        ? Math.hypot(camera.right - camera.left, (camera.top - camera.bottom) / fwd.y) / camera.zoom : 280;
+      const size = Math.min(280, Math.ceil((span + 16) / 32) * 32);
+      if (engine.ready && size !== mesh.geometry.parameters.width) {
+        mesh.geometry.dispose();
+        mesh.geometry = plane(size);
+      }
       uSun.value.copy(sunDir);
     },
   };

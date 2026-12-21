@@ -5,6 +5,7 @@
 **Done** (item, its files)
 - Twelve crossing waves drive the sea and ship motion in game/waves.js and picture/sea.js. The swell view in shots.json frames open water.
 - Archipelago (large, medium, small islands and an atoll) in game/archipelago.js and picture/islands.js; sea chart (M) in game/map.js.
+- The camera streams island and harbor meshes and sizes the water grid. Check `engine.describe().perf.stream` for loaded and queued counts. The chart and collision data cover the whole world.
 - Solid shores, harbor and coastal batteries in game/coast.js, game/cannons.js, picture/islands.js, picture/harbor.js and picture/batteries.js. The harbor and redoubt views in shots.json frame both types of fortification.
 - Calendar, weather, cloud shadows, mist, rain, wind-driven waves and lightning in main.js, game/waves.js, picture/daylight.js, picture/lightning.js and picture/sea.js. The dusk, night, storm and mist views are in shots.json.
 - Dusk lamps, rotating beacon, sea ambience, harbor wildlife, rolling thunder, timber creaks and combat audio in picture/beacon.js, picture/shipModel.js and game/sound.js
@@ -19,10 +20,12 @@
 
 **Verified** (command, result)
 - `npx threedog check`: passed, 0 warnings.
-- `npx threedog test` passed 128 checks, including the anchor scenario, escape and lose (tests/specs/escape.mjs), no victory and reinforcements (tests/specs/results.mjs).
+- `npx threedog test` passed 140 checks, including mesh release, return trips and water coverage after resizing (tests/specs/map.mjs).
+- At 1280×720 in local Chromium, the title loaded 7 of 57 islands. Island geometry buffers fell from 121.6 MiB to 6.9 MiB.
 - Aim preview, wakes and splashes checked visually.
 
 **Open problems**
+- The reported blank world in Windows Chrome and Android Opera still needs verification on those devices. Local Chromium rendered with both WebGPU and WebGL2.
 - Sinking tests use direct damage. No scripted sinking via mouse aiming yet.
 
 **Decisions not to overturn**

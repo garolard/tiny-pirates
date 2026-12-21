@@ -87,11 +87,15 @@ engine.onFrame(dt => {
   focus.position.z += (sh.z + Math.cos(sh.h) * ahead - focus.position.z) * k;
 });
 engine.cameras.add(followRig({ target: focus, yaw: 0, pitch: 0.85, lockPitch: true, mouseLook: false, ground: 'none', distance: 80, maxDistance: 80, height: 0,
-  pixelSnap: { pixelsPerMeter: 8 } }));
+  pixelSnap: { pixelsPerMeter: 8 } }), { blend: 0 });
 
 // a new or loaded game can start anywhere on the sea: cut to the sloop instead of panning there
-engine.events.on('session:start', () => { if (ships.player) focus.position.set(ships.player.x, 0, ships.player.z); });
+function focusPlayer() {
+  if (ships.player) focus.position.set(ships.player.x, 0, ships.player.z);
+}
+engine.events.on('session:start', focusPlayer);
 
 battle.setup();   // prime the fleet for tools; Start / Continue restore it through session:start or the save
+focusPlayer();    // ?play can start the session before the listener above is registered
 loot.setup();     // the same for the flotsam
 Object.assign(globalThis, { ships, cannons, battle, player, chart, loot, ports, islands: ISLANDS });

@@ -3,7 +3,7 @@ import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels, meshColumns } from './voxel.js';
 
 import { buildHarbor } from './harbor.js';
-import { ISLANDS } from '../game/coast.js';
+import { HARBOR, ISLANDS } from '../game/coast.js';
 import { inside } from '../game/archipelago.js';
 
 function palm(grid, x, z, height, lean, base = 5) {
@@ -110,23 +110,39 @@ function island(isle) {
 export function createIslands(engine, ctx, material) {
   const group = new THREE.Group();
   group.name = 'islands';
-  const geometries = [];
-  for (const isle of ISLANDS) {
-    const { terrain, props } = island(isle);
-    for (const [part, geo] of /** @type {[string, THREE.BufferGeometry | null][]} */ ([['', terrain], ['-props', props]])) {
-      if (!geo) continue;
-      const mesh = new THREE.Mesh(geo, material);
-      mesh.name = `island-${isle.id}${part}`;
-      mesh.castShadow = mesh.receiveShadow = true;
-      group.add(mesh);
-      geometries.push(geo);
-    }
-  }
-  const harbor = new THREE.Mesh(buildHarbor(palm), material);
-  harbor.name = 'harbor';
-  harbor.castShadow = harbor.receiveShadow = true;
-  group.add(harbor);
-  geometries.push(harbor.geometry);
   engine.scene.add(group);
-  ctx.track({ remove() { group.removeFromParent(); geometries.forEach(g => g.dispose()); } });
+  ctx.track({ remove() { group.removeFromParent(); } });
+
+  // The camera supplies the ground in view. Allow for 8 m between stream checks, tall palms and a longer lead on larger devices.
+  const margin = engine.host.memoryGB() <= 4 || engine.gfx.quality.preset === 'low' ? 16 : 32;
+  function mesh(parent, name, geometry) {
+    const obj = new THREE.Mesh(geometry, material);
+    obj.name = name;
+    obj.castShadow = obj.receiveShadow = true;
+    // Already in the scene, the shared voxel material needs no separate WebGPU precompile during camera changes.
+    parent.add(obj);
+    return obj;
+  }
+  function dispose(land) {
+    land.removeFromParent();
+    land.traverse(obj => {
+      obj.geometry.dispose();
+      obj.dispatchEvent({ type: 'dispose' });   // Release the renderer's mesh record now, before its periodic sweep.
+    });
+  }
+  for (const isle of ISLANDS) {
+    ctx.track(engine.stream.add({
+      position: isle, radius: isle.reach + margin, distance: 24, dispose,
+      build() {
+        const { terrain, props } = island(isle);
+        const land = mesh(group, `island-${isle.id}`, terrain);
+        if (props) mesh(land, `${land.name}-props`, props);
+        return land;
+      },
+    }));
+  }
+  ctx.track(engine.stream.add({
+    position: HARBOR[0], radius: 24 + margin, distance: 24, dispose,
+    build: () => mesh(group, 'harbor', buildHarbor(palm)),
+  }));
 }

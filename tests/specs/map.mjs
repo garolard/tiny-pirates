@@ -1,4 +1,59 @@
 export const specs = [{
+  name: 'Island meshes follow the camera, release their buffers and rebuild on return',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev }) {
+    const result = await ev(async () => {
+      const find = name => engine.scene.getObjectByName(name);
+      const coast = islands.find(i => i.id === 'large-1');
+      const focus = find('camera-focus').position;
+      const target = focus.clone().set(coast.x, 0, coast.z);
+      const camera = engine.onFrame(() => focus.copy(target));
+      try {
+        const land = () => find('island-' + coast.id);
+        const harbor = () => find('harbor');
+        await __t.until(() => land() && !harbor() && engine.stream.ready, 4000);
+        const first = land(), count = find('islands').children.length;
+        let meshes = 0, buffers = 0;
+        first.traverse(o => {
+          o.addEventListener('dispose', () => meshes++);
+          o.geometry.addEventListener('dispose', () => buffers++);
+        });
+        target.set(22, 0, -17);
+        await __t.until(() => harbor() && !land() && engine.stream.ready, 4000);
+        const solid = engine.colliders.overlap([coast.circles[0].x, 1, coast.circles[0].z], { radius: 1 });
+        target.set(coast.x, 0, coast.z);
+        await __t.until(() => land() && !harbor() && engine.stream.ready, 4000);
+        return { count, total: islands.length, meshes, buffers, solid: !!solid,
+          rebuilt: land() !== first && land().geometry.index.count === first.geometry.index.count };
+      } finally { camera.remove(); }
+    });
+    check('Only nearby islands have meshes', result.count < result.total / 2, result);
+    check('Terrain and decorations release both mesh records and buffers', result.meshes === 2 && result.buffers === 2, result);
+    check('The distant coast remains solid', result.solid, result);
+    check('The coast rebuilds on return', result.rebuilt, result);
+  },
+}, {
+  name: 'Water coverage follows the viewport through rotation and resize',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev, page, frames }) {
+    const sizes = [];
+    for (const [width, height] of [[390, 844], [1920, 1080], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await frames(4);
+      const { size, covered } = await ev(() => {
+        const sea = engine.picture.sea.mesh, size = sea.geometry.parameters.width;
+        const covered = [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([x, y]) => {
+          const p = engine.cameras.screenToGround(x, y);
+          return p && Math.max(Math.abs(p.x - sea.position.x), Math.abs(p.z - sea.position.z)) < size / 2;
+        });
+        return { size, covered };
+      });
+      check(`The sea covers all four corners at ${width}×${height}`, covered, { size });
+      sizes.push(size);
+    }
+    check('The water mesh grows and shrinks with the view', sizes[0] < sizes[1] && sizes[2] < sizes[1], sizes);
+  },
+}, {
   name: 'M opens a sea chart with every island and the sloop live on it',
   url: '/?fresh=1&play=1',
   async run({ check, ev, frames, page }) {

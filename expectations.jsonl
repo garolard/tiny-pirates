@@ -1,4 +1,5 @@
 {"value":"bots.galleon.chasing","is":false,"point":"battle","why":"The galleon starts on patrol so the sloop has room to explore.","date":"2026-12-19"}
+{"value":"perf.stream.built","max":12,"point":"start","why":"The opening beach should load only nearby land.","date":"2026-12-21"}
 {"value":"seen.harbor.inView","is":true,"point":"harbor","why":"The harbor view must frame the island and its docks","date":"2026-12-19"}
 {"value":"seen.island-large-1.inView","is":true,"point":"coast","why":"The coastal view must frame a large island's south shore","date":"2026-12-19"}
 {"value":"seen.sea.inView","is":true,"point":"swell","why":"Keep open water in frame for checking the spacing and shape of the crests.","date":"2026-12-19"}

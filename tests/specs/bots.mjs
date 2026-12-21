@@ -4,7 +4,7 @@ export const specs = [{
   async run({ check, ev }) {
     const result = await ev(async () => {
       engine.dev.halt();
-      Object.assign(ships.player, { x: 0, z: 340, anchored: true });
+      // Stay at the safe starting port until the chase test. The southern patrol passes within 5 m of (0, 340).
       const legs = Object.fromEntries(ships.list.map(s => [s.id, s.leg]));
       engine.dev.step(100);
       const moved = Object.entries(engine.describe().bots).every(([id, m]) => m.waypoint !== legs[id]);

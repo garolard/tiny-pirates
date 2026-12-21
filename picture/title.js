@@ -12,9 +12,10 @@ while (inside(isle, isle.x, isle.z + rim) > 0) rim += 0.5;
 
 // The title's ship is scenery. It never joins the battle, the bot targets or the save.
 export function createTitleScene(engine, ctx, material) {
+  const z = isle.z + rim - 5, cx = isle.x - 8;
+  engine.view.focus.set(cx, 0, z);   // Stream the opening beach during loading, before the title camera takes over.
   function show(name) {
     if (name !== 'title') return;
-    const z = isle.z + rim - 5, cx = isle.x - 8;
     const rig = engine.cameras.add(fixedRig({ position: [cx, 39, z + 54], lookAt: [cx, 0, z], size: 24 + rim }), { priority: 10 });
     const ship = buildShip('sloop', 'player', material);
     ship.group.name = 'title-sloop';

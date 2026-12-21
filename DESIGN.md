@@ -1,7 +1,7 @@
 # pirates: design
 
-<!-- The short entry to this game's design (keep it under about 12 KB). Detail lives in docs/design/<system>.md, one file per system.
-     npm run map copies this file into GAMEMAP.md. Update it in the same commit as the gameplay change. -->
+<!-- Keep under 12 KB. Put details in docs/design/<system>.md.
+     Update with gameplay and run npm run map. -->
 
 **Pitch**: captain one sloop on a living pixel-art sea and fight a never-ending enemy fleet with broadsides, timing shots against the swell (inspired by the sea battles of classic pirate games, all original art and code).
 
@@ -21,17 +21,16 @@
 - Pixel-art voxel look: low-res render, hard pixels, no AO/bloom smear.
 
 ## Loved / Not for this game
-<!-- What moves the user in this game, and what is reasonable elsewhere but wrong for this work. The shot check's taste judgement reads this list and
-     the rest of DESIGN.md, never a technique example. One line each; add to it whenever the user reacts to a shot. -->
+<!-- Add one line per user reaction to a shot. -->
 - Loved: pseudo-3D voxel ships and pixel seas. Swell height and aim must remain readable over shoals and deep water.
 - Visual pass (picked, not asked): navy and brass panels, outlined gold splash predictions and crosses for land impacts, teal wave faces and broken ridge foam.
 - Wave volume (picked, not asked): steepen optical normals at crests, shade lee faces, reflect the sky and refract seabed detail while retaining the shared displacement. Wind ripples break the reflections into small glints over blue channels and mint shoals.
 - Title (picked, not asked): original pixel lettering and crossed blades over a live view of a medium island's south beach. The sloop here is scenery.
 
 ## Picture and controls
-<!-- Settled in the first session (see CLAUDE.md "First session"); nothing here is a default to keep silently. -->
-<!-- Optional: the one line the shot's picture check reads a wish from (the table below is for people, it is not read). Words:
-     bright, dark, high-contrast, low-contrast, saturated, muted, strong-light, dark-nights, bright-nights, no-glare, no-pitch-black. -->
+<!-- The shot check reads the intent line. Available terms include
+     bright, dark, high-contrast, low-contrast, saturated, muted, strong-light,
+     dark-nights, bright-nights, no-glare, no-pitch-black. -->
 Picture intent (optional): saturated, dark-nights
 
 | Item | Choice | Options (engine name) |
@@ -53,7 +52,8 @@ Picture intent (optional): saturated, dark-nights
 | Weather | Clear skies, cloud, mist, rain and storms. Short, translucent rain streaks fall at fixed world points and leave faint rings on the moving sea, so they never slide with the camera. Weather is selected every 90–150 seconds, with a 30-second transition and at least a minute of steady conditions. Sheet lightning precedes thunder, with flashes disabled for reduced motion. The calendar and the transition are saved (picked, not asked). | main.js, picture/daylight.js |
 | Wind | Even in steady weather the wind shifts every 25–40 seconds. Each shift turns 60–120° either way at 8° per second (picked, not asked). A new front also triggers a shift. Weather sets strength. Every ship gains or loses up to 20–41% top speed with or against the wind, with no change on a beam reach. White ribbons curl downwind, rain leans with the wind, cloud shadows follow it and the HUD arrow shows fair / abeam / head. Saves keep the turn and the time until the next shift. | game/wind.js, picture/wind.js, game/hud.js |
 | Waves | Twelve crossing waves with different lengths and speeds build uneven crests that break up as they travel. Fine ripples bend the reflections. Typical height and slope stay near the original values, with up to 45% more height in storms (picked, not asked). Ships, cannon aim, impacts, rain and the visible surface share one wave sum. | game/waves.js, picture/sea.js |
-| Archipelago | One fixed world (seeded, so not saved): 6 large winding islands (one an atoll with a lagoon to sail into), 15 medium and 36 small, mostly in groups, with channels of at least 13 m. Each is a union of circles, so collisions, bot steering and cannon cover match the drawn shore. Past 440 m the water darkens and a current turns ships back (picked, not asked). | game/archipelago.js, picture/islands.js |
+| Archipelago | The seed fixes 6 large islands (including a navigable atoll), 15 medium and 36 small, mostly grouped with channels at least 13 m wide. Their circles stay live for collisions, bots, guns and the chart. Past 440 m the water darkens and a current turns ships back (picked, not asked). | game/archipelago.js, game/coast.js |
+| Rendering | Cut to the sloop on start. Fit the sea grid to the view and stream nearby islands and harbor. Preload 16 m beyond the view on low graphics or ≤4 GB reported memory, 32 m otherwise (picked, not asked). | picture/islands.js, picture/sea.js |
 | Loot | Barrels, crates and chests float on the shared wave sum, drift downwind and ring themselves with foam. 18 seeded pieces float in the channels on a new game (one dead ahead of the sloop); a sunk brig spills a pay chest (40–70 gold) and two crates, the galleon 160–240 gold and three. Sailing within 1.3 m of the hull runs op `loot.take`; what does not fit stays afloat. Saved (picked, not asked). | game/loot.js, picture/lootModel.js |
 | Hold | The player's bag (engine inventory) holds 20 tons; doubloons weigh nothing, every other piece one ton. Items: doubloons, timber planks (use: +20 hull, op `ship.repair`), rum, spices, silk, each with a doubloon value. I opens the ship window over a frozen sea: class, hull and condition, top speed lost to damage, sails, anchor, wind, both broadsides; the hold with Repair and Throw (op `hold.jettison`, astern, not re-taken until clear). HUD shows gold and tons; pickups toast (picked, not asked). | game/hold.js, content/items.js, game/hud.js |
 | Ports | Four friendly trading posts on outer islands (Palmetto Landing W, Gull Rock S, Cinder Bay N, Driftwood Cove E), each a stilted hut in its flag color with a jetty and a ring of 10 buoys (14 m) on the waves. Dropping anchor inside the ring opens the commerce screen over a frozen sea (T reopens it): sell any cargo at 0.8× and buy what the port stocks at 1.2× of base price × its factor (0.7–1.35), so goods carried from a cheap port sell dear at another; its shipwright patches hull for 1–3 doubloons a point. Within 42 m enemy captains break off and hold fire. Ops `port.sell`, `port.buy`, `port.repair`. Unlimited stock, fixed prices; ships pass through the jetty (picked, not asked). | game/ports.js, picture/ports.js, game/hud.js, game/map.js |
