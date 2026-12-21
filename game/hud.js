@@ -125,6 +125,7 @@ export function createHud(engine, { ships, player, loot, ports, net = null }) {
       const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
       const on = sx > 0 && sx < W && sy > 0 && sy < H;
       f.el.style.display = show && on ? '' : 'none';
+      f.el.classList.toggle('shielded', s.shield > 0);
       if (show && on) {
         const mastZ = s.z - Math.abs(Math.cos(s.h)) * s.length * 0.25;
         v.set(s.x, s.heave + s.height, mastZ).project(cam);
@@ -163,8 +164,11 @@ export function createHud(engine, { ships, player, loot, ports, net = null }) {
 
     // a refused shot or a full hold says why, briefly
     const now = engine.time.now('real');
-    const msg = now - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : now - loot.state.fullAt < 1.5 ? 'The hold is full!' : '';
-    const line = msg || (net?.state.notice ?? '');   // online: connecting, reconnecting, or why the sea turned us away
+    const msg = now - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!', safeWaters: 'No firing in safe waters' }[player.aim.lastRefusal] ?? '') : now - loot.state.fullAt < 1.5 ? 'The hold is full!' : '';
+    // online: a sink in the feed or the server's refusal, the spawn shield's countdown, connecting / reconnecting / why the sea turned us away
+    const flash = net && now - net.state.flash.at < 3 ? net.state.flash.text : '';
+    const shield = sh?.alive && sh.shield > 0 ? `Spawn shield · ${Math.ceil(sh.shield)} s` : '';
+    const line = msg || flash || (net?.state.notice ?? '') || shield;
     $('pz-msg').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
 
     const sunk = !!sh && !sh.alive;

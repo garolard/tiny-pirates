@@ -3,6 +3,7 @@
 .pz-foe .pz-bar { height:6px; border-width:2px; gap:1px; }
 .pz-foe span { display:block; padding:3px 8px; }
 .pz-rival span { color:#ffd178; }   /* another captain, online */
+.pz-foe.shielded { opacity:.55; }   /* under the spawn shield: cannot be hurt yet */
 .pz-arrow { transform:translate(-50%,-50%); background:#07182ee6; padding:3px 5px; }
 .pz-arrow i {
   position:absolute; width:18px; height:15px; left:calc(50% - 9px); top:calc(50% - 8px);

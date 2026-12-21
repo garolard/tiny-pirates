@@ -123,12 +123,17 @@ of them "further operations on your Durable Objects may fail with an error", so 
    and returns with the same gold; a deploy mid-fight reconnects everyone.
 6. **Polish**: "Reconnecting…", "The sea is full", ping in the HUD, shot views with several captains in shots.json.
 
-**Phase 2 state (local only, 2026-12-21)**: `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api to it. Open
-`/?online` (the title reads "SHARED SEA"; from a phone, the dev server's Network address). Each tab of a browser is its own captain (a slot
-claimed in localStorage); `&lag=150` adds round trip, `&as=2` forces a slot. Shortcuts until later phases: online the
-fleet and the shore guns are off (phase 3); only `ship.anchor` is an online op, the rest answer `notOnline` (phases 3-4); a leaving captain's sloop
-goes at once and nothing is stored but the guard's day count (phase 5). A captain berths at the port where most other captains are (picked, not asked: the chart hides captains, so
-players would not find each other), on a free spot of 7 per port.
+**State (local only, 2026-12-21): phases 2 and 3 done.** `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api
+to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev server's Network address). Each tab of a browser is its own captain
+(a slot claimed in localStorage); `&lag=150` adds round trip, `&as=2` forces a slot.
+- Fight (phase 3): the PvP rules are `createSea(env, { pvp: true })`, so single-player keeps its own. Firing drops your spawn shield early
+  (picked, not asked: a shielded captain cannot shoot first). Shore guns and bots skip spared captains. Combat events ride in the snapshot's
+  `ev` list to the captains in view; the browser flies the balls in `cannons.mirror` and re-emits the events for picture and sound. A broadside's
+  reload and recoil are predicted; its balls appear when the server launches them (one round trip). Sinks show in the HUD feed.
+- A captain berths at the port where most others are, else the port nearest any captain at sea (picked, not asked: the chart hides captains),
+  on a free spot of 7 per port.
+- Shortcuts until later phases: only `ship.anchor` and `ship.fire` are online ops, the rest answer `notOnline` (phase 4); a sunk captain's hold
+  is emptied but nothing spills yet (phase 4); a leaving captain's sloop goes at once, and sinks are counted only for the room's life (phase 5).
 
 ## Risks
 - Durable Object CPU limits and eviction with a constant interval: checked in phase 0.

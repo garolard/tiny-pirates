@@ -21,8 +21,8 @@
 **Verified** (command, result)
 - `npx threedog check`: passed; one warning (DESIGN.md over 12 KB).
 - `npx threedog test` passed 149 checks, including mesh release, return trips and water coverage after resizing (tests/specs/map.mjs); sim/land.js matches the engine colliders (tests/specs/land.mjs).
-- `npm run test:sim` (Node): 15 pass: the sim (10 minutes, determinism, PvP) and the room (25-cap, culling, ops, flood, guard, berths).
-- Phase 2, local wrangler: 25 captains, 15 snaps/s, 30 steps/s, ~7.7 KB/s each. Two tabs at +150 ms: smooth 60 fps, corrections avg 5 mm, clocks within 30 ms, reconnect after restart. Not deployed.
+- `npm run test:sim` (Node): 19 pass: sim (10 min, determinism) and room (25-cap, culling, guard, berths, PvP sink + credit, safe waters, shield, fleet).
+- Local wrangler: 25 captains, 15 snaps/s, ~7.7 KB/s each; two tabs at +150 ms smooth, clocks within 30 ms; a tab duel: 40 balls seen in both, hits landed. Not deployed.
 - Aim preview, wakes, splashes checked visually.
 
 **Open problems**
@@ -34,4 +34,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0, 1 and 2 done locally (docs/design/online.md "Phase 2 state"); next phase 3 (fight), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).
+0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-3 done locally (docs/design/online.md "State"); next phase 4 (trade and loot), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).

@@ -34,13 +34,20 @@ import { createHold } from './hold.js';
  *   reasons: Record<string, string> }} Op
  */
 
-/** @param {Env} env @param {{ fleet?: () => number, shoreGuns?: boolean }} [opts] */
+/** The ops a captain may request on the shared sea (worker/room.js); the rest come with later phases (docs/design/online.md) */
+export const ONLINE_OPS = new Set(['ship.anchor', 'ship.fire']);
+
+/**
+ * @param {Env} env
+ * @param {{ fleet?: () => number, shoreGuns?: boolean, pvp?: boolean }} [opts]  pvp: the shared sea's rules (safe waters, spawn shield; sim/ships.js)
+ */
 export function createSea(env, opts = {}) {
-  const ships = createShips(env);
-  const cannons = createCannons(env, { ships, shoreGuns: opts.shoreGuns });
+  const pvp = !!opts.pvp;
+  const ships = createShips(env, { pvp });
+  const cannons = createCannons(env, { ships, shoreGuns: opts.shoreGuns, pvp });
   const bots = createBots(env, { ships, cannons });
   const loot = createLoot(env, { ships });
-  const battle = createBattle(env, { ships, cannons, bots, fleet: opts.fleet });
+  const battle = createBattle(env, { ships, cannons, bots, fleet: opts.fleet, pvp });
   const ports = createPorts(env, { ships });
   const hold = createHold(env, { ships, loot });
   /** @type {Record<string, Op>} */

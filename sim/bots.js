@@ -47,7 +47,7 @@ export function createBots(env, { ships, cannons }) {
   function quarry(sh) {
     let best = null, dist = Infinity;
     for (const c of ships.list) {
-      if (!c.captain || !c.alive || safeWaters(c.x, c.z)) continue;
+      if (!c.captain || !c.alive || safeWaters(c.x, c.z) || c.shield > 0) continue;
       const d = Math.hypot(c.x - sh.x, c.z - sh.z);
       if (d < dist) { best = c; dist = d; }
     }

@@ -21,7 +21,7 @@ export function createSeaInEngine(engine, { online = false } = {}) {
     land: engine.colliders,
     bag: actor => engine.inventory.of(actor),
     run: (name, args) => engine.ops.run(name, args, { source: 'player' }),
-  });
+  }, { pvp: online });
   const { ships, bots, battle, loot } = sea;
 
   // ops: the sim decides, the engine logs, checks argument shapes and rolls back atomic ones; single-player acts as captain 'player'

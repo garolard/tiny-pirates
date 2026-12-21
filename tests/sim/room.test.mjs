@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { createRoom, memoryCounter, captainIdOf, cleanName, BUDGET, CAP, CAP_SAVING, MAX_CAPTAINS, VIEW } from '../../worker/room.js';
 
 /** A room on a clock we move by hand */
-function makeRoom({ counts = {} } = {}) {
+function makeRoom({ counts = {}, fleet = () => 0, shoreGuns = false } = {}) {
   let ms = Date.UTC(2026, 11, 21, 12);
   const storage = memoryCounter(counts);
-  const room = createRoom({ now: () => ms, seed: 3, storage });
+  const room = createRoom({ now: () => ms, seed: 3, storage, fleet, shoreGuns });
   const run = seconds => { for (let i = 0; i < seconds * 60; i++) { ms += 1000 / 60; room.tick(); } };
   const advance = msMore => { ms += msMore; };
   return { room, run, advance, storage, get ms() { return ms; } };
@@ -60,7 +60,7 @@ test('inputs steer only the sender\'s ship; a far ship leaves the snapshot', () 
   assert.ok(a.l.got.filter(m => m.t === 'snap').some(m => m.gone?.includes('cb')));
 });
 
-test('ops: anchor answers to its captain only; other ops wait for later phases; bad args are refused', () => {
+test('ops: anchor answers to its captain only; ops of later phases are refused; bad args are refused', () => {
   const w = makeRoom();
   const a = join(w.room, 'ca');
   join(w.room, 'cb');
@@ -69,7 +69,7 @@ test('ops: anchor answers to its captain only; other ops wait for later phases; 
   a.say({ t: 'op', seq: 2, name: 'ship.anchor', args: { ship: 'ca' } });
   assert.equal(a.l.last('result').ok, true);
   assert.equal(w.room.sea.ships.get('ca').anchored, false);
-  a.say({ t: 'op', seq: 3, name: 'ship.fire', args: { ship: 'ca', x: 0, z: 0 } });
+  a.say({ t: 'op', seq: 3, name: 'port.repair', args: { ship: 'ca' } });
   assert.equal(a.l.last('result').code, 'notOnline');
   a.say({ t: 'op', seq: 4, name: 'ship.anchor', args: { ship: 'ca', extra: 1 } });
   assert.equal(a.l.last('result').code, 'badArgs');
@@ -139,7 +139,7 @@ test('captains joining together get berths of their own, inside the mooring radi
   const { MOOR, PORTS } = await import('../../sim/ports.js');
   const w = makeRoom();
   for (let i = 0; i < 25; i++) join(w.room, `c${i}`);
-  const list = w.room.sea.ships.list;
+  const list = w.room.sea.ships.list.filter(s => s.captain);
   for (const a of list) {
     for (const b of list) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 9.9, `${a.id} and ${b.id} share a berth`);
     assert.ok(PORTS.some(p => Math.hypot(a.x - p.anchor.x, a.z - p.anchor.z) < MOOR), `${a.id} moored`);
@@ -149,4 +149,113 @@ test('captains joining together get berths of their own, inside the mooring radi
   const first = portOf(list[0]);
   assert.ok(list.slice(0, 7).every(s => portOf(s) === first), 'the first seven share a port');
   assert.ok(Math.hypot(list[0].x - list[1].x, list[0].z - list[1].z) < 160, 'the second captain sees the first');
+  // a captain already out at sea: the next one berths at the port nearest to it
+  const w2 = makeRoom();
+  join(w2.room, 'ca');
+  const A = w2.room.sea.ships.get('ca'), far = PORTS[2];
+  Object.assign(A, { x: far.anchor.x + 200, z: far.anchor.z });
+  join(w2.room, 'cb');
+  assert.equal(portOf(w2.room.sea.ships.get('cb')), PORTS.reduce((best, p, i) =>
+    Math.hypot(p.anchor.x - A.x, p.anchor.z - A.z) < Math.hypot(PORTS[best].anchor.x - A.x, PORTS[best].anchor.z - A.z) ? i : best, 0));
+});
+
+// ---- phase 3: fight -------------------------------------------------------------------------------------------------------------------------
+
+/** Open water away from ports, batteries and land, with room for two sloops side by side */
+async function openWater() {
+  const { safeWaters } = await import('../../sim/ports.js');
+  const { createLand } = await import('../../sim/land.js');
+  const { ROUTES } = await import('../../sim/routes.js');
+  const land = createLand();
+  for (const [x, z] of ROUTES.flat()) {
+    const clear = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]].every(([dx, dz]) => !land.overlap([x + dx, 0.5, z + dz], { radius: 8 }) && !safeWaters(x + dx, z + dz));
+    if (clear) return { x, z };
+  }
+  throw new Error('no open water');
+}
+
+/** A and B at sea, B 22 m off A's starboard beam, both anchored */
+async function duel(w) {
+  const a = join(w.room, 'ca', 'Ana'), b = join(w.room, 'cb', 'Bea');
+  const { x, z } = await openWater();
+  const A = w.room.sea.ships.get('ca'), B = w.room.sea.ships.get('cb');
+  Object.assign(A, { x, z, h: 0, anchored: true, speed: 0 });
+  Object.assign(B, { x: x + 22, z, h: 0, anchored: true, speed: 0 });
+  return { a, b, A, B };
+}
+
+/** A fires at B whenever its guns are ready, for up to `seconds` @returns the results of each request */
+function broadsides(w, a, B, seconds) {
+  const results = [];
+  for (let i = 0; i < seconds * 2 && B.alive; i++) {
+    a.say({ t: 'op', seq: 100 + i, name: 'ship.fire', args: { ship: 'ca', x: B.x, z: B.z } });
+    results.push(a.l.last('result'));
+    w.run(0.5);
+  }
+  return results;
+}
+
+test('PvP: a captain sinks another at sea; both hear it with the credit, and the sunk captain respawns shielded in a port', async () => {
+  const w = makeRoom();
+  const { a, b, A, B } = await duel(w);
+  A.shield = 0; B.shield = 0;
+  broadsides(w, a, B, 60);
+  assert.equal(B.alive, false, `B sunk (hp ${B.hp})`);
+  w.run(0.2);
+  const heard = l => l.got.filter(m => m.t === 'snap').flatMap(m => m.ev ?? []).find(([n, d]) => n === 'ship:sunk' && d.id === 'cb');
+  assert.deepEqual(heard(a.l)?.[1].credit, 'ca');
+  assert.deepEqual(heard(b.l)?.[1].credit, 'ca');
+  assert.deepEqual(w.room.report().sinks, { ca: 1 });
+  // balls were seen launching and ending by the shooter
+  const ev = a.l.got.filter(m => m.t === 'snap').flatMap(m => m.ev ?? []);
+  assert.ok(ev.some(([n]) => n === 'ball:launch') && ev.some(([n, d]) => n === 'ball:end' && d.kind === 'hit'));
+  w.run(8);   // the wreck goes under; the captain comes back
+  const again = w.room.sea.ships.get('cb');
+  assert.ok(again.alive && again.anchored && again.shield > 55, 'respawned, moored and shielded');
+});
+
+test('safe waters: no firing from them, and no damage inside them', async () => {
+  const w = makeRoom();
+  const { a, A, B } = await duel(w);
+  const { PORTS } = await import('../../sim/ports.js');
+  A.shield = 0; B.shield = 0;
+  // B sits at an anchorage: A's balls do nothing
+  const p = PORTS[0];
+  Object.assign(B, { x: p.anchor.x, z: p.anchor.z });
+  Object.assign(A, { x: p.anchor.x - 30, z: p.anchor.z });
+  const hp = B.hp;
+  broadsides(w, a, B, 15);
+  assert.equal(B.hp, hp, 'no damage in safe waters');
+  // and A, in safe waters itself, is refused
+  Object.assign(A, { x: p.anchor.x + 8, z: p.anchor.z });
+  w.run(3);
+  a.say({ t: 'op', seq: 9, name: 'ship.fire', args: { ship: 'ca', x: p.anchor.x + 40, z: p.anchor.z } });
+  assert.equal(a.l.last('result').code, 'safeWaters');
+});
+
+test('spawn shield: no damage for 60 s after mooring; after that hits land; firing drops it early', async () => {
+  const w = makeRoom();
+  const { a, A, B } = await duel(w);
+  assert.ok(B.shield > 59 && A.shield > 59);
+  const hp = B.hp;
+  broadsides(w, a, B, 10);
+  assert.equal(A.shield, 0, 'firing gave up the shooter\'s shield');
+  assert.equal(B.hp, hp, 'B shielded');
+  w.run(Math.max(0, B.shield) + 1);
+  assert.equal(B.shield, 0);
+  broadsides(w, a, B, 15);
+  assert.ok(B.hp < hp, `B hurt once the shield ran out (${B.hp})`);
+});
+
+test('the fleet: 3 enemy ships for the first captains, one more for every 3, at most 8, one galleon; the shore guns defend', async () => {
+  const { fleetFor } = await import('../../worker/room.js');
+  assert.deepEqual([0, 1, 2, 3, 6, 15, 25].map(fleetFor), [0, 3, 3, 4, 5, 8, 8]);
+  const w = makeRoom({ fleet: fleetFor, shoreGuns: true });
+  join(w.room, 'ca');
+  const enemies = () => w.room.sea.ships.list.filter(s => s.team === 'enemy' && s.alive);
+  assert.equal(enemies().length, 3, 'a fresh sea puts out 3');
+  assert.equal(enemies().filter(s => s.kind === 'galleon').length, 1);
+  for (let i = 1; i < 9; i++) join(w.room, `c${i}`);
+  w.run(100);
+  assert.ok(enemies().length >= 5 && enemies().length <= 6, `grows toward 6 for 9 captains (${enemies().length})`);
 });

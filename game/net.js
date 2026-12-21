@@ -6,8 +6,12 @@
 //   snapshot resets it to the server's state and replays the inputs since; the drawn hull eases over the difference (`vis`) instead of jumping.
 // - Others: drawn INTERP seconds in the past, blended between snapshots, floated on the local swell.
 // - Sends: the helm only when it changes, within the server's cap (messages a second, lower near the free plan's daily budget); one idle
-//   message a minute when quiet. Ops (ship.anchor so far) go as requests; their result comes back as `result`.
+//   message a minute when quiet. Ops (sim/index.js ONLINE_OPS) go as requests; their result comes back as `result`. A broadside's reload and
+//   recoil are predicted at once; its balls come from the server.
+// - Events: each snapshot carries the sim events near this captain (balls launched and ended, hits, sinks, respawns). They are re-emitted on
+//   engine.events after the ships are updated, so the picture and sound react as in single-player; balls fly in the sim's mirror (sim/cannons.js).
 import { seaClock } from './clock.js';
+import { KINDS } from '../sim/hulls.js';
 
 const STEP = 1 / 30;      // the server's step: the own sloop is predicted with the same one
 const INTERP = 0.1;       // seconds others are drawn in the past
@@ -50,6 +54,9 @@ function tabSlot(store) {
   return { slot: String(slot), renew, release };
 }
 
+/** What a refusal from the server says in the HUD */
+const REFUSALS = { safeWaters: 'No firing in safe waters', reloading: 'Reloading!', sunk: 'Your ship has sunk', notOnline: 'Not on the shared sea yet', busy: 'Easy, captain' };
+
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const quant = v => Math.round(Math.max(-1, Math.min(1, v)) * 2) / 2;   // five steps: a wobbling touch stick sends nothing new
 
@@ -64,7 +71,11 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     status: /** @type {'idle' | 'connecting' | 'open' | 'refused' | 'closed'} */ ('idle'),
     id: /** @type {string | null} */ (null), name: '', notice: '', rtt: 0, cap: 10, level: 'normal',
     snaps: 0, sent: 0, corrections: { n: 0, sum: 0, max: 0, jumps: 0 },
+    /** A line for the HUD for a moment: a sink in the feed, a refusal from the server @type {{ text: string, at: number }} */
+    flash: { text: '', at: -10 },
   };
+  /** How each ship was introduced (`add`), to rebuild it when its captain respawns @type {Map<string, any>} */
+  const info = new Map();
   /** @type {WebSocket | null} */ let ws = null;
   // predT: the sea time the own sloop has been stepped to; predEnd: how far ahead it runs (when an input made now lands on the server)
   let seq = 0, opSeq = 0, predT = /** @type {number | null} */ (null), predEnd = 0, lastSentMs = 0, wanted = false, retry = 0;
@@ -163,7 +174,10 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     else if (m.t === 'snap') snapshot(m);
     else if (m.t === 'result') {
       pending.delete(m.seq);
-      if (!m.ok) engine.events.emit('net:refused', { name: m.name, code: m.code });
+      if (!m.ok) {
+        engine.events.emit('net:refused', { name: m.name, code: m.code });
+        flash(REFUSALS[m.code] ?? '');
+      }
     } else if (m.t === 'refused') {
       Object.assign(state, { status: 'refused', notice: m.text });
       wanted = false;
@@ -181,8 +195,10 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     seaClock.offset = Math.abs(target - seaClock.offset) > 0.5 ? target : seaClock.offset + (target - seaClock.offset) * 0.05;
     for (const id of m.gone ?? []) { ships.remove(id); remote.delete(id); }
     const added = new Map((m.add ?? []).map(a => [a.id, a]));
+    for (const a of m.add ?? []) info.set(a.id, a);
+    const firing = [...pending.values()].some(p => p.name === 'ship.fire');
     for (const e of m.ships) {
-      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz] = e;
+      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield] = e;
       let sh = ships.get(id);
       if (!sh) {
         const a = added.get(id);
@@ -190,6 +206,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
         sh = ships.spawn({ id, kind: a.kind, team: a.team, captain: a.captain, name: a.name, x, z, h, sail, hp });
       }
       Object.assign(sh, { hp, anchored: !!anchored, alive: !!alive, sinkT });
+      if (!(id === state.id && firing)) sh.shield = shield ?? 0;   // a broadside in flight already gave the shield up
       if (id === state.id) reconcile(sh, { x, z, h, speed, sail, rudder, vx, vz }, m.time);
       else {
         const list = remote.get(id) ?? remote.set(id, []).get(id);
@@ -197,7 +214,39 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
         while (list.length > 2 && list[1].T < m.time - 1) list.shift();
       }
     }
+    for (const e of m.ev ?? []) happen(e[0], e[1], m.time);
   }
+
+  /** A sim event from the server, after the ships it names are up to date @param {string} name @param {any} d @param {number} T */
+  function happen(name, d, T) {
+    if (name === 'ball:launch') sea.cannons.mirror.launched(d);
+    else if (name === 'ball:end') sea.cannons.mirror.ended(d);
+    else if (name === 'ship:sunk') feed(d);
+    else if (name === 'player:respawn') respawned(d.id, T);
+    engine.events.emit(name, d);
+  }
+
+  /** A captain is back in port: a new hull (model, lantern) where the server put it, not a wreck gliding there */
+  function respawned(id, T) {
+    const old = ships.get(id), a = info.get(id);
+    if (!old || !a) return;
+    ships.remove(id);
+    const sh = ships.spawn({ id, kind: a.kind, team: a.team, captain: a.captain, name: a.name, x: old.x, z: old.z, h: old.h, hp: old.hp, anchored: old.anchored, sail: 0 });
+    sh.shield = old.shield;
+    if (id === state.id) { predT = null; inputs.length = 0; return; }
+    const list = remote.get(id);
+    if (list) list.splice(0, list.length, { ...list[list.length - 1], T });
+  }
+
+  /** The feed: sinks this captain took part in, and every captain's sink @param {any} d */
+  function feed(d) {
+    const victim = d.id === state.id ? 'you' : d.name, killer = d.credit === state.id ? 'You' : d.creditName;
+    if (d.credit) flash(`${killer} sank ${victim}`);
+    else if (d.id === state.id) flash('You went down');
+  }
+
+  /** @param {string} text */
+  function flash(text) { if (text) state.flash = { text, at: engine.time.now('real') }; }
 
   /** The helm in force at sea time t: the last input made before it */
   function helmAt(t) {
@@ -276,11 +325,12 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
       }
       ships.float(o, dt, now);
     }
+    sea.cannons.mirror.follow(dt);
     if (state.status === 'open' && wall() - lastSentMs > IDLE_MS) send({ t: 'idle' });
   }
 
   /**
-   * Ask the server to run an op as this captain. Anchor drops are also predicted, at the time they land.
+   * Ask the server to run an op as this captain. Anchor drops are also predicted, at the time they land; a broadside's reload and recoil at once.
    * @param {string} name @param {any} args
    */
   function request(name, args) {
@@ -288,6 +338,13 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     const s = ++opSeq;
     if (!send({ t: 'op', seq: s, name, args })) return { ok: false, code: 'offline' };
     pending.set(s, { name, args, L: leadTime(), applied: false });
+    const sh = name === 'ship.fire' ? ships.get(args.ship) : null;
+    if (sh) {
+      const side = sea.cannons.plan(sh, args.x, args.z).side;
+      sh.reload[String(side)] = KINDS[sh.kind].reload;
+      sh.shield = 0;
+      sh.rollV -= side * 0.35;
+    }
     return { ok: true, pending: true, seq: s };
   }
 

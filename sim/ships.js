@@ -5,14 +5,17 @@
 import { waveSample, waveHeight } from './waves.js';
 import { ARENA, PIERS, beach } from './coast.js';
 import { KINDS, hull } from './hulls.js';
+import { safeWaters } from './ports.js';
 
 export { KINDS };
 export const SINK_SECONDS = 7;
+/** PvP rules (the shared sea): seconds a newly moored captain cannot be hurt, and how long a captain's hit earns the credit for a sink */
+export const SHIELD = 60, CREDIT = 30;
 
 /**
  * @typedef {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', captain: string | null, name: string,
  *   x: number, z: number, h: number, speed: number, sail: number, rudder: number, anchored: boolean,
- *   hp: number, maxHp: number, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
+ *   hp: number, maxHp: number, shield: number, lastHit: { by: string, at: number } | null, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
  *   vx: number, vz: number, heave: number, pitch: number, roll: number, pitchV: number, rollV: number, heaveV: number,
  *   ctrl: { throttle: number, turn: number }, length: number, beam: number, height: number, guns: import('./hulls.js').Gun[] }} Ship
  */
@@ -27,8 +30,11 @@ export function hostile(a, b) {
   return !(a.team === 'enemy' && b.team === 'enemy');
 }
 
-/** @param {import('./index.js').Env} env */
-export function createShips(env) {
+/**
+ * @param {import('./index.js').Env} env
+ * @param {{ pvp?: boolean }} [o] pvp: the shared sea's rules: captains in safe waters or under their spawn shield take no damage
+ */
+export function createShips(env, { pvp = false } = {}) {
   /** @type {Ship[]} */ const list = [];
   const previous = new Map();
   const s = { h: 0, gx: 0, gz: 0 };
@@ -36,7 +42,7 @@ export function createShips(env) {
   // ships saved before patrol loops travelled with them
   const OLD_ROUTES = { 'brig-1': 0, 'brig-2': 1, galleon: 2 };
 
-  /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, captain?: string | null, hp?: number, sail?: number, anchored?: boolean, speed?: number, route?: number, leg?: number }} o */
+  /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, captain?: string | null, hp?: number, sail?: number, anchored?: boolean, speed?: number, route?: number, leg?: number, shield?: number }} o */
   function spawn(o) {
     const K = KINDS[o.kind], H = hull(o.kind);
     /** @type {Ship} */
@@ -44,7 +50,7 @@ export function createShips(env) {
       id: o.id, kind: o.kind, team: o.team, name: o.name, captain: o.captain ?? (o.team === 'player' ? o.id : null),
       uid: uid++, route: o.route ?? OLD_ROUTES[o.id] ?? 0, leg: o.leg ?? 0,
       x: o.x, z: o.z, h: o.h, speed: o.speed ?? 0, sail: o.sail ?? 0.5, rudder: 0, anchored: o.anchored ?? false,
-      hp: o.hp ?? K.hp, maxHp: K.hp, alive: (o.hp ?? K.hp) > 0, sinkT: 0, reload: { '1': 0, '-1': 0 },
+      hp: o.hp ?? K.hp, maxHp: K.hp, shield: o.shield ?? 0, lastHit: null, alive: (o.hp ?? K.hp) > 0, sinkT: 0, reload: { '1': 0, '-1': 0 },
       vx: 0, vz: 0, heave: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, heaveV: 0,
       ctrl: { throttle: 0, turn: 0 }, length: H.length, beam: H.beam, height: H.height, guns: H.guns,
     };
@@ -75,14 +81,24 @@ export function createShips(env) {
   /** Forward unit vector (x, z) of a heading */
   const fwdX = h => Math.sin(h), fwdZ = h => Math.cos(h);
 
-  /** Damage: the one place hp goes down @param {Ship} sh @param {number} amount @param {string} by */
+  /** Is this ship out of harm's way under the PvP rules (safe waters, spawn shield)? @param {Ship} sh */
+  const spared = sh => pvp && !!sh.captain && (sh.shield > 0 || !!safeWaters(sh.x, sh.z));
+
+  /**
+   * Damage: the one place hp goes down. `by` is the ship (or 'shore') that did it; a sunk ship's `credit` is the last captain who hit it within
+   * CREDIT seconds, so a captain who wore a ship down still gets it when the shore or a bot finishes it.
+   * @param {Ship} sh @param {number} amount @param {string} by
+   */
   function damage(sh, amount, by) {
-    if (!sh.alive) return;
+    if (!sh.alive || spared(sh)) return;
     sh.hp = Math.max(0, sh.hp - amount);
+    const now = env.now();
+    if (get(by)?.captain === by && by !== sh.id) sh.lastHit = { by, at: now };
     env.events.emit('ship:hit', { id: sh.id, amount, by, hp: sh.hp });
     if (sh.hp <= 0) {
       sh.alive = false; sh.sinkT = 0;
-      env.events.emit('ship:sunk', { id: sh.id, by });
+      const credit = sh.lastHit && now - sh.lastHit.at <= CREDIT ? sh.lastHit.by : null;
+      env.events.emit('ship:sunk', { id: sh.id, by, credit });
     }
   }
 
@@ -99,6 +115,7 @@ export function createShips(env) {
   function move(sh, dt, t) {
     const K = KINDS[sh.kind];
     for (const side of ['1', '-1']) sh.reload[side] = Math.max(0, sh.reload[side] - dt);
+    if (sh.shield > 0) sh.shield = Math.max(0, sh.shield - dt);
 
     if (sh.alive) {
       // sails: the throttle trims them; anchor down keeps them furled
@@ -227,7 +244,7 @@ export function createShips(env) {
   };
 
   const api = {
-    list, spawn, remove, clear, damage, repair, fixed, stepOne, float, get, mine, ops,
+    list, spawn, remove, clear, damage, repair, fixed, stepOne, float, get, mine, ops, spared,
     /** The captain this machine plays: 'player' in single-player, the captain's id online. The server has none. */
     local: 'player',
     /** This machine's captain's ship (tools, tests, the HUD, the helm). The server never asks for it. */

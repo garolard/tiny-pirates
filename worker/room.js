@@ -5,7 +5,7 @@
 //
 // Free plan guard: incoming messages are counted per UTC day (a join counts as one request = 20 messages). At 80% of the daily budget every
 // captain's input cap halves; at 95% new captains are turned away until 00:00 UTC and those sailing keep sailing.
-import { createSea } from '../sim/index.js';
+import { createSea, ONLINE_OPS } from '../sim/index.js';
 import { createRandom } from '../sim/rand.js';
 import { createWind } from '../sim/wind.js';
 import { createSky } from '../sim/weather.js';
@@ -21,8 +21,11 @@ export const CAP = 10, CAP_SAVING = 5;   // messages a second per captain, norma
 const SILENT_MS = 180_000;               // a captain heard from for this long is dropped
 const ENV_EVERY = 10;                    // seconds between env refreshes (clock and wind drift)
 const FLUSH_EVERY = 60_000;              // ms between writes of the day's count
-/** Ops a captain may request online, so far (docs/design/online.md phases 3-4 add the rest) */
-export const ONLINE_OPS = new Set(['ship.anchor']);
+/** The enemy fleet for this many captains: none for an empty sea, then 3 and one more for every 3 captains, at most 8 (user's cap) @param {number} n */
+export const fleetFor = n => n ? Math.min(8, 3 + Math.floor(n / 3)) : 0;
+/** Sim events the captains near them are told, in their snapshot's `ev` list */
+const FORWARD = ['ball:launch', 'ball:end', 'ship:hit', 'ship:sunk', 'player:respawn'];
+export { ONLINE_OPS };
 
 /** A captain's public id from its secret token: never the token itself, which travels only in the join @param {string} token */
 export async function captainIdOf(token) {
@@ -39,18 +42,21 @@ export function cleanName(raw) {
 export const validToken = t => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
 
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+/** An event's data with numbers to the millimetre (arrays too): a third of the bytes of full doubles @param {any} d */
+const roundAll = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'number' ? r3(v) : Array.isArray(v) ? v.map(r3) : v]));
 
 /**
  * @typedef {{ send(text: string): void, close(code: number, reason: string): void }} Link
  * @typedef {{ id: string, name: string, link: Link, known: Set<string>, ack: number, echo: number | null, heardAt: number,
- *   echoAt?: number, window: number, count: number, dropped: number, open: boolean }} Captain
+ *   echoAt?: number, window: number, count: number, dropped: number, open: boolean, ev: any[], balls: Set<number> }} Captain
  */
 
 /**
- * @param {{ now?: () => number, seed?: number, storage?: { get(day: string): number, put(day: string, n: number): void } }} [o]
- *   now: wall-clock ms; storage: the day's message count (SQLite in the Durable Object)
+ * @param {{ now?: () => number, seed?: number, storage?: { get(day: string): number, put(day: string, n: number): void },
+ *   fleet?: (captains: number) => number, shoreGuns?: boolean }} [o]
+ *   now: wall-clock ms; storage: the day's message count (SQLite in the Durable Object); fleet, shoreGuns: tests turn the enemies off
  */
-export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, storage = memoryCounter() } = {}) {
+export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, storage = memoryCounter(), fleet = fleetFor, shoreGuns = true } = {}) {
   // the sea, on its own clock: `t` seconds since this room began
   let t = 0;
   const subs = {};
@@ -66,7 +72,31 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
   const sea = createSea({
     random, now: () => t, dt: () => STEP, weather: sky, wind, events, land: createLand(),
     bag: actor => bags.get(actor) ?? bags.set(actor, createBag()).get(actor),
-  }, { fleet: () => 0, shoreGuns: false });   // phase 2: captains only; the fleet and the guns come with phase 3
+  }, { fleet: () => fleet(captains.size), shoreGuns, pvp: true });
+  /** Sinks per captain id (this room's life; phase 5 stores them) */
+  const tally = new Map();
+  events.on('ship:sunk', ({ credit }) => { if (credit) tally.set(credit, (tally.get(credit) ?? 0) + 1); });
+
+  // events go to the captains who can see them; a ball's end only to those told of its launch
+  const near = (c, x, z) => { const own = sea.ships.get(c.id); return !own || Math.hypot(own.x - x, own.z - z) <= VIEW + 40; };
+  const shipAt = id => sea.ships.get(id);
+  for (const name of FORWARD) events.on(name, data => {
+    const d = roundAll(data);
+    // a sink names both sides, so the feed can tell captains out of view
+    if (name === 'ship:sunk') Object.assign(d, { name: shipAt(data.id)?.name ?? '', creditName: data.credit ? captains.get(data.credit)?.name ?? shipAt(data.credit)?.name ?? '' : '' });
+    for (const c of captains.values()) {
+      if (name === 'ball:launch') { if (!near(c, data.x, data.z)) continue; c.balls.add(data.id); }
+      else if (name === 'ball:end') { if (!c.balls.delete(data.id)) continue; }
+      else if (name === 'ship:sunk') {   // everyone hears of a captain's sink (the feed); other sinks only nearby
+        const sh = shipAt(data.id);
+        if (!sh?.captain && !data.credit && (!sh || !near(c, sh.x, sh.z))) continue;
+      } else {
+        const sh = shipAt(data.id);
+        if (data.id !== c.id && (!sh || !near(c, sh.x, sh.z))) continue;
+      }
+      c.ev.push([name, d]);
+    }
+  });
 
   // the free-plan guard
   const guard = { day: '', messages: 0, flushedAt: now(), dirty: false };
@@ -126,9 +156,12 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     if (no) { stats.refused++; return { ok: false, ...no }; }
     if (back) { back.open = false; back.link.close(4000, 'replaced'); }
     /** @type {Captain} */
-    const c = { id, name, link, known: new Set(), ack: 0, echo: null, heardAt: now(), window: now(), count: 0, dropped: 0, open: true };
+    const c = { id, name, link, known: new Set(), ack: 0, echo: null, heardAt: now(), window: now(), count: 0, dropped: 0, open: true, ev: [], balls: new Set() };
     captains.set(id, c);
     if (!sea.ships.get(id)) sea.battle.moor(id, name);
+    // a fresh sea puts its fleet out at once; after that it grows one ship every 30 s (sim/battle.js)
+    const enemies = () => sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length;
+    if (!enemies()) while (enemies() < fleet(captains.size) && sea.battle.reinforce()) { /* one more */ }
     link.send(JSON.stringify({ ...envMessage(), t: 'welcome', id, name, view: VIEW, step: STEP }));
     return { ok: true, captain: c };
   }
@@ -200,11 +233,13 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
       seen.add(sh.id);
       if (!c.known.has(sh.id)) { c.known.add(sh.id); add.push({ id: sh.id, kind: sh.kind, team: sh.team, captain: sh.captain, name: sh.name }); }
       ships.push([sh.id, r2(sh.x), r2(sh.z), r3(sh.h), r3(sh.speed), r3(sh.sail), r3(sh.rudder), r2(sh.hp), sh.anchored ? 1 : 0, sh.alive ? 1 : 0,
-        r2(sh.sinkT), r3(sh.vx), r3(sh.vz)]);
+        r2(sh.sinkT), r3(sh.vx), r3(sh.vz), Math.ceil(sh.shield)]);
     }
     for (const id of c.known) if (!seen.has(id)) { c.known.delete(id); gone.push(id); }
     const echo = c.echo === null ? null : [c.echo, now() - (c.echoAt ?? now())];
-    return JSON.stringify({ t: 'snap', time: r3(t), ack: c.ack, echo, ships, ...(add.length ? { add } : {}), ...(gone.length ? { gone } : {}) });
+    const ev = c.ev.splice(0);
+    return JSON.stringify({ t: 'snap', time: r3(t), ack: c.ack, echo, ships, ...(add.length ? { add } : {}), ...(gone.length ? { gone } : {}),
+      ...(ev.length ? { ev } : {}) });
   }
 
   /** One sim step, and the clock, wind and weather the captains follow */
@@ -238,7 +273,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
   function report() {
     const secs = (now() - stats.startedAt) / 1000;
     return {
-      captains: captains.size, seaSeconds: +t.toFixed(2), stepsPerSecond: secs ? +(stats.steps / secs).toFixed(1) : 0, worstGapMs: stats.worstGapMs,
+      captains: captains.size, enemies: sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length, sinks: Object.fromEntries(tally), seaSeconds: +t.toFixed(2), stepsPerSecond: secs ? +(stats.steps / secs).toFixed(1) : 0, worstGapMs: stats.worstGapMs,
       inMessages: stats.inMessages, dropped: stats.dropped, refused: stats.refused,
       guard: { day: guard.day, messages: guard.messages, budget: BUDGET, used: +used().toFixed(4), level: level(), cap: cap() },
       weather: sky.name, day: +sky.timeOfDay.toFixed(4), wind: wind.describe(),

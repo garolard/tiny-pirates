@@ -3,7 +3,7 @@
 // the sea never runs out of enemies, and a sunk captain wakes moored in a random safe port with half a hull, an empty hold and no gold.
 // A new sea puts `fleet` enemies on patrol loops far from every captain; a sunk enemy is replaced a while later.
 import { PORTS, SAFE, safeWaters } from './ports.js';
-import { KINDS, SINK_SECONDS } from './ships.js';
+import { KINDS, SINK_SECONDS, SHIELD } from './ships.js';
 import { ROUTES } from './routes.js';
 import { beach } from './coast.js';
 import { hull } from './hulls.js';
@@ -20,24 +20,27 @@ const NAMES = ['Santa Rosa', 'San Telmo', 'Esperanza', 'Candelaria', 'La Paloma'
 
 /**
  * @param {import('./index.js').Env} env
- * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, cannons: any, bots: any, fleet?: () => number }} deps
+ * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, cannons: any, bots: any, fleet?: () => number, pvp?: boolean }} deps  pvp: captains moor under a spawn shield
  */
-export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SIZE }) {
+export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SIZE, pvp = false }) {
   const state = { wait: RESPAWN, spawned: 0 };
 
   /**
    * A captain's sloop, anchored inside a port's buoys with its bow to open water. Its id is the captain's id. The port is the one where most
-   * other captains are (online, so players find each other; the chart does not show them), else a random one.
+   * other captains are, else the one nearest any captain at sea (online, so players find each other: the chart does not show them), else a
+   * random one.
    * @param {string} captain @param {string} name @param {number} [hp]
    */
   function moor(captain, name, hp = KINDS.sloop.hp) {
     const others = ships.list.filter(s => s.captain && s.captain !== captain && s.alive);
     const near = p => others.filter(s => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z) < SAFE * 3).length;
+    const reach = p => Math.min(...others.map(s => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z)));
     const best = Math.max(...PORTS.map(near));
-    const crowd = PORTS.filter(p => near(p) === best);   // every port when no other captain is in one
+    const crowd = best > 0 ? PORTS.filter(p => near(p) === best)
+      : others.length ? [PORTS.reduce((a, p) => reach(p) < reach(a) ? p : a)] : PORTS;
     // a free berth at the crowded port, else a free one anywhere, else any (hulls then push apart)
     const b = env.random.pick([room(berths(crowd)), room(berths(PORTS)), berths(crowd)].find(list => list.length));
-    return ships.spawn({ id: captain, captain, kind: 'sloop', team: 'player', name, x: b.x, z: b.z, h: b.h, sail: 0, anchored: true, hp });
+    return ships.spawn({ id: captain, captain, kind: 'sloop', team: 'player', name, x: b.x, z: b.z, h: b.h, sail: 0, anchored: true, hp, shield: pvp ? SHIELD : 0 });
   }
 
   /** Berths of these ports: each anchorage and a ring BERTH_ROOM around it (inside MOOR), pushed off the land @param {typeof PORTS} ports */

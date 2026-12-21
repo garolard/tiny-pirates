@@ -6,6 +6,7 @@
 import { waveHeight } from './waves.js';
 import { BATTERIES, GUN_HEIGHT } from './coast.js';
 import { KINDS, hostile } from './ships.js';
+import { safeWaters } from './ports.js';
 
 export const MUZZLE = 27;        // m/s
 export const RANGE = { min: 8, max: 58 };
@@ -19,8 +20,11 @@ export const SHORE = { RELOAD: 6, SPEED: 22, BARREL: 2.75, NEAR: 6, FAR: 38 };
  *   life: number, dmg: number }} Ball
  */
 
-/** @param {import('./index.js').Env} env @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, shoreGuns?: boolean }} deps */
-export function createCannons(env, { ships, shoreGuns = true }) {
+/**
+ * @param {import('./index.js').Env} env
+ * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, shoreGuns?: boolean, pvp?: boolean }} deps  pvp: captains cannot fire from safe waters
+ */
+export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
   /** @type {Ball[]} */ const flying = [];
   let serial = 0;
   const balls = {
@@ -29,12 +33,12 @@ export function createCannons(env, { ships, shoreGuns = true }) {
     /** @param {number} id */ get: id => flying.find(b => b.id === id) ?? null,
     /**
      * A ball in the air. owner: the firing ship's uid (-1 = a shore gun); its team decides whom it can hurt.
-     * @param {{ x: number, y: number, z: number, vx: number, vy: number, vz: number, owner: number, life?: number, dmg?: number }} o
+     * @param {{ x: number, y: number, z: number, vx: number, vy: number, vz: number, owner: number, life?: number, dmg?: number, id?: number }} o
      */
     spawn(o) {
       const shooter = ships.list.find(s => s.uid === o.owner);
       /** @type {Ball} */
-      const b = { id: ++serial, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, owner: o.owner, team: shooter?.team ?? 'enemy',
+      const b = { id: o.id ?? ++serial, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, owner: o.owner, team: shooter?.team ?? 'enemy',
         by: shooter?.id ?? 'shore', life: o.life ?? BALL_LIFE, dmg: o.dmg ?? 0 };
       flying.push(b);
       return b;
@@ -56,7 +60,7 @@ export function createCannons(env, { ships, shoreGuns = true }) {
   const hitsLand = (x, y, z) => env.land.overlap([x, Math.max(0, y), z], { radius: 0.14 });
 
   function defendCoast(dt) {
-    const targets = ships.list.filter(sh => sh.captain && sh.alive && hostile(null, sh));
+    const targets = ships.list.filter(sh => sh.captain && sh.alive && hostile(null, sh) && !ships.spared(sh));   // no shots wasted on the spared
     if (!targets.length) return;
     const { RELOAD, SPEED, BARREL, NEAR, FAR } = SHORE;
     for (const b of shore) {
@@ -138,6 +142,7 @@ export function createCannons(env, { ships, shoreGuns = true }) {
   function canFire(sh, x, z) {
     if (!sh) return 'noShip';
     if (!sh.alive) return 'sunk';
+    if (pvp && sh.captain && safeWaters(sh.x, sh.z)) return 'safeWaters';
     const p = plan(sh, x, z);
     return sh.reload[String(p.side)] > 0 ? 'reloading' : true;
   }
@@ -146,6 +151,7 @@ export function createCannons(env, { ships, shoreGuns = true }) {
   function fire(sh, x, z) {
     const p = plan(sh, x, z, { spread: true });
     sh.reload[String(p.side)] = KINDS[sh.kind].reload;
+    sh.shield = 0;   // a captain who fires gives up the spawn shield
     p.guns.forEach(g => queue.push({ at: clock + g.delay + env.random.next() * 0.04, ship: sh, gun: g.gun, v: g.v }));
     sh.rollV -= p.side * 0.35;   // recoil heels the ship away from the guns
     env.events.emit('ship:fire', { id: sh.id, side: p.side, x: p.aimX, z: p.aimZ });
@@ -162,7 +168,8 @@ export function createCannons(env, { ships, shoreGuns = true }) {
         return typeof sh === 'string' ? sh : canFire(sh, x, z);
       },
       run: ({ ship, x, z }) => fire(ships.get(ship), x, z),
-      reasons: { noShip: 'No such ship', notYours: 'Not your ship', sunk: 'The ship has sunk', reloading: 'That side is still reloading' },
+      reasons: { noShip: 'No such ship', notYours: 'Not your ship', sunk: 'The ship has sunk', reloading: 'That side is still reloading',
+        safeWaters: 'No firing in safe waters' },
     },
   };
 
@@ -227,5 +234,36 @@ export function createCannons(env, { ships, shoreGuns = true }) {
     for (const b of shore) Object.assign(b, { reload: 2.5, yaw: b.bearing, pitch: 0 });
   }
 
-  return { plan, trace, hitsLand, canFire, fire, fixed, clear, balls, shore, ops, RANGE };
+  /**
+   * A mirror of the server's balls, for a browser on the shared sea: launched / ended follow the server's ball:launch / ball:end, and follow(dt)
+   * flies them under gravity for the picture. The server alone decides where a ball ends and what it hits.
+   */
+  const mirror = {
+    /** @param {{ id: number, x: number, y: number, z: number, v: number[], shore?: boolean }} e */
+    launched(e) {
+      if (balls.get(e.id)) return;
+      flying.push({ id: e.id, x: e.x, y: e.y, z: e.z, vx: e.v[0], vy: e.v[1], vz: e.v[2], owner: -2, team: 'mirror', by: '', life: BALL_LIFE + 2, dmg: 0 });
+      if (!e.shore) return;
+      // the battery that fired turns its barrel to the shot and recoils
+      const v = e.v, b = shore.reduce((a, s) => Math.hypot(s.x - e.x, s.z - e.z) < Math.hypot(a.x - e.x, a.z - e.z) ? s : a);
+      Object.assign(b, { yaw: Math.atan2(v[0], v[2]), pitch: Math.atan2(v[1], Math.hypot(v[0], v[2])), reload: SHORE.RELOAD });
+    },
+    /** @param {{ id: number, x: number, y: number, z: number }} e */
+    ended(e) {
+      const i = flying.findIndex(b => b.id === e.id);
+      if (i >= 0) flying.splice(i, 1);
+    },
+    /** @param {number} dt */
+    follow(dt) {
+      for (const b of shore) b.reload = Math.max(0, b.reload - dt);
+      for (let i = flying.length - 1; i >= 0; i--) {
+        const b = flying[i];
+        b.vy -= GRAVITY * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+        if ((b.life -= dt) <= 0 || b.y < -4) flying.splice(i, 1);   // its end never came (out of view): let it go quietly
+      }
+    },
+  };
+
+  return { plan, trace, hitsLand, canFire, fire, fixed, clear, balls, shore, ops, mirror, RANGE };
 }
