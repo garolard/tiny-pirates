@@ -1,4 +1,4 @@
-# pirates: design
+# Tiny Pirates: design
 
 <!-- Keep under 12 KB. Put details in docs/design/<system>.md.
      Update with gameplay and run npm run map. -->

@@ -8,7 +8,7 @@
 }
 .threedog-title-name {
   width: var(--art);
-  height: calc(var(--art) * .51);
+  height: calc(var(--art) * .6);
   background: url('/colors.svg') center top / 39% auto no-repeat, url('/pirates.svg') center bottom / contain no-repeat;
   color: transparent;
   filter: drop-shadow(0 5px 0 #06132a66);
