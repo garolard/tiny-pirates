@@ -142,6 +142,11 @@
 .pz-panel.pz-port { left:50%; bottom:var(--pad); transform:translateX(-50%); text-align:center; padding:7px 14px; display:grid; gap:4px; }
 .pz-port kbd { display:inline-block; padding:1px 4px; background:#284258; border-bottom:2px solid #577487; color:var(--gold); font:bold 11px monospace; }
 .pz-port span { font-weight:600; color:#d6ecf3; }
+.pz-port button {
+  pointer-events:auto; touch-action:manipulation; min-width:120px; min-height:40px; cursor:pointer; font:bold 14px Georgia,serif;
+  text-transform:uppercase; letter-spacing:.1em; color:#341d20; background:#ffc75b; border:2px solid #071328; text-shadow:none;
+  box-shadow:inset 0 3px #fff3a4, inset 0 -4px #c46b2d;
+}
 /* The commerce screen (game/ports.js, an engine window) */
 .threedog-win.pz-commerce { width:min(640px,94vw); max-width:none; max-height:90vh; overflow:auto; }
 .pz-commerce .pz-trade { font:600 13px/1.3 system-ui,sans-serif; }
@@ -177,7 +182,10 @@ body .threedog-stick[hidden] { display:none; }
 /* The aim readout and the port panel move above the sticks where the screen is too narrow to fit them between. */
 @media(pointer:coarse) and (max-width:750px) {
   .pz-panel.pz-port, .pz-hud .pz-help { bottom:244px; }
-  .pz-hud:has(#pz-port:not([style*="none"])) :is(.pz-help, .pz-msg) { bottom:306px; }
+  .pz-hud:has(#pz-port:not([style*="none"])) :is(.pz-help, .pz-msg) { bottom:336px; }
+}
+@media(pointer:coarse) and (min-width:751px) {
+  .pz-hud:has(#pz-port button) :is(.pz-help, .pz-msg) { bottom:calc(var(--pad) + 88px); }
 }
 .pz-touch button {
   width:52px; height:52px; display:grid; place-items:center; padding:0; touch-action:manipulation; cursor:pointer;

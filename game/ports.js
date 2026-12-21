@@ -188,8 +188,10 @@ export function createPorts(engine, { ships }) {
   // Dropping anchor inside a port's buoys opens the market; T opens it again while moored.
   engine.events.on('ship:anchor', ({ id, anchored }) => { if (anchored && id === ships.player?.id && moored()) screen.toggle(true); });
   function frame() {
-    if (engine.input.enabled && engine.input.pressed('trade') && moored()) screen.toggle(true);
+    if (engine.input.enabled && engine.input.pressed('trade')) trade();
   }
+  /** Open the market, if the sloop is moored */
+  function trade() { if (moored()) screen.toggle(true); }
 
   engine.describe.add('ports', () => {
     const sh = ships.player, p = moored(), near = sh ? safeWaters(sh.x, sh.z) : null;
@@ -197,7 +199,7 @@ export function createPorts(engine, { ships }) {
   });
 
   return {
-    frame, moored, screen, list: PORTS,
+    frame, moored, trade, screen, list: PORTS,
     /** The port whose safe waters the sloop is in, or null */
     get near() { const sh = ships.player; return sh?.alive ? safeWaters(sh.x, sh.z) : null; },
   };

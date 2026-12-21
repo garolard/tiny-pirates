@@ -56,6 +56,10 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
   $('pz-hpbar').innerHTML = '<i class="pz-seg"></i>'.repeat(SEGS);
   $('pz-again').addEventListener('click', () => engine.ops.run('battle.restart', {}, { source: 'player' }), { signal: engine.signal });
 
+  $('pz-port').addEventListener('click', ev => {
+    if (/** @type {HTMLElement} */ (ev.target).closest('button') && engine.input.enabled) ports.trade();
+  }, { signal: engine.signal });
+
   /** @type {Map<string, { el: HTMLElement, bar: HTMLElement, arrow: HTMLElement }>} */
   const foes = new Map();
   const v = new THREE.Vector3();
@@ -152,8 +156,11 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
 
     // In a safe port's waters: how to moor, or how to trade once moored
     const near = ports.near, moored = ports.moored();
-    const portText = !near ? '' : moored ? `<b>${moored.name}</b><span>Moored · <kbd>${label('trade')}</kbd> trade · <kbd>${label('anchor')}</kbd> weigh anchor</span>`
-      : `<b>${near.name}</b><span>Safe waters · <kbd>${label('anchor')}</kbd> drop anchor inside the buoys to trade</span>`;
+    // Touch has no keys to name: a Trade button instead (the anchor has its own on the right edge).
+    const touch = engine.input.touch, cap = action => touch ? '' : `<kbd>${label(action)}</kbd> `;
+    const portText = !near ? ''
+      : !moored ? `<b>${near.name}</b><span>Safe waters · ${cap('anchor')}drop anchor inside the buoys to trade</span>`
+      : `<b>${moored.name}</b>` + (touch ? '<button type="button">Trade</button>' : `<span>Moored · ${cap('trade')}trade · ${cap('anchor')}weigh anchor</span>`);
     if (portText !== lastPort) { $('pz-port').innerHTML = portText; $('pz-port').style.display = portText ? '' : 'none'; lastPort = portText; }
 
     // a refused shot or a full hold says why, briefly
