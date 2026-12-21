@@ -167,9 +167,9 @@ export function createCannons(engine, { ships, fx }) {
   });
 
   /** fixed step: fire the queued guns of a volley */
-  function fixed(dt, over) {
+  function fixed(dt) {
     clock += dt;
-    if (!over) defendCoast(dt);
+    defendCoast(dt);
     for (let i = queue.length - 1; i >= 0; i--) {
       const q = queue[i];
       if (q.at > clock) continue;

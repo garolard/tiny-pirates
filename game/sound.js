@@ -117,7 +117,7 @@ export function createSound(engine, ships) {
     ending?.stop({ fade: 0.1 });
     engine.audio.playSfx('bell', { bus: 'ui' });
   });
-  engine.events.on('battle:lost', () => { ending = engine.audio.playSfx('result', { bus: 'music' }); });
+  engine.events.on('ship:sunk', ({ id }) => { if (id === 'player') ending = engine.audio.playSfx('result', { bus: 'music' }); });
   engine.events.on('loot:take', ({ got }) => engine.audio.playSfx('coins', { params: { gold: !!got.gold } }));
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {

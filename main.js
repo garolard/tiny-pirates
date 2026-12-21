@@ -1,7 +1,7 @@
 // @ts-check
 // pirates: a pixel-art sea battle. One sloop (yours) against a small enemy squadron on a living sea; waves move every hull and every shot.
 // Systems (game/): waves (the sea's shape), wind (direction; speeds ships running before it), ships (state, motion, buoyancy, saves), cannons (broadsides, balls), player (helm + aim), bots (captains),
-// battle (fleet and its reinforcements, lose, restart), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), loot (floating barrels, crates, chests), hold (I: the ship window), ports (safe trading posts: market and shipwright). Land: archipelago (islands), coast (colliders, batteries). Picture (picture/): sea shader, voxel ships, lights, posterize.
+// battle (fleet and its reinforcements, respawn), fx (voxel foam, splashes, smoke), hud, map (M: the sea chart), loot (floating barrels, crates, chests), hold (I: the ship window), ports (safe trading posts: market and shipwright). Land: archipelago (islands), coast (colliders, batteries). Picture (picture/): sea shader, voxel ships, lights, posterize.
 // Wired: start screen (Continue / Start), autosave, Esc = pause + settings.
 import { createEngine, world, calendar, weather, colliders, lightPool, ambience, settings, swarm, content, inventory, followRig, THREE } from 'threedog';
 import data from './content/index.js';
@@ -68,12 +68,12 @@ const battle = createBattle(engine, { ships, cannons, bots, fx });
 const loot = createLoot(engine, { ships, fx });
 createHold(engine, { ships, loot });
 const ports = createPorts(engine, { ships });
-const hud = createHud(engine, { ships, battle, player, loot, ports });
+const hud = createHud(engine, { ships, player, loot, ports });
 const chart = createMap(engine, { ships });
 const touch = createTouch(engine, { ships, player, chart });
 
 // one fixed step, in order: who steers, then the ships move and haul in loot, then the guns fire, then the battle is judged
-engine.onFixed(dt => { player.fixed(battle.state.over); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt, battle.state.over); battle.fixed(dt); });
+engine.onFixed(dt => { player.fixed(); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt); battle.fixed(dt); });
 engine.onFrame(() => { ships.frame(); player.frame(); hud.frame(); chart.frame(); ports.frame(); touch.frame(); });
 
 // camera: a fixed tilted orthographic view, pixel-snapped, following a point a little ahead of the player's bow (it does not bob with the hull)
@@ -96,6 +96,7 @@ function focusPlayer() {
   if (ships.player) focus.position.set(ships.player.x, 0, ships.player.z);
 }
 engine.events.on('session:start', focusPlayer);
+engine.events.on('player:respawn', focusPlayer);
 
 battle.setup();   // prime the fleet for tools; Start / Continue restore it through session:start or the save
 focusPlayer();    // ?play can start the session before the listener above is registered

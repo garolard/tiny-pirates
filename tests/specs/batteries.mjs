@@ -14,23 +14,25 @@ export const specs = [{
       await __t.until(() => !flashing() && !engine.picture.sea.flash.w, 1000);
       watch.remove();
       const gun = engine.scene.getObjectByName('shore-gun-0');
-      cannons.fixed(1, false);
+      cannons.fixed(1);
       const reload = cannons.balls.count;
-      cannons.fixed(6, true);
+      sh.alive = false;
+      cannons.fixed(6);
+      sh.alive = true;
       const over = cannons.balls.count;
       const wall = engine.colliders.add({ shape: 'box', position: { x: 4, z: -5 }, size: [2, 8, 8], y: 0 });
-      cannons.fixed(6, false);
+      cannons.fixed(6);
       const blocked = cannons.balls.count;
       wall.remove();
       // Off the first island battery, 15 m out along the way it faces.
       const tower = engine.scene.getObjectByName('bastion-2'), b = tower.rotation.y;
       Object.assign(sh, { x: tower.position.x + Math.sin(b) * 15, z: tower.position.z + Math.cos(b) * 15 });
-      cannons.fixed(1 / 60, false);
+      cannons.fixed(1 / 60);
       return { hit, lit, angle: gun.rotation.x, reload, over, blocked, outer: cannons.balls.count };
     });
     check('Flash and water reflection appear and fade together', result.lit, result);
     check('Harbor gun depresses and hits an exposed ship', result.angle > 0 && result.hit?.id === 'player', result);
-    check('No extra shots during reload or once the battle is over', !result.reload && !result.over, result);
+    check('No extra shots during reload or once the sloop is sunk', !result.reload && !result.over, result);
     check('Guns hold fire behind cover', !result.blocked, result);
     check('Approaching an armed island draws fire', result.outer === 1, result);
   },

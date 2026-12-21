@@ -9,11 +9,11 @@
 
 **Not doing**: tacking limits or no-go zones (wind only trims top speed) · boarding / melee · port management or upgrades, stock that runs out, discovery or fog on the chart · ammo types.
 
-**Done for this version**: one sloop against up to five enemy ships on an open archipelago 880 m across, with no victory or fixed ending; a new game starts at a safe port; WASD helm, E anchor, M sea chart, I ship window (ship state and hold), hold/release mouse broadsides with a preview; floating loot to haul aboard; four safe ports to trade and repair at; waves move every hull and shot; a sunk banner with restart; shot-checked in landscape.
+**Done for this version**: one sloop against up to five enemy ships on an open archipelago 880 m across, with no victory or fixed ending; a new game starts at a safe port; WASD helm, E anchor, M sea chart, I ship window (ship state and hold), hold/release mouse broadsides with a preview; floating loot to haul aboard; four safe ports to trade and repair at; waves move every hull and shot; sunk means respawn, no game over; shot-checked in landscape.
 
 **Core loop**: ride the wind to explore (hauling in flotsam) or intercept a patrol → turn to bring a side to bear → hold mouse to aim (arc + landing rings accounting for gun stagger and the moving surface) → release a staggered broadside → turn the other side toward the enemy or pull away to escape → sail through the wreck's cargo; patch the hull with planks → anchor at a safe port to sell cargo, buy goods to carry elsewhere and pay for repairs.
 
-**Why this version**: the archipelago gives the captain room to choose when to fight. Checked with a scenario (anchor), specs (escape, lose, reinforcements) and live shots.
+**Why this version**: the archipelago gives the captain room to choose when to fight. Checked by scenario, specs and live shots.
 
 **Pillars**
 - The sea is alive: waves lift, tilt and push every ship and decide where balls splash.
@@ -64,7 +64,7 @@ Picture intent (optional): saturated, dark-nights
 | Cannons | Broadside solution (`plan`), op `ship.fire`, staggered guns, roll changes elevation, swarm balls hit/splash | game/cannons.js |
 | Player | Helm keys, op `ship.anchor`, mouse aim preview | game/player.js |
 | Bots | Enemies sail one of eight patrol loops round the archipelago at one-third sail. Each captain gives chase within 58 m, closes at 85% sail and resumes the interrupted route beyond 76 m (picked, not asked). In combat they circle at preferred range, avoid shooting through land and lead with errors from distance and roll. Saves keep pursuit and the next waypoint. | game/bots.js, game/battle.js |
-| Battle | No victory: up to five enemies (brigs, one galleon). A sunk one leaves the sea once under, and 30 s later another puts to sea on a random loop, at least 150 m from the sloop and outside safe waters. A new game moors the sloop, anchored, in a random safe port. Losing shows a banner; op `battle.restart`, describe `battle` (delay, distance and random port picked, not asked). | game/battle.js |
+| Battle | No victory: up to five enemies (brigs, one galleon). A sunk one leaves the sea once under, and 30 s later another puts to sea on a random loop, at least 150 m from the sloop and outside safe waters. A new game moors the sloop, anchored, in a random safe port. A sunk sloop (7 s going under) wakes moored at a random safe port: half hull, no gold, empty hold. Describe `battle` (picked, not asked: delay, distance). | game/battle.js |
 | Sound | Synthesized wind, rain, water, harbor birds by day and crickets at night, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and a short musical ending when sunk (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel weather icons, ship clock, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 

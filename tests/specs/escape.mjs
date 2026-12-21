@@ -36,9 +36,9 @@ export const specs = [{
       engine.input.simulate('moveForward', true); engine.dev.step(17); engine.input.simulate('moveForward', false);
       const chasing = engine.describe().bots.galleon.chasing;
       engine.ops.run('ship.anchor', { ship: 'player' });
-      for (let i = 0; i < 400 && !battle.state.over; i++) engine.dev.step(1);
-      return { chasing, over: battle.state.over, alive: ships.player.alive };
+      for (let i = 0; i < 400 && ships.player.alive; i++) engine.dev.step(1);
+      return { chasing, alive: ships.player.alive };
     })()`);
-    check('The galleon sinks an anchored sloop', r.chasing && r.over === 'lost' && !r.alive, r);
+    check('The galleon sinks an anchored sloop', r.chasing && !r.alive, r);
   },
 }];

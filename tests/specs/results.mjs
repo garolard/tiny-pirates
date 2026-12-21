@@ -13,7 +13,7 @@ export const specs = [{
       engine.dev.halt();
       for (const sh of [...ships.list]) if (sh.team === 'enemy') ships.damage(sh, sh.hp, 'test');
       engine.dev.step(8);
-      const wrecks = ships.list.length - 1, over = battle.state.over;
+      const wrecks = ships.list.length - 1, alive = ships.player.alive;
       const counts = [], near = [];
       for (let i = 0; i < 6; i++) {
         const known = new Set(ships.list);
@@ -22,22 +22,32 @@ export const specs = [{
         counts.push(ships.list.filter(s => s.team === 'enemy' && s.alive).length);
         for (const s of ships.list) if (!known.has(s)) near.push(Math.hypot(s.x - ships.player.x, s.z - ships.player.z));
       }
-      return { wrecks, over, counts, near: Math.min(...near), ids: new Set(ships.list.map(s => s.id)).size, total: ships.list.length };
+      return { wrecks, alive, counts, near: Math.min(...near), ids: new Set(ships.list.map(s => s.id)).size, total: ships.list.length };
     });
-    check('No victory, and wrecks leave the sea', after.over === null && after.wrecks === 0, after);
+    check('No victory, and wrecks leave the sea', after.alive && after.wrecks === 0, after);
     check('Enemies return one at a time up to five, far from the sloop', after.counts.join() === '1,2,3,4,5,5' && after.near >= 140 && after.ids === after.total, after);
 
   },
 }, {
-  name: 'Losing shows the banner; sailing again restores the fleet',
+  name: 'A sunk sloop wakes moored in a safe port, with half a hull and nothing aboard, and the sea carries on',
   url: '/?fresh=1&play=1',
   async run({ check, ev, frames, page }) {
-    await ev(() => { ships.damage(ships.player, ships.player.hp, 'test'); });
+    await ev(() => {
+      const bag = engine.inventory.of();
+      bag.change('gold', 25, { silent: true }); bag.change('rum', 2, { silent: true });
+      ships.damage(ships.player, ships.player.hp, 'test');
+    });
     await frames(3);
-    check('SUNK!', await page.locator('#pz-banner').isVisible() && await page.locator('#pz-banner-t').textContent() === 'SUNK!');
-    await page.locator('#pz-again').click({ timeout: 3000 });
-    await frames(4);
-    check('Replay restores the fleet and clears the result', await ev(() =>
-      !battle.state.over && ships.list.length === 6 && ships.list.every(s => s.alive) && !!ports.moored() && !player.aim.active));
+    check('SUNK!', await page.locator('#pz-banner').isVisible());
+    const r = await ev(() => {
+      const halt = engine.dev.halt();
+      engine.dev.step(8);
+      halt.remove();
+      const sh = ships.player;
+      return { alive: sh.alive, hp: sh.hp, max: sh.maxHp, port: ports.moored()?.id, aboard: engine.inventory.of().list().length, ships: ships.list.length };
+    });
+    await frames(3);
+    check('Respawned in a safe port at half hull, hold and purse empty', r.alive && r.hp === r.max / 2 && !!r.port && r.aboard === 0 && r.ships === 6, r);
+    check('The notice clears', !(await page.locator('#pz-banner').isVisible()));
   },
 }];

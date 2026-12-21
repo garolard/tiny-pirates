@@ -1,6 +1,6 @@
 // @ts-check
 // The HUD: the player's hull bar, gold and hold tons, sails and speed, anchor, wind (direction and how it meets the bow), both broadsides' reload, enemy hull bars over their ships, arrows to enemies off screen,
-// the aim readout and the sunk banner (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
+// the aim readout and the sunk notice (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
 import { KINDS } from './ships.js';
@@ -19,8 +19,8 @@ const skies = {
   storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
 };
 
-/** @param {any} engine @param {{ ships: any, battle: any, player: any, loot: any, ports: any }} deps */
-export function createHud(engine, { ships, battle, player, loot, ports }) {
+/** @param {any} engine @param {{ ships: any, player: any, loot: any, ports: any }} deps */
+export function createHud(engine, { ships, player, loot, ports }) {
   const root = engine.ui.root;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
@@ -49,13 +49,11 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
     <div class="pz-help" id="pz-help"><span id="pz-aim"></span></div>
     <div class="pz-panel pz-port" id="pz-port" style="display:none"></div>
     <div class="pz-msg" id="pz-msg"></div>
-    <div class="pz-panel pz-banner" id="pz-banner" role="dialog" aria-labelledby="pz-banner-t" style="display:none"><h1 id="pz-banner-t"></h1><div id="pz-banner-s"></div><button id="pz-again">Sail again</button></div>`;
+    <div class="pz-panel pz-banner" id="pz-banner" role="status" style="display:none"><h1>SUNK!</h1><div>You will wake in a safe harbor.</div></div>`;
   root.append(hud);
   const $ = id => /** @type {HTMLElement} */ (hud.querySelector('#' + id));
   const SEGS = 15;
   $('pz-hpbar').innerHTML = '<i class="pz-seg"></i>'.repeat(SEGS);
-  $('pz-again').addEventListener('click', () => engine.ops.run('battle.restart', {}, { source: 'player' }), { signal: engine.signal });
-
   $('pz-port').addEventListener('click', ev => {
     if (/** @type {HTMLElement} */ (ev.target).closest('button') && engine.input.enabled) ports.trade();
   }, { signal: engine.signal });
@@ -63,7 +61,7 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
   /** @type {Map<string, { el: HTMLElement, bar: HTMLElement, arrow: HTMLElement }>} */
   const foes = new Map();
   const v = new THREE.Vector3();
-  let last = '', lastSky = '', lastPort = '', weather = engine.weather.name;
+  let lastSunk = false, lastSky = '', lastPort = '', weather = engine.weather.name;
   engine.events.on('state:replaced', () => { weather = engine.weather.name; });
   const difference = type => {
     const { current, types } = engine.weather, preset = types[type];
@@ -88,7 +86,7 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
 
   function frame() {
     const sh = ships.player;
-    hud.style.display = engine.input.enabled || battle.state.over ? '' : 'none';
+    hud.style.display = engine.input.enabled ? '' : 'none';
     if (hud.style.display === 'none') return;
     // Switch once at the midpoint. A clearing storm can pass through several other presets' thresholds.
     const next = engine.weather.name;
@@ -168,16 +166,11 @@ export function createHud(engine, { ships, battle, player, loot, ports }) {
     const msg = now - player.aim.refusedAt < 1.2 ? ({ reloading: 'Reloading!' }[player.aim.lastRefusal] ?? '') : now - loot.state.fullAt < 1.5 ? 'The hold is full!' : '';
     $('pz-msg').textContent = msg; $('pz-msg').style.display = msg ? '' : 'none';
 
-    const over = battle.state.over;
-    const key = String(over);
-    if (key !== last) {
-      last = key;
-      hud.classList.toggle('finished', !!over);
-      $('pz-banner').classList.toggle('lost', !!over);
-      $('pz-banner').style.display = over ? '' : 'none';
-      $('pz-banner-t').textContent = over ? 'SUNK!' : '';
-      $('pz-banner-s').textContent = over ? 'Your sloop went down with all hands.' : '';
-      if (over) $('pz-again').focus();
+    const sunk = !!sh && !sh.alive;
+    if (sunk !== lastSunk) {
+      lastSunk = sunk;
+      hud.classList.toggle('sunk', sunk);
+      $('pz-banner').style.display = sunk ? '' : 'none';
     }
   }
 

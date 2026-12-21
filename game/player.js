@@ -61,9 +61,9 @@ export function createPlayer(engine, { ships, cannons }) {
     aim.z = sh.z + dz / len * dist;
   }
 
-  function fixed(over) {
+  function fixed() {
     const sh = ships.player;
-    if (over || !sh || !sh.alive) { aim.active = false; return; }
+    if (!sh || !sh.alive) { aim.active = false; return; }
     const ax = engine.input.axis;
     sh.ctrl.throttle = ax.y;
     sh.ctrl.turn = ax.x;

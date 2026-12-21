@@ -1,8 +1,9 @@
 // @ts-check
-// The battle: who sails at the start, how the enemy fleet is kept up, when it is lost, and starting again. There is no victory: the sea never
-// runs out of enemies. A new game moors the sloop in a random safe port and puts FLEET_SIZE enemies on patrol loops far from it (also at boot,
+// The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk sloop comes back. There is no victory and no defeat: the sea never
+// runs out of enemies, and a sunk sloop wakes moored in a random safe port with half a hull, an empty hold and no gold. A new game moors the sloop in a random safe port and puts FLEET_SIZE enemies on patrol loops far from it (also at boot,
 // so the title screen shows ships); a sunk enemy is replaced a while later. A loaded game gets its ships back from the 'ships' save part instead.
 import { PORTS, safeWaters } from './ports.js';
+import { KINDS } from './ships.js';
 
 /** Enemy ships afloat at most (and at the start of a game) */
 export const FLEET_SIZE = 5;
@@ -27,13 +28,13 @@ const NAMES = ['Santa Rosa', 'San Telmo', 'Esperanza', 'Candelaria', 'La Paloma'
 
 /** @param {any} engine @param {{ ships: any, cannons: any, bots: any, fx: any }} deps */
 export function createBattle(engine, { ships, cannons, bots, fx }) {
-  const state = { over: /** @type {null | 'lost'} */ (null), overAt: 0, wait: RESPAWN, spawned: 0 };
+  const state = { wait: RESPAWN, spawned: 0 };
 
   /** The sloop, anchored inside a random port's buoys with its bow to open water */
-  function moorPlayer() {
+  function moorPlayer(hp = KINDS.sloop.hp) {
     const p = engine.random.pick(PORTS);
     const h = Math.atan2(p.anchor.x - p.shore.x, p.anchor.z - p.shore.z);
-    ships.spawn({ id: 'player', kind: 'sloop', team: 'player', name: 'Your sloop', x: p.anchor.x, z: p.anchor.z, h, sail: 0, anchored: true });
+    ships.spawn({ id: 'player', kind: 'sloop', team: 'player', name: 'Your sloop', x: p.anchor.x, z: p.anchor.z, h, sail: 0, anchored: true, hp });
   }
 
   /** A free waypoint to put to sea from: far from the sloop and other hulls, outside safe waters, on a loop nobody else sails if possible */
@@ -65,26 +66,26 @@ export function createBattle(engine, { ships, cannons, bots, fx }) {
 
   function setup() {
     ships.clear(); cannons.clear(); bots.clear(); fx.clear();
-    Object.assign(state, { over: null, wait: RESPAWN, spawned: 0 });
+    Object.assign(state, { wait: RESPAWN, spawned: 0 });
     moorPlayer();
     for (let i = 0; i < FLEET_SIZE; i++) reinforce();
   }
 
-  engine.ops.define('battle.restart', {
-    desc: 'Start the battle again from the beginning',
-    args: {},
-    can: () => true,
-    run: () => { engine.session.newGame(); return true; },
-  });
-
-  engine.events.on('session:end', () => { ships.clear(); cannons.clear(); bots.clear(); fx.clear(); state.over = null; });
-  engine.events.on('session:start', ({ kind }) => { if (kind === 'new' || ships.list.length === 0) setup(); else Object.assign(state, { over: null, wait: RESPAWN, spawned: ships.list.length - 1 }); });
+  engine.events.on('session:end', () => { ships.clear(); cannons.clear(); bots.clear(); fx.clear(); });
+  engine.events.on('session:start', ({ kind }) => { if (kind === 'new' || ships.list.length === 0) setup(); else Object.assign(state, { wait: RESPAWN, spawned: ships.list.length - 1 }); });
 
   /** @param {number} dt */
   function fixed(dt) {
-    if (state.over || ships.list.length === 0) return;
+    if (ships.list.length === 0) return;
+    // the sinking time lives on the ship, so a game saved mid-sinking (or after it) still respawns when loaded
     const player = ships.player;
-    if (player && !player.alive) { state.over = 'lost'; state.overAt = engine.time.now('real'); engine.events.emit('battle:lost', {}); return; }
+    if (player && !player.alive && player.sinkT >= ships.SINK_SECONDS) {
+      ships.remove(player.id);
+      moorPlayer(KINDS.sloop.hp / 2);
+      const bag = engine.inventory.of();   // gold and cargo went down with the sloop
+      for (const { key, count } of bag.list()) bag.change(key, -count, { silent: true });
+      engine.events.emit('player:respawn', {});
+    }
     // wrecks leave the sea once they are under; a fleet short of ships gets one more after a while
     for (const sh of [...ships.list]) if (sh.team === 'enemy' && !sh.alive && sh.sinkT >= ships.SINK_SECONDS) ships.remove(sh.id);
     if (ships.list.filter(s => s.team === 'enemy' && s.alive).length >= FLEET_SIZE) { state.wait = RESPAWN; return; }
@@ -93,7 +94,6 @@ export function createBattle(engine, { ships, cannons, bots, fx }) {
   }
 
   engine.describe.add('battle', () => ({
-    over: state.over,
     ships: ships.list.map(s => ({ id: s.id, hp: Math.round(s.hp), alive: s.alive, x: Math.round(s.x), z: Math.round(s.z), speed: +s.speed.toFixed(1), anchored: s.anchored })),
   }));
   return { fixed, state, setup };
