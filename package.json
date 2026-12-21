@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "threedog dev",
+    "dev": "threedog dev --host",
     "build": "threedog build",
     "preview": "threedog preview",
     "test": "threedog test",
