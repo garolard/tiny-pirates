@@ -24,7 +24,7 @@
 Plan, decisions and phases: docs/design/online.md.
 - **Done when**: up to 25 captains sail one always-on sea at pirates.devs4fun.com and can sink enemy ships and each other; the server owns the world and every captain's gold and hold; a captain returns with the same state; nothing pauses the sea.
 - **How**: one Cloudflare Durable Object runs a renderer-free `sim/` at 30 Hz, shared with the browser; the threedog engine stays client-only (its `net()` is browser-hosted co-op without prediction). Own sloop predicted, others interpolated, hits decided only on the server.
-- **PvP rules (picked, not asked)**: no firing or damage in safe waters; a 60 s spawn shield; a sunk captain spills the whole hold and half the gold; a disconnect leaves the sloop 30 s at sea; the fleet grows with captains online up to 8 (user's cap).
+- **PvP rules (picked, not asked)**: no firing or damage in safe waters; a 60 s spawn shield; a captain wakes at a port with no rival within 160 m, else the least watched one (user's call); a sunk captain spills the whole hold and half the gold; a disconnect leaves the sloop 30 s at sea; the fleet grows with captains online up to 8 (user's cap).
 - **Budget**: Workers Free plan. One object awake all day uses ~85% of the free duration; inputs are sent only on change (≤1 per second per captain on average) to stay under the free requests, with a guard that refuses new joins near the daily cap.
 
 ## Loved / Not for this game

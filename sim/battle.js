@@ -2,7 +2,7 @@
 // The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk captain comes back. There is no victory and no defeat:
 // the sea never runs out of enemies, and a sunk captain wakes moored in a random safe port with half a hull, an empty hold and no gold.
 // A new sea puts `fleet` enemies on patrol loops far from every captain; a sunk enemy is replaced a while later.
-import { PORTS, SAFE, safeWaters } from './ports.js';
+import { PORTS, safeWaters } from './ports.js';
 import { KINDS, SINK_SECONDS, SHIELD } from './ships.js';
 import { ROUTES } from './routes.js';
 import { beach } from './coast.js';
@@ -15,6 +15,8 @@ export const FLEET_SIZE = 5;
 export const RESPAWN = 30;
 /** A new enemy starts at least this far from every captain (off screen, well past its lookouts) and this far from other hulls, meters */
 const CLEAR_OF_CAPTAINS = 150, CLEAR_OF_SHIPS = 40, BERTH_ROOM = 10;
+/** A captain this close to a port's anchorage counts as near it when a sloop is moored: a captain's view online (worker/room.js VIEW), meters */
+const NEARBY = 160;
 
 const NAMES = ['Santa Rosa', 'San Telmo', 'Esperanza', 'Candelaria', 'La Paloma', 'San Bruno', 'Trinidad', 'Santa Ines', 'El Halcon', 'Soledad', 'La Sirena', 'San Lucas'];
 
@@ -26,20 +28,22 @@ export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SI
   const state = { wait: RESPAWN, spawned: 0 };
 
   /**
-   * A captain's sloop, anchored inside a port's buoys with its bow to open water. Its id is the captain's id. The port is the one where most
-   * other captains are, else the one nearest any captain at sea (online, so players find each other: the chart does not show them), else a
-   * random one.
+   * A captain's sloop, anchored inside a port's buoys with its bow to open water. Its id is the captain's id. PvP: nobody should wake in
+   * sight of a rival, so the port is a random one with no other captain within NEARBY; failing that, the one with the fewest, and of those the
+   * one whose nearest captain is farthest. A port with no free berth is passed over while another has one.
    * @param {string} captain @param {string} name @param {number} [hp]
    */
   function moor(captain, name, hp = KINDS.sloop.hp) {
     const others = ships.list.filter(s => s.captain && s.captain !== captain && s.alive);
-    const near = p => others.filter(s => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z) < SAFE * 3).length;
-    const reach = p => Math.min(...others.map(s => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z)));
-    const best = Math.max(...PORTS.map(near));
-    const crowd = best > 0 ? PORTS.filter(p => near(p) === best)
-      : others.length ? [PORTS.reduce((a, p) => reach(p) < reach(a) ? p : a)] : PORTS;
-    // a free berth at the crowded port, else a free one anywhere, else any (hulls then push apart)
-    const b = env.random.pick([room(berths(crowd)), room(berths(PORTS)), berths(crowd)].find(list => list.length));
+    const rated = PORTS.map(p => {
+      const d = others.map(s => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z));
+      const near = d.filter(x => x < NEARBY).length;
+      return { p, near, reach: Math.min(Infinity, ...d), key: near ? `${near}:${Math.min(...d)}` : '0' };
+    }).sort((a, b) => a.near - b.near || b.reach - a.reach);
+    // ports that rate the same are one tier, and chance picks a berth among them all, so nobody can tell where the next captain wakes;
+    // the best tier with a free berth, else any berth of the best tier (hulls then push apart)
+    const tiers = [...new Set(rated.map(r => r.key))].map(key => rated.filter(r => r.key === key).map(r => r.p));
+    const b = env.random.pick(tiers.map(ports => room(berths(ports))).find(list => list.length) ?? berths(tiers[0]));
     return ships.spawn({ id: captain, captain, kind: 'sloop', team: 'player', name, x: b.x, z: b.z, h: b.h, sail: 0, anchored: true, hp, shield: pvp ? SHIELD : 0 });
   }
 

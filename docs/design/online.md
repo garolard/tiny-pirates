@@ -130,8 +130,9 @@ to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev serv
   (picked, not asked: a shielded captain cannot shoot first). Shore guns and bots skip spared captains. Combat events ride in the snapshot's
   `ev` list to the captains in view; the browser flies the balls in `cannons.mirror` and re-emits the events for picture and sound. A broadside's
   reload and recoil are predicted; its balls appear when the server launches them (one round trip). Sinks show in the HUD feed.
-- A captain berths at the port where most others are, else the port nearest any captain at sea (picked, not asked: the chart hides captains),
-  on a free spot of 7 per port.
+- A captain berths, on a free spot of 7 per port, at a random port with no other captain within 160 m (a captain's view); with every port
+  watched, at the one with the fewest near, then the one whose nearest captain is farthest (user's call, 2026-12-21: PvP, so nobody wakes beside
+  a rival; this replaced berthing where the others are).
 - Shortcuts until later phases: only `ship.anchor` and `ship.fire` are online ops, the rest answer `notOnline` (phase 4); a sunk captain's hold
   is emptied but nothing spills yet (phase 4); a leaving captain's sloop goes at once, and sinks are counted only for the room's life (phase 5).
 

@@ -135,28 +135,43 @@ test('captain ids hide the token; names are cleaned', async () => {
   assert.equal(cleanName(''), 'Captain');
 });
 
-test('captains joining together get berths of their own, inside the mooring radius, at the port where the others are', async () => {
+test('captains joining together get berths of their own, inside the mooring radius, each at the port with fewest rivals near', async () => {
   const { MOOR, PORTS } = await import('../../sim/ports.js');
+  const portOf = s => PORTS.findIndex(p => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z) < MOOR);
   const w = makeRoom();
   for (let i = 0; i < 25; i++) join(w.room, `c${i}`);
   const list = w.room.sea.ships.list.filter(s => s.captain);
   for (const a of list) {
     for (const b of list) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 9.9, `${a.id} and ${b.id} share a berth`);
-    assert.ok(PORTS.some(p => Math.hypot(a.x - p.anchor.x, a.z - p.anchor.z) < MOOR), `${a.id} moored`);
+    assert.ok(portOf(a) >= 0, `${a.id} moored`);
   }
-  // the first seven fill the first captain's port (seven berths), so two players always start in sight of each other
+  // the first four take a port each, so nobody wakes in sight of a rival while a port is empty
+  assert.equal(new Set(list.slice(0, PORTS.length).map(portOf)).size, PORTS.length, 'one captain per port while ports are empty');
+  for (let i = 0; i < PORTS.length; i++) for (let j = 0; j < i; j++)
+    assert.ok(Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z) > 160, `${list[i].id} wakes out of sight of ${list[j].id}`);
+  // after that they spread evenly: no port holds two more than another
+  const counts = PORTS.map((_, i) => list.filter(s => portOf(s) === i).length);
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `even spread ${counts}`);
+});
+
+test('a captain moors away from rivals at sea; with every port watched, at the one with fewest near, then the farthest', async () => {
+  const { MOOR, PORTS } = await import('../../sim/ports.js');
   const portOf = s => PORTS.findIndex(p => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z) < MOOR);
-  const first = portOf(list[0]);
-  assert.ok(list.slice(0, 7).every(s => portOf(s) === first), 'the first seven share a port');
-  assert.ok(Math.hypot(list[0].x - list[1].x, list[0].z - list[1].z) < 160, 'the second captain sees the first');
-  // a captain already out at sea: the next one berths at the port nearest to it
-  const w2 = makeRoom();
-  join(w2.room, 'ca');
-  const A = w2.room.sea.ships.get('ca'), far = PORTS[2];
-  Object.assign(A, { x: far.anchor.x + 200, z: far.anchor.z });
-  join(w2.room, 'cb');
-  assert.equal(portOf(w2.room.sea.ships.get('cb')), PORTS.reduce((best, p, i) =>
-    Math.hypot(p.anchor.x - A.x, p.anchor.z - A.z) < Math.hypot(PORTS[best].anchor.x - A.x, PORTS[best].anchor.z - A.z) ? i : best, 0));
+  const w = makeRoom();
+  // one rival sails off each port but the last, close enough to see it
+  for (let i = 0; i < PORTS.length - 1; i++) {
+    join(w.room, `r${i}`);
+    Object.assign(w.room.sea.ships.get(`r${i}`), { x: PORTS[i].anchor.x + 60, z: PORTS[i].anchor.z });
+  }
+  join(w.room, 'new');
+  assert.equal(portOf(w.room.sea.ships.get('new')), PORTS.length - 1, 'the one unwatched port');
+  // now every port has one rival near; two near port 0, and the rival off port 2 hangs back at 150 m: port 2 is the pick
+  Object.assign(w.room.sea.ships.get('new'), { x: PORTS[0].anchor.x - 60, z: PORTS[0].anchor.z });
+  join(w.room, 'r3');
+  Object.assign(w.room.sea.ships.get('r3'), { x: PORTS[3].anchor.x - 60, z: PORTS[3].anchor.z });
+  Object.assign(w.room.sea.ships.get('r2'), { x: PORTS[2].anchor.x + 150, z: PORTS[2].anchor.z });
+  join(w.room, 'last');
+  assert.equal(portOf(w.room.sea.ships.get('last')), 2, 'fewest near, then the farthest rival');
 });
 
 // ---- phase 3: fight -------------------------------------------------------------------------------------------------------------------------

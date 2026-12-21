@@ -31,7 +31,7 @@ Content: items 5
 Plan, decisions and phases: docs/design/online.md.
 - **Done when**: up to 25 captains sail one always-on sea at pirates.devs4fun.com and can sink enemy ships and each other; the server owns the world and every captain's gold and hold; a captain returns with the same state; nothing pauses the sea.
 - **How**: one Cloudflare Durable Object runs a renderer-free `sim/` at 30 Hz, shared with the browser; the threedog engine stays client-only (its `net()` is browser-hosted co-op without prediction). Own sloop predicted, others interpolated, hits decided only on the server.
-- **PvP rules (picked, not asked)**: no firing or damage in safe waters; a 60 s spawn shield; a sunk captain spills the whole hold and half the gold; a disconnect leaves the sloop 30 s at sea; the fleet grows with captains online up to 8 (user's cap).
+- **PvP rules (picked, not asked)**: no firing or damage in safe waters; a 60 s spawn shield; a captain wakes at a port with no rival within 160 m, else the least watched one (user's call); a sunk captain spills the whole hold and half the gold; a disconnect leaves the sloop 30 s at sea; the fleet grows with captains online up to 8 (user's cap).
 - **Budget**: Workers Free plan. One object awake all day uses ~85% of the free duration; inputs are sent only on change (≤1 per second per captain on average) to stay under the free requests, with a guard that refuses new joins near the daily cap.
 
 #### Loved / Not for this game
@@ -82,7 +82,7 @@ Picture intent (optional): saturated, dark-nights
 | Sound | Synthesized wind, rain, water, harbor birds by day and crickets at night, timber creaks and speed-dependent bow wash through the ambience mixer, anchor chain, positional broadside and impact effects, ship bell and a short musical ending when sunk (picked, not asked) | game/sound.js |
 | FX / HUD | Voxel foam, splashes, smoke, splinters; DOM HUD with pixel weather icons, ship clock, exact sail trim and key hints, with offscreen ranges (picked, not asked) | game/fx.js, game/hud.js |
 
-Design files: `docs/design/online.md`
+Design files: `docs/design/online-handoff.md`, `docs/design/online.md`
 
 ## Engine modules (engine.use)
 
@@ -165,7 +165,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | picture/wind.js | 94 | @ts-check Wind trails: now and then a bold white ribbon shoots downwind high over the sea (game/win… |
 | sim/archipelago.js | 119 | @ts-check The archipelago: every island's shape, made once from a fixed seed (the same world in eve… |
 | sim/bag.js | 45 | @ts-check A captain's bag without the engine: the part of engine.inventory's container the sim uses… |
-| sim/battle.js | 125 | @ts-check The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk capt… |
+| sim/battle.js | 129 | @ts-check The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk capt… |
 | sim/bots.js | 129 | @ts-check Enemy captains: each steers its own ship with the same controls a captain has (throttle, … |
 | sim/cannons.js | 270 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | sim/coast.js | 93 | @ts-check Land: the archipelago's islands (sim/archipelago.js) and the harbor at the middle of the … |
