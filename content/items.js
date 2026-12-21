@@ -4,9 +4,9 @@ export default {
   gold: { name: 'Doubloons', desc: 'Spanish gold, counted by the coin.', stack: 99999, weight: 0, price: 1 },
   planks: {
     name: 'Timber planks', desc: 'Seasoned oak. Use one to patch 20 points of hull.', weight: 1, price: 4,
-    consume: true,
-    canUse: e => e.ops.can('ship.repair', { amount: 20 }).ok || 'hullSound',
-    use: e => { e.ops.run('ship.repair', { amount: 20 }); },
+    // the op ship.repair takes the plank (sim/hold.js), so the shared sea's server takes it too
+    canUse: e => e.ops.can('ship.repair', {}).ok || 'hullSound',
+    use: e => { e.ops.run('ship.repair', {}); },
   },
   rum: { name: 'Barrel of rum', desc: 'Dark Caribbean rum.', weight: 1, price: 12 },
   spices: { name: 'Crate of spices', desc: 'Pepper, clove and nutmeg.', weight: 1, price: 25 },

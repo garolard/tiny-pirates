@@ -1,9 +1,11 @@
 // @ts-check
 // The hold: each captain's bag of doubloons and cargo, HOLD_TONS at most; doubloons weigh nothing, every other piece one ton (content/items.js).
-// Ops: ship.repair (a plank patches the hull), hold.jettison (one piece overboard, astern). The bag itself is engine.inventory in the browser
+// Ops: ship.repair (one plank from the hold patches PLANK_HP of hull), hold.jettison (one piece overboard, astern). The bag itself is engine.inventory in the browser
 // and sim/bag.js on the server.
 
 export const HOLD_TONS = 20;
+/** Hull points one plank patches */
+export const PLANK_HP = 20;
 
 /**
  * @param {import('./index.js').Env} env
@@ -13,14 +15,17 @@ export function createHold(env, { ships, loot }) {
   /** @type {Record<string, import('./index.js').Op>} */
   const ops = {
     'ship.repair': {
-      desc: 'Patch the ship\'s hull',
-      args: { amount: 'number' },
-      can({ amount }, actor) {
+      desc: `Patch the ship's hull with one plank from the hold (${PLANK_HP} points)`,
+      args: {},
+      can(_args, actor) {
         const sh = ships.get(actor);
-        return !sh ? 'noShip' : !sh.alive ? 'sunk' : !(amount > 0) ? 'badAmount' : sh.hp >= sh.maxHp ? 'hullSound' : true;
+        return !sh ? 'noShip' : !sh.alive ? 'sunk' : sh.hp >= sh.maxHp ? 'hullSound' : env.bag(actor).has('planks') || 'noPlanks';
       },
-      run: ({ amount }, actor) => ships.repair(ships.get(actor), amount),
-      reasons: { noShip: 'No ship', sunk: 'The ship has sunk', badAmount: 'Repair by a positive amount', hullSound: 'The hull is sound' },
+      run(_args, actor) {
+        env.bag(actor).change('planks', -1, { silent: true });
+        return ships.repair(ships.get(actor), PLANK_HP);
+      },
+      reasons: { noShip: 'No ship', sunk: 'The ship has sunk', hullSound: 'The hull is sound', noPlanks: 'No planks in the hold' },
     },
 
     'hold.jettison': {

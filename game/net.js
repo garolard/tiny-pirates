@@ -10,6 +10,10 @@
 //   recoil are predicted at once; its balls come from the server.
 // - Events: each snapshot carries the sim events near this captain (balls launched and ended, hits, sinks, respawns). They are re-emitted on
 //   engine.events after the ships are updated, so the picture and sound react as in single-player; balls fly in the sim's mirror (sim/cannons.js).
+// - Loot: the server owns it. Pieces near the sloop arrive whole (`lootAdd`), leave (`lootGone`), and are put where the server has them once a
+//   second (`lootAt`); between, they drift here on the same wind (sim/loot.js drift). Nothing is taken here: hauls come back as the bag.
+// - Bag: the server sends this captain's gold and cargo whenever they change; this file is the one writer of the engine's player bag online
+//   (engine.inventory.setContents), which the HUD, the ship window and the market read as in single-player.
 import { seaClock } from './clock.js';
 import { KINDS } from '../sim/hulls.js';
 
@@ -56,6 +60,7 @@ function tabSlot(store) {
 
 /** What a refusal from the server says in the HUD */
 const REFUSALS = { safeWaters: 'No firing in safe waters', reloading: 'Reloading!', sunk: 'Your ship has sunk', notOnline: 'Not on the shared sea yet', busy: 'Easy, captain' };
+/** Others say what the op itself says (sim/*.js reasons) */
 
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const quant = v => Math.round(Math.max(-1, Math.min(1, v)) * 2) / 2;   // five steps: a wobbling touch stick sends nothing new
@@ -80,7 +85,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
   // predT: the sea time the own sloop has been stepped to; predEnd: how far ahead it runs (when an input made now lands on the server)
   let seq = 0, opSeq = 0, predT = /** @type {number | null} */ (null), predEnd = 0, lastSentMs = 0, wanted = false, retry = 0;
   /** @type {{ L: number, throttle: number, turn: number }[]} */ const inputs = [];
-  /** @type {Map<number, { name: string, args: any, L: number, applied: boolean }>} */ const pending = new Map();
+  /** was: the anchor's state when an anchor drop was asked for @type {Map<number, { name: string, args: any, L: number, applied: boolean, was?: boolean }>} */ const pending = new Map();
   /** @type {Map<string, { T: number, x: number, z: number, h: number, speed: number, sail: number, rudder: number }[]>} */ const remote = new Map();
   const sentAt = [];
   let last = { throttle: 0, turn: 0 };
@@ -150,6 +155,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     engine.wind.follow = false;
     seaClock.offset = 0;
     remote.clear(); pending.clear(); inputs.length = 0; predT = null;
+    sea.loot.clear();
   }
 
   function followSky(m) {
@@ -173,10 +179,17 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     } else if (m.t === 'env') followSky(m);
     else if (m.t === 'snap') snapshot(m);
     else if (m.t === 'result') {
+      const p = pending.get(m.seq);
       pending.delete(m.seq);
+      // on a short round trip the answer beats the predicted drop: the anchor goes now, so the chain sounds and the market opens
+      const sh = state.id ? ships.get(state.id) : null;
+      if (m.ok && p?.name === 'ship.anchor' && !p.applied && sh) {
+        sh.anchored = !p.was;
+        engine.events.emit('ship:anchor', { id: sh.id, anchored: sh.anchored });
+      }
       if (!m.ok) {
         engine.events.emit('net:refused', { name: m.name, code: m.code });
-        flash(REFUSALS[m.code] ?? '');
+        flash(REFUSALS[m.code] ?? sea.ops[m.name]?.reasons?.[m.code] ?? '');
       }
     } else if (m.t === 'refused') {
       Object.assign(state, { status: 'refused', notice: m.text });
@@ -214,7 +227,18 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
         while (list.length > 2 && list[1].T < m.time - 1) list.shift();
       }
     }
+    for (const id of m.lootGone ?? []) sea.loot.remove(id);
+    for (const [id, kind, x, z, yaw] of m.lootAdd ?? []) if (!sea.loot.get(id)) sea.loot.add({ id, kind, goods: {}, x, z, yaw });
+    for (const [id, x, z] of m.lootAt ?? []) { const p = sea.loot.get(id); if (p) Object.assign(p, { x, z }); }
+    if (m.bag) holdFrom(m.bag);
     for (const e of m.ev ?? []) happen(e[0], e[1], m.time);
+  }
+
+  /** The server's word on this captain's gold and cargo: the engine's player bag becomes exactly that @param {Record<string, number>} bag */
+  function holdFrom(bag) {
+    const player = engine.inventory.of().id;
+    engine.inventory.setContents({ [player]: Object.entries(bag).map(([id, count]) => ({ id, count })) });
+    engine.events.emit('hold:sync', { bag });
   }
 
   /** A sim event from the server, after the ships it names are up to date @param {string} name @param {any} d @param {number} T */
@@ -326,6 +350,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
       ships.float(o, dt, now);
     }
     sea.cannons.mirror.follow(dt);
+    sea.loot.drift(dt);
     if (state.status === 'open' && wall() - lastSentMs > IDLE_MS) send({ t: 'idle' });
   }
 
@@ -337,7 +362,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     if (!roomToSend()) return { ok: false, code: 'busy' };
     const s = ++opSeq;
     if (!send({ t: 'op', seq: s, name, args })) return { ok: false, code: 'offline' };
-    pending.set(s, { name, args, L: leadTime(), applied: false });
+    pending.set(s, { name, args, L: leadTime(), applied: false, ...(name === 'ship.anchor' ? { was: !!ships.get(args.ship)?.anchored } : {}) });
     const sh = name === 'ship.fire' ? ships.get(args.ship) : null;
     if (sh) {
       const side = sea.cannons.plan(sh, args.x, args.z).side;

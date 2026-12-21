@@ -1,7 +1,8 @@
 // @ts-check
 // Floating loot: barrels, crates and chests that drift downwind until a captain sails through them. The one owner of loot on the sea: flotsam
 // scattered over the channels on a new game, the cargo a sunk enemy spills and what captains jettison. Taking one is the op `loot.take`; the sea
-// runs it for every captain whose hull touches a piece, and what fits goes into that captain's bag while the rest keeps floating.
+// runs it for every captain whose hull touches a piece, and what fits goes into that captain's bag while the rest keeps floating. On the shared
+// sea (pvp) a sunk captain spills the whole hold as crates and half its doubloons as a chest; the rest of the gold goes down with the sloop.
 // game/loot.js draws each piece riding the waves.
 import { ARENA, FIELD, coastField } from './coast.js';
 import { prng } from './rand.js';
@@ -46,9 +47,15 @@ function flotsam(start) {
 
 /** What each enemy kind spills when it sinks: a pay chest and some crates */
 const SPILL = { brig: { gold: [40, 70], crates: 2 }, galleon: { gold: [160, 240], crates: 3 } };
+/** Pieces of one good in a crate a sunk captain spills */
+const CRATE = 5;
 
-/** @param {import('./index.js').Env} env @param {{ ships: ReturnType<typeof import('./ships.js').createShips> }} deps */
-export function createLoot(env, { ships }) {
+/**
+ * @param {import('./index.js').Env} env
+ * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, pvp?: boolean, mirror?: boolean }} deps  pvp: captains' wrecks spill;
+ *   mirror: a browser on the shared sea, whose loot is the server's (game/net.js): nothing spills here
+ */
+export function createLoot(env, { ships, pvp = false, mirror = false }) {
   /** @type {Loot[]} */ const list = [];
   let serial = 0;
 
@@ -63,7 +70,7 @@ export function createLoot(env, { ships }) {
   }
 
   /** @param {Loot} piece */
-  function remove(piece) { list.splice(list.indexOf(piece), 1); }
+  function remove(piece) { const i = list.indexOf(piece); if (i >= 0) list.splice(i, 1); }
 
   function clear() { list.length = 0; serial = 0; }
 
@@ -89,9 +96,21 @@ export function createLoot(env, { ships }) {
       add({ kind: goods.rum ? 'barrel' : 'crate', goods, ...at(k < S.crates / 2 ? k : k + 1) });
     }
   }
-  env.events.on('ship:sunk', ({ id }) => {
+  /** A sunk captain's hold: every piece of cargo in crates (rum in barrels) of up to CRATE, half the doubloons in a chest, around the wreck */
+  function spillHold(sh) {
+    const bag = env.bag(sh.captain), R = () => env.random.next();
+    const at = () => { const a = R() * 6.283, r = sh.beam * (0.8 + R()); return { x: sh.x + Math.cos(a) * r, z: sh.z + Math.sin(a) * r }; };
+    const gold = Math.floor(bag.count('gold') / 2);
+    if (gold > 0) add({ kind: 'chest', goods: { gold }, ...at() });
+    for (const { key, count } of bag.list()) {
+      if (key === 'gold') continue;
+      for (let left = count; left > 0; left -= CRATE) add({ kind: key === 'rum' ? 'barrel' : 'crate', goods: { [key]: Math.min(CRATE, left) }, ...at() });
+    }
+  }
+  if (!mirror) env.events.on('ship:sunk', ({ id }) => {
     const sh = ships.get(id);
-    if (sh && sh.team === 'enemy') spill(sh);
+    if (sh?.team === 'enemy') spill(sh);
+    else if (pvp && sh?.captain) spillHold(sh);
   });
 
   /** @type {Record<string, import('./index.js').Op>} */
@@ -130,14 +149,21 @@ export function createLoot(env, { ships }) {
     return ok === true ? { ok: true, value: op.run(args, a) } : { ok: false, code: ok };
   }))('loot.take', { id }, actor);
 
-  /** One fixed step: drift with the wind, and every captain hauling in what its hull touches @param {number} dt */
-  function fixed(dt) {
-    const drift = DRIFT * env.wind.strength;
-    const takers = ships.list.filter(sh => sh.captain && sh.alive);
-    for (const piece of [...list]) {
-      const nx = piece.x + env.wind.x * drift * dt, nz = piece.z + env.wind.z * drift * dt;
+  /** Every piece drifts downwind and turns slowly (a browser on the shared sea runs only this, between the server's positions) @param {number} dt */
+  function drift(dt) {
+    const d = DRIFT * env.wind.strength;
+    for (const piece of list) {
+      const nx = piece.x + env.wind.x * d * dt, nz = piece.z + env.wind.z * d * dt;
       if (shore(nx, nz) > 2 && Math.hypot(nx, nz) < ARENA) { piece.x = nx; piece.z = nz; }
       piece.yaw += 0.12 * dt;
+    }
+  }
+
+  /** One fixed step: drift with the wind, and every captain hauling in what its hull touches @param {number} dt */
+  function fixed(dt) {
+    drift(dt);
+    const takers = ships.list.filter(sh => sh.captain && sh.alive);
+    for (const piece of [...list]) {
       // jettisoned cargo floats free once the ship that threw it is clear (or gone)
       if (!piece.armed) {
         const from = piece.from ? ships.get(piece.from) : null;
@@ -165,7 +191,9 @@ export function createLoot(env, { ships }) {
   function setup(start = ships.player ?? { x: 0, z: 0, h: Math.PI }) { clear(); for (const o of flotsam(start)) add(o); }
 
   return {
-    list, add, clear, setup, fixed, jettison, ops, get: id => list.find(p => p.id === id) ?? null,
+    list, add, clear, setup, fixed, drift, jettison, ops, get: id => list.find(p => p.id === id) ?? null,
+    /** Take a piece off the sea by id (a browser on the shared sea, when the server says it is gone) @param {string} id */
+    remove: id => { const p = list.find(q => q.id === id); if (p) remove(p); },
     save: () => ({ serial, pieces: list.map(p => ({ id: p.id, kind: p.kind, goods: p.goods, x: p.x, z: p.z, yaw: p.yaw, armed: p.armed, from: p.from })) }),
     /** @param {any} data */
     load(data) {

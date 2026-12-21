@@ -77,6 +77,8 @@ export function createPorts(engine, { ships, freeze = true }) {
   engine.events.on('ui:open', id => { if (id === 'commerce' && freeze) held = engine.time.freeze('commerce'); });
   engine.events.on('ui:close', id => { if (id === 'commerce') { held?.remove(); held = null; } });
   engine.events.on('session:start', () => screen.toggle(false));
+  // online a trade lands when the server's bag comes back (game/net.js), a round trip after the click
+  engine.events.on('hold:sync', () => { if (screen.open) screen.refresh(); });
   // Dropping anchor inside a port's buoys opens the market; T opens it again while moored.
   engine.events.on('ship:anchor', ({ id, anchored }) => { if (anchored && id === ships.player?.id && moored()) screen.toggle(true); });
   function frame() {

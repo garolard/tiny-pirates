@@ -1,6 +1,7 @@
 // @ts-check
 // The shared sea's server logic, without Cloudflare: captains join and leave, send helm inputs and op requests, and get snapshots of the ships near
-// them. It runs sim/ at 30 steps a second on its own seeded random, wind, sky, land and bags. worker/sea.js (the Durable Object) gives it sockets,
+// them (and the loot near them, and their own bag of gold and cargo whenever it changes). It runs sim/ at 30 steps a second on its own seeded
+// random, wind, sky, land and bags. worker/sea.js (the Durable Object) gives it sockets,
 // a timer and SQLite; Node tests give it fakes. Protocol and budget: docs/design/online.md.
 //
 // Free plan guard: incoming messages are counted per UTC day (a join counts as one request = 20 messages). At 80% of the daily budget every
@@ -21,10 +22,13 @@ export const CAP = 10, CAP_SAVING = 5;   // messages a second per captain, norma
 const SILENT_MS = 180_000;               // a captain heard from for this long is dropped
 const ENV_EVERY = 10;                    // seconds between env refreshes (clock and wind drift)
 const FLUSH_EVERY = 60_000;              // ms between writes of the day's count
+const LOOT_EVERY = 15;                   // snapshots between positions of the loot a captain knows (1 s; the browser drifts it between)
 /** The enemy fleet for this many captains: none for an empty sea, then 3 and one more for every 3 captains, at most 8 (user's cap) @param {number} n */
 export const fleetFor = n => n ? Math.min(8, 3 + Math.floor(n / 3)) : 0;
 /** Sim events the captains near them are told, in their snapshot's `ev` list */
-const FORWARD = ['ball:launch', 'ball:end', 'ship:hit', 'ship:sunk', 'player:respawn'];
+const FORWARD = ['ball:launch', 'ball:end', 'ship:hit', 'ship:sunk', 'player:respawn', 'loot:take', 'loot:full'];
+/** Of those, the ones only the captain who did it hears (data.actor) */
+const OWN = new Set(['loot:take', 'loot:full']);
 export { ONLINE_OPS };
 
 /** A captain's public id from its secret token: never the token itself, which travels only in the join @param {string} token */
@@ -48,7 +52,9 @@ const roundAll = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, t
 /**
  * @typedef {{ send(text: string): void, close(code: number, reason: string): void }} Link
  * @typedef {{ id: string, name: string, link: Link, known: Set<string>, ack: number, echo: number | null, heardAt: number,
- *   echoAt?: number, window: number, count: number, dropped: number, open: boolean, ev: any[], balls: Set<number> }} Captain
+ *   echoAt?: number, window: number, count: number, dropped: number, open: boolean, ev: any[], balls: Set<number>, loot: Set<string>,
+ *   bag: string, snaps: number }} Captain
+ *   loot: the pieces this captain was told of; bag: its bag as last sent (JSON); snaps: snapshots sent
  */
 
 /**
@@ -67,11 +73,13 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
   const random = createRandom(seed);
   /** @type {Map<string, Captain>} */ const captains = new Map();
   const bags = new Map();
+  const bagOf = actor => bags.get(actor) ?? bags.set(actor, createBag()).get(actor);
+  let seeded = false;   // the start-of-sea flotsam is scattered once, when the first captain comes aboard
   const sky = createSky({ random, onChange: (name, seconds) => { wind.veer(); broadcastEnv({ weather: { name, seconds } }); } });
   const wind = createWind({ random, strength: () => sky.current.wind });
   const sea = createSea({
     random, now: () => t, dt: () => STEP, weather: sky, wind, events, land: createLand(),
-    bag: actor => bags.get(actor) ?? bags.set(actor, createBag()).get(actor),
+    bag: bagOf,
   }, { fleet: () => fleet(captains.size), shoreGuns, pvp: true });
   /** Sinks per captain id (this room's life; phase 5 stores them) */
   const tally = new Map();
@@ -85,7 +93,8 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     // a sink names both sides, so the feed can tell captains out of view
     if (name === 'ship:sunk') Object.assign(d, { name: shipAt(data.id)?.name ?? '', creditName: data.credit ? captains.get(data.credit)?.name ?? shipAt(data.credit)?.name ?? '' : '' });
     for (const c of captains.values()) {
-      if (name === 'ball:launch') { if (!near(c, data.x, data.z)) continue; c.balls.add(data.id); }
+      if (OWN.has(name)) { if (data.actor !== c.id) continue; }
+      else if (name === 'ball:launch') { if (!near(c, data.x, data.z)) continue; c.balls.add(data.id); }
       else if (name === 'ball:end') { if (!c.balls.delete(data.id)) continue; }
       else if (name === 'ship:sunk') {   // everyone hears of a captain's sink (the feed); other sinks only nearby
         const sh = shipAt(data.id);
@@ -156,9 +165,11 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     if (no) { stats.refused++; return { ok: false, ...no }; }
     if (back) { back.open = false; back.link.close(4000, 'replaced'); }
     /** @type {Captain} */
-    const c = { id, name, link, known: new Set(), ack: 0, echo: null, heardAt: now(), window: now(), count: 0, dropped: 0, open: true, ev: [], balls: new Set() };
+    const c = { id, name, link, known: new Set(), ack: 0, echo: null, heardAt: now(), window: now(), count: 0, dropped: 0, open: true, ev: [], balls: new Set(),
+      loot: new Set(), bag: '', snaps: 0 };
     captains.set(id, c);
     if (!sea.ships.get(id)) sea.battle.moor(id, name);
+    if (!seeded) { seeded = true; sea.loot.setup(sea.ships.get(id)); }
     // a fresh sea puts its fleet out at once; after that it grows one ship every 30 s (sim/battle.js)
     const enemies = () => sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length;
     if (!enemies()) while (enemies() < fleet(captains.size) && sea.battle.reinforce()) { /* one more */ }
@@ -236,10 +247,23 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
         r2(sh.sinkT), r3(sh.vx), r3(sh.vz), Math.ceil(sh.shield)]);
     }
     for (const id of c.known) if (!seen.has(id)) { c.known.delete(id); gone.push(id); }
+    // loot near the own sloop: new pieces whole, then every LOOT_EVERY snapshots where the known ones drifted to
+    const lootAdd = [], lootAt = [], lootGone = [], here = new Set(), drifted = ++c.snaps % LOOT_EVERY === 0;
+    for (const p of own ? sea.loot.list : []) {
+      if (Math.hypot(p.x - own.x, p.z - own.z) > VIEW) continue;
+      here.add(p.id);
+      if (!c.loot.has(p.id)) { c.loot.add(p.id); lootAdd.push([p.id, p.kind, r2(p.x), r2(p.z), r2(p.yaw)]); }
+      else if (drifted) lootAt.push([p.id, r2(p.x), r2(p.z)]);
+    }
+    for (const id of c.loot) if (!here.has(id)) { c.loot.delete(id); lootGone.push(id); }
+    // the captain's own gold and cargo, when they changed
+    const held = bagOf(c.id).save(), bagText = JSON.stringify(held), bag = bagText !== c.bag ? held : null;
+    c.bag = bagText;
     const echo = c.echo === null ? null : [c.echo, now() - (c.echoAt ?? now())];
     const ev = c.ev.splice(0);
     return JSON.stringify({ t: 'snap', time: r3(t), ack: c.ack, echo, ships, ...(add.length ? { add } : {}), ...(gone.length ? { gone } : {}),
-      ...(ev.length ? { ev } : {}) });
+      ...(ev.length ? { ev } : {}), ...(lootAdd.length ? { lootAdd } : {}), ...(lootAt.length ? { lootAt } : {}), ...(lootGone.length ? { lootGone } : {}),
+      ...(bag ? { bag } : {}) });
   }
 
   /** One sim step, and the clock, wind and weather the captains follow */

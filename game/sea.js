@@ -19,9 +19,10 @@ export function createSeaInEngine(engine, { online = false } = {}) {
     wind: engine.wind,
     events: engine.events,
     land: engine.colliders,
-    bag: actor => engine.inventory.of(actor),
+    // online the local captain's bag is the engine's own (game/net.js copies the server's into it), whatever id the server gave the captain
+    bag: actor => engine.inventory.of(online && actor === ships.local ? undefined : actor),
     run: (name, args) => engine.ops.run(name, args, { source: 'player' }),
-  }, { pvp: online });
+  }, { pvp: online, mirror: online });
   const { ships, bots, battle, loot } = sea;
 
   // ops: the sim decides, the engine logs, checks argument shapes and rolls back atomic ones; single-player acts as captain 'player'

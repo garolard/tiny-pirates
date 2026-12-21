@@ -35,18 +35,19 @@ import { createHold } from './hold.js';
  */
 
 /** The ops a captain may request on the shared sea (worker/room.js); the rest come with later phases (docs/design/online.md) */
-export const ONLINE_OPS = new Set(['ship.anchor', 'ship.fire']);
+export const ONLINE_OPS = new Set(['ship.anchor', 'ship.fire', 'ship.repair', 'hold.jettison', 'port.sell', 'port.buy', 'port.repair']);
 
 /**
  * @param {Env} env
- * @param {{ fleet?: () => number, shoreGuns?: boolean, pvp?: boolean }} [opts]  pvp: the shared sea's rules (safe waters, spawn shield; sim/ships.js)
+ * @param {{ fleet?: () => number, shoreGuns?: boolean, pvp?: boolean, mirror?: boolean }} [opts]  pvp: the shared sea's rules (safe waters, spawn shield; sim/ships.js);
+ *   mirror: a browser on the shared sea, where the server spills and takes loot (game/net.js copies it here)
  */
 export function createSea(env, opts = {}) {
   const pvp = !!opts.pvp;
   const ships = createShips(env, { pvp });
   const cannons = createCannons(env, { ships, shoreGuns: opts.shoreGuns, pvp });
   const bots = createBots(env, { ships, cannons });
-  const loot = createLoot(env, { ships });
+  const loot = createLoot(env, { ships, pvp, mirror: !!opts.mirror });
   const battle = createBattle(env, { ships, cannons, bots, fleet: opts.fleet, pvp });
   const ports = createPorts(env, { ships });
   const hold = createHold(env, { ships, loot });

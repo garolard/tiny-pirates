@@ -21,7 +21,8 @@
 **Verified** (command, result)
 - `npx threedog check`: passed; one warning (DESIGN.md over 12 KB).
 - `npx threedog test` passed 149 checks, including mesh release, return trips and water coverage after resizing (tests/specs/map.mjs); sim/land.js matches the engine colliders (tests/specs/land.mjs).
-- `npm run test:sim` (Node): 19 pass: sim (10 min, determinism) and room (25-cap, culling, guard, berths, PvP sink + credit, safe waters, shield, fleet).
+- `npm run test:sim` (Node): 25 pass: sim (10 min, determinism) and room (25-cap, culling, guard, berths away from rivals, PvP sink + credit, safe waters, shield, fleet, one crate one taker, loot in view, market and repairs with refusals, wreck spill).
+- Local wrangler, two browser captains (Playwright): they woke at different ports; one hauled the start barrel (the server's bag reached the HUD), moored, and the market opened. Selling 2 rum at Gull Rock paid 24, and a plank cost the port's price.
 - Local wrangler: 25 captains, 15 snaps/s, ~7.7 KB/s each; two tabs at +150 ms smooth, clocks within 30 ms; a tab duel: 40 balls seen in both, hits landed. Not deployed.
 - Aim preview, wakes, splashes checked visually.
 
@@ -34,4 +35,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-3 done locally; what remains, file by file: docs/design/online-handoff.md. Next phase 4 (trade and loot), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).
+0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-4 done locally; what remains, file by file: docs/design/online-handoff.md. Next phase 5 (persist and wake), and deploying when the user says so. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).

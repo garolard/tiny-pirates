@@ -3,7 +3,8 @@
 <!-- For whoever picks up the online work. The plan and its decisions live in docs/design/online.md; this page says where the code stands and
 what is left. Delete it when phase 6 is done. -->
 
-Branch `feat/online-sea`. Phases 0-3 are committed (`cef600e` spike + sim split, `0a7bd88` join and sail, `27ea0b8` fight). Nothing of the
+Branch `feat/online-sea`. Phases 0-4 are committed (`cef600e` spike + sim split, `0a7bd88` join and sail, `27ea0b8` fight, `60e5fa5` spawn away
+from rivals, then trade and loot). Nothing of the
 shared sea is deployed: pirates.devs4fun.com still runs the single-player game. **Do not deploy until the user says so.**
 
 ## Run it
@@ -11,39 +12,27 @@ shared sea is deployed: pirates.devs4fun.com still runs the single-player game. 
 - Each browser tab is its own captain (a slot claimed in localStorage, `game/net.js` `tabSlot`). `&as=2` forces slot 2, `&lag=150` adds round
   trip, `&sea=<ws url>` points at another server. A phone joins through the dev server's Network address (vite proxies `/api` with `ws: true`).
 - `GET /api/sea/stats` returns the room report (captains, enemies, sinks, today's message count).
-- Checks: `npm run test:sim` (19 Node tests: sim and room), `npx threedog test` (149), `npx threedog check` (one known warning: DESIGN.md over
+- Checks: `npm run test:sim` (25 Node tests: sim and room), `npx threedog test` (149), `npx threedog check` (one known warning: DESIGN.md over
   12 KB). `node tests/online/load.mjs` drives 25 fake captains against wrangler.
 
 ## Where things are
 | Piece | File | Notes |
 |---|---|---|
 | Rules of the sea | `sim/` | Shared by server and browser. `createSea(env, { fleet, shoreGuns, pvp })`; `pvp` turns on safe waters, spawn shield (`SHIELD` 60 s) and sink credit (`CREDIT` 30 s) in sim/ships.js |
-| Online ops | `sim/index.js` `ONLINE_OPS` | Only `ship.anchor` and `ship.fire`. Anything else answers `notOnline` on both sides |
+| Online ops | `sim/index.js` `ONLINE_OPS` | Anchor, fire, repair, jettison, sell, buy, shipwright. Anything else (`loot.take` included) answers `notOnline` |
 | Server logic | `worker/room.js` | Joins, inputs, ops, 30 Hz step, 15 Hz snapshots culled to 160 m, event forwarding (`ev` in the snapshot), free-plan guard, fleet size `fleetFor`. Pure JS, tested with fake links in tests/sim/room.test.mjs |
 | Durable Object | `worker/sea.js` | Sockets, the 60 Hz timer while anyone is aboard, SQLite `usage` table for the guard. No world or captain persistence yet |
-| Client | `game/net.js` | Socket, tab slots, own-ship prediction + reconciliation, interpolation of others, clock offset, ball mirroring (`sea.cannons.mirror`), kill feed, fire prediction |
+| Client | `game/net.js` | Socket, tab slots, own-ship prediction + reconciliation, interpolation of others, clock offset, ball mirroring (`sea.cannons.mirror`), kill feed, fire prediction, loot mirror, the player bag (`inventory.setContents`) |
 | Online switch | `main.js` (`?online`), `game/sea.js` (`createSeaInEngine(engine, { online })`, `sea.connect`) | Online: no saves, no setup, no world freeze, weather auto off |
 | Sea clock | `game/clock.js` `seaClock` | Waves, floats, sky and fx read it so every client sees the server's time |
 
 ## What is left
 
-### Phase 4: trade and loot (next)
-Proves: two clients race for one crate and exactly one gets it.
-- **Ops to put online**: add `port.sell`, `port.buy`, `port.repair`, `ship.repair`, `hold.jettison` to `ONLINE_OPS`. Their `can`/`run` already
-  take an actor and use `env.bag(actor)`; the server's bags are `sim/bag.js` in `worker/room.js` (`bags` map, dropped on leave).
-- **Send the bag**: the server must send `{ t: 'bag', gold, hold }` after any change (trade, repair, loot taken, sink). The client has to show
-  it in the HUD gold, the I window and the commerce screen. Today those read `engine.inventory`, which nobody fills online. Pick one owner: either
-  net.js writes the server bag into the engine inventory (silent changes), or the UI reads a net-owned bag.
-- **Loot to clients**: the server already runs `sim/loot.js` (enemy spills, auto `loot.take` into server bags), but no loot reaches the
-  browser. Add loot to the snapshot (spawned / taken within VIEW, like `add` / `gone` for ships) and draw it with game/loot.js from that list
-  instead of a local `setup()`. Start-of-sea flotsam: call `sea.loot.setup()` on the server when the sea is fresh (where the fleet is put out
-  in `join`).
-- **Wreck spill for captains**: sim/battle.js respawn empties a sunk captain's hold. With `pvp`, spill the whole hold as crates and half the
-  gold as a chest at the wreck before emptying (docs/design/online.md "Sinking a player"). `sim/loot.js` `spill` handles only enemies now.
-- **Commerce online**: the screen already stays an overlay online (main.js passes `freeze: !online` to game/ports.js). Check its buttons go
-  through `engine.ops`, so they forward via `sea.connect`, and that it reads prices and gold from the server's bag.
-- **Test**: in tests/sim/room.test.mjs, two captains touching one crate in the same step: exactly one bag changes. Also sell/buy/repair round
-  trips through `room.message` and a refusal (`noGold`, `holdFull`).
+### Phase 4: trade and loot (done)
+What it changed is in docs/design/online.md "State". Left over from it:
+- Flotsam is scattered once per room (the first join). A sea that runs for days empties; a slow trickle of new pieces would need a rule.
+- The bag lives only for the captain's stay (`bags` in worker/room.js drops it on leave); phase 5 stores it.
+- Loot positions are re-sent once a second (`LOOT_EVERY`); pieces drift on the client's wind between. If corrections show, send them more often.
 
 ### Phase 5: persist and wake
 Proves: a captain leaves and returns with the same gold; a deploy mid-fight reconnects everyone.

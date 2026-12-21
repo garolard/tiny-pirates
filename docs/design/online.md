@@ -123,7 +123,7 @@ of them "further operations on your Durable Objects may fail with an error", so 
    and returns with the same gold; a deploy mid-fight reconnects everyone.
 6. **Polish**: "Reconnecting…", "The sea is full", ping in the HUD, shot views with several captains in shots.json.
 
-**State (local only, 2026-12-21): phases 2 and 3 done.** `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api
+**State (local only, 2026-12-21): phases 2, 3 and 4 done.** `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api
 to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev server's Network address). Each tab of a browser is its own captain
 (a slot claimed in localStorage); `&lag=150` adds round trip, `&as=2` forces a slot.
 - Fight (phase 3): the PvP rules are `createSea(env, { pvp: true })`, so single-player keeps its own. Firing drops your spawn shield early
@@ -133,8 +133,15 @@ to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev serv
 - A captain berths, on a free spot of 7 per port, at a random port with no other captain within 160 m (a captain's view); with every port
   watched, at the one with the fewest near, then the one whose nearest captain is farthest (user's call, 2026-12-21: PvP, so nobody wakes beside
   a rival; this replaced berthing where the others are).
-- Shortcuts until later phases: only `ship.anchor` and `ship.fire` are online ops, the rest answer `notOnline` (phase 4); a sunk captain's hold
-  is emptied but nothing spills yet (phase 4); a leaving captain's sloop goes at once, and sinks are counted only for the room's life (phase 5).
+- Trade and loot (phase 4): `ship.repair`, `hold.jettison`, `port.sell`, `port.buy` and `port.repair` are online ops; `loot.take` stays the
+  sea's own (the server runs it for every hull that touches a piece, one step at a time, so two captains never both get one crate). A plank
+  repair takes its plank inside `ship.repair` (single-player too), so the server takes it. The snapshot carries the loot in view (`lootAdd`
+  whole, `lootAt` positions once a second, `lootGone`) and the captain's bag whenever it changed (`bag`); the browser drifts loot on its own wind
+  between, and game/net.js is the one writer of the engine's player bag online (`engine.inventory.setContents`), so the HUD, ship window and
+  market read it unchanged. A browser sea is `createSea(env, { mirror: true })`: nothing spills there. A sunk captain spills every piece of cargo
+  in crates of up to 5 (rum in barrels) and half the doubloons in a chest; the wreck's respawn empties the rest. Flotsam is scattered once, when
+  the first captain of a room comes aboard (none is added later yet).
+- Shortcuts until later phases: a leaving captain's sloop and bag go at once, and sinks are counted only for the room's life (phase 5).
 
 ## Risks
 - Durable Object CPU limits and eviction with a constant interval: checked in phase 0.

@@ -138,10 +138,10 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/hud.js | 192 | @ts-check The HUD: the player's hull bar, gold and hold tons, sails and speed, anchor, wind (direct… |
 | game/loot.js | 60 | @ts-check Floating loot in the picture: one voxel barrel, crate or chest per piece of the sim (sim/… |
 | game/map.js | 103 | @ts-check The sea chart: M opens a chart over the view with every island, the harbor, the shore bat… |
-| game/net.js | 360 | @ts-check Online play in the browser (docs/design/online.md, Netcode): one WebSocket to the shared … |
+| game/net.js | 385 | @ts-check Online play in the browser (docs/design/online.md, Netcode): one WebSocket to the shared … |
 | game/player.js | 138 | @ts-check The player's helm: W/S trim the sails, A/D the rudder, E drops or weighs the anchor, hold… |
-| game/ports.js | 99 | @ts-check Safe ports in the browser: the commerce screen. Dropping anchor inside a port's buoys ope… |
-| game/sea.js | 78 | @ts-check The sea in the browser: sim/ (ships, cannons, enemy captains, fleet, loot, ports, hold) r… |
+| game/ports.js | 101 | @ts-check Safe ports in the browser: the commerce screen. Dropping anchor inside a port's buoys ope… |
+| game/sea.js | 79 | @ts-check The sea in the browser: sim/ (ships, cannons, enemy captains, fleet, loot, ports, hold) r… |
 | game/ships.js | 90 | @ts-check Ships in the picture: one voxel model per ship of the sim (sim/ships.js), posed from its … |
 | game/sound.js | 155 | @ts-check |
 | game/touch.js | 71 | @ts-check Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fir… |
@@ -169,11 +169,11 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | sim/bots.js | 129 | @ts-check Enemy captains: each steers its own ship with the same controls a captain has (throttle, … |
 | sim/cannons.js | 270 | @ts-check Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (… |
 | sim/coast.js | 93 | @ts-check Land: the archipelago's islands (sim/archipelago.js) and the harbor at the middle of the … |
-| sim/hold.js | 44 | @ts-check The hold: each captain's bag of doubloons and cargo, HOLD_TONS at most; doubloons weigh n… |
+| sim/hold.js | 49 | @ts-check The hold: each captain's bag of doubloons and cargo, HOLD_TONS at most; doubloons weigh n… |
 | sim/hulls.js | 51 | @ts-check Ship kinds as data: sailing numbers (KINDS) and hull shapes in voxels (HULLS), with what … |
-| sim/index.js | 66 | @ts-check The sea as a simulation: ships, cannons, enemy captains, the fleet, loot, ports and the h… |
+| sim/index.js | 67 | @ts-check The sea as a simulation: ships, cannons, enemy captains, the fleet, loot, ports and the h… |
 | sim/land.js | 88 | @ts-check Land questions without the engine: the same three the sim asks engine.colliders in the br… |
-| sim/loot.js | 178 | @ts-check Floating loot: barrels, crates and chests that drift downwind until a captain sails throu… |
+| sim/loot.js | 206 | @ts-check Floating loot: barrels, crates and chests that drift downwind until a captain sails throu… |
 | sim/ports.js | 125 | @ts-check Safe ports: four friendly trading posts on the archipelago's outer islands. Each has an a… |
 | sim/rand.js | 28 | @ts-check Seeded randomness for the sim. prng: one stream in [0, 1). createRandom: the same shape a… |
 | sim/routes.js | 14 | @ts-check Patrol loops through the channels all round the archipelago, in [x, z] metres. The fleet … |
@@ -182,7 +182,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | sim/weather.js | 63 | @ts-check Weather and the day as data: the weather table (main.js gives it to the engine's weather(… |
 | sim/wind.js | 54 | @ts-check Wind: the one owner of the wind's direction. Strength comes from the weather's `wind` fie… |
 | worker/index.js | 15 | The game's Worker: static files come straight from dist/ (wrangler.jsonc assets); only /api/* runs … |
-| worker/room.js | 291 | @ts-check The shared sea's server logic, without Cloudflare: captains join and leave, send helm inp… |
+| worker/room.js | 315 | @ts-check The shared sea's server logic, without Cloudflare: captains join and leave, send helm inp… |
 | worker/sea.js | 59 | @ts-nocheck (Workers runtime module: cloudflare:workers has no types in this project) The Sea: one … |
 
 ## NPCs (content/npcs.js)
