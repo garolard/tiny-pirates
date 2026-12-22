@@ -15,7 +15,7 @@
 // - Bag: the server sends this captain's gold and cargo whenever they change; this file is the one writer of the engine's player bag online
 //   (engine.inventory.setContents), which the HUD, the ship window and the market read.
 import { seaClock } from './clock.js';
-import { KINDS } from '../sim/hulls.js';
+import { KINDS, CLASSES, levelOf } from '../sim/hulls.js';
 
 const STEP = 1 / 30;      // the server's step: the own sloop is predicted with the same one
 const INTERP = 0.1;       // seconds others are drawn in the past
@@ -221,12 +221,17 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
     for (const a of m.add ?? []) info.set(a.id, a);
     const firing = [...pending.values()].some(p => p.name === 'ship.fire');
     for (const e of m.ships) {
-      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, guns] = e, weapon = guns || 'cannon';
+      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, guns, level] = e, weapon = guns || 'cannon';
       let sh = ships.get(id);
       if (!sh) {
         const a = added.get(id);
         if (!a) continue;
         sh = ships.spawn({ id, kind: a.kind, team: a.team, captain: a.captain, name: a.name, x, z, h, sail, hp, weapon });
+      }
+      const own = levelOf(sh.kind);
+      if (own >= 0 && level !== undefined && level !== own) {   // a captain in a bigger ship, or back in the sloop
+        ships.refit(sh, CLASSES[level].kind);
+        if (level > own) engine.events.emit('ship:fitted', { id, ship: sh.kind });
       }
       Object.assign(sh, { hp, anchored: !!anchored, alive: !!alive, sinkT, hens: hens ?? 0 });
       if (sh.weapon !== weapon) {
@@ -270,7 +275,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
     const old = ships.get(id), a = info.get(id);
     if (!old || !a) return;
     ships.remove(id);
-    const sh = ships.spawn({ id, kind: a.kind, team: a.team, captain: a.captain, name: a.name, x: old.x, z: old.z, h: old.h, hp: old.hp, anchored: old.anchored, sail: 0 });
+    const sh = ships.spawn({ id, kind: old.kind, team: a.team, captain: a.captain, name: a.name, x: old.x, z: old.z, h: old.h, hp: old.hp, anchored: old.anchored, sail: 0 });
     sh.shield = old.shield;
     if (id === state.id) { predT = null; inputs.length = 0; return; }
     const list = remote.get(id);

@@ -1,11 +1,12 @@
 // @ts-check
 // Safe ports: four friendly trading posts on the archipelago's outer islands. Each has an anchorage ringed by buoys; a captain anchored inside it
 // may sell cargo, buy goods the port stocks, pay its shipwright to patch the hull and have its armory
-// replace the ship's guns (sim/weapons.js; the same price in every port). Prices differ by port, so a cargo bought cheap in one
+// replace the ship's guns (sim/weapons.js), or buy the next bigger ship (sim/hulls.js CLASSES); both cost the same in every port. Prices differ by port, so a cargo bought cheap in one
 // sells dear in another. Around each port lie safe waters: enemy captains break off there and hold their fire. Ops: port.sell, port.buy,
-// port.repair, port.fit. Gold and cargo change through the captain's bag, hp through ships.repair; nothing of its own is saved (prices are fixed).
+// port.repair, port.fit, port.ship. Gold and cargo change through the captain's bag, the hull through ships.repair and refit; nothing of its own is saved (prices are fixed).
 import ITEMS from '../content/items.js';
 import { WEAPONS } from './weapons.js';
+import { CLASSES, levelOf } from './hulls.js';
 
 /** Where a ship may moor, meters from the anchorage's middle */
 export const MOOR = 14;
@@ -139,6 +140,29 @@ export function createPorts(env, { ships }) {
         return cost;
       },
       reasons: { notMoored: 'Moor at this port first', notSold: 'The armory does not sell it', fitted: 'Already fitted', noGold: 'Not enough doubloons' },
+    },
+
+    'port.ship': {
+      desc: 'Trade the ship up for the next bigger one, with a sound hull and the same weapon and cargo (lost when it sinks)',
+      args: { port: 'string', kind: 'string' },
+      atomic: true,
+      can({ port: id, kind }, actor) {
+        const ok = at(id, actor);
+        if (ok !== true) return ok;
+        const level = levelOf(kind), own = levelOf(ships.get(actor).kind);
+        if (level < 0) return 'notSold';
+        if (level <= own) return 'owned';
+        if (level > own + 1) return 'tooBig';
+        return env.bag(actor).has('gold', CLASSES[level].price) || 'noGold';
+      },
+      run({ kind }, actor) {
+        const cost = CLASSES[levelOf(kind)].price;
+        env.bag(actor).change('gold', -cost, { silent: true });
+        ships.refit(ships.get(actor), kind);
+        return cost;
+      },
+      reasons: { notMoored: 'Moor at this port first', notSold: 'The shipwright does not build it', owned: 'You sail one as big already',
+        tooBig: 'Sail the next size up first', noGold: 'Not enough doubloons' },
     },
   };
 

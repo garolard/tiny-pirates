@@ -3,7 +3,7 @@
 // the aim readout and the sunk notice (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
-import { KINDS } from '../sim/hulls.js';
+import { KINDS, CLASSES, levelOf } from '../sim/hulls.js';
 import '../picture/hud.css';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
@@ -27,7 +27,7 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
 
     <div class="pz-panel pz-row pz-top">
       ${icon('<path fill="#fff3cd" d="M8 0h1v11H2V9h2V7h1V5h2V3h1zm2 3h1v2h1v2h1v2h1v2h-4z"/><path fill="#e24735" d="M9 0h5v2H9z"/><path fill="#fcbb59" d="M0 12h16v1h-2v2H3v-1H1v-1H0z"/><path fill="#60ded6" d="M2 15h12v1H2z"/>')}
-      <div class="pz-hull"><div class="pz-row"><b>Sloop</b><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div>
+      <div class="pz-hull"><div class="pz-row"><b id="pz-class">Sloop</b><span id="pz-hp"></span></div><div class="pz-bar" id="pz-hpbar"></div>
         <div class="pz-row pz-purse"><span id="pz-gold"></span><span id="pz-tons"></span></div></div>
     </div>
     <div class="pz-panel pz-row pz-sky">
@@ -100,6 +100,7 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
     const ping = showPing && net?.state.status === 'open' && net.state.snaps > 15 ? `${Math.round(net.state.rtt)} ms` : '';
     if ($('pz-ping').textContent !== ping) { $('pz-ping').textContent = ping; $('pz-ping').classList.toggle('slow', net?.state.rtt > 250); }
     if (sh) {
+      $('pz-class').textContent = CLASSES[levelOf(sh.kind)].name;
       $('pz-hp').textContent = `${Math.ceil(sh.hp)} / ${sh.maxHp}`;
       fill($('pz-hpbar'), sh.hp / sh.maxHp);
       $('pz-sail').textContent = sh.anchored ? 'furled' : Math.round(sh.sail * 100) + '%';

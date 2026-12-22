@@ -7,13 +7,32 @@ export const VOXEL = 0.25;   // meters per voxel
 /** Ship kinds: speeds in m/s, turn in rad/s at speed, reload in seconds per side */
 export const KINDS = {
   sloop: { hp: 100, maxSpeed: 9, turn: 0.75, reload: 2.6, accel: 1.4 },
+  brigantine: { hp: 140, maxSpeed: 8.4, turn: 0.64, reload: 2.8, accel: 1.25 },
+  flagship: { hp: 180, maxSpeed: 7.8, turn: 0.52, reload: 3, accel: 1.1 },
   brig: { hp: 70, maxSpeed: 7.6, turn: 0.6, reload: 3.8, accel: 1.1 },
   galleon: { hp: 140, maxSpeed: 6.2, turn: 0.42, reload: 4.6, accel: 0.8 },
 };
 
+/**
+ * What a captain may sail, smallest first: a port's shipwright sells the next one up (sim/ports.js, op port.ship). Every step has one more gun a
+ * side. A sunk captain is back at the first. ('flagship' is the captains' galleon; the enemy's own kind is 'galleon'.)
+ * @type {{ kind: 'sloop' | 'brigantine' | 'flagship', name: string, price: number }[]}
+ */
+export const CLASSES = [
+  { kind: 'sloop', name: 'Sloop', price: 0 },
+  { kind: 'brigantine', name: 'Brigantine', price: 500 },
+  { kind: 'flagship', name: 'Galleon', price: 2000 },
+];
+/** A captain's ship level, 0 to 2; -1 for any other kind @param {any} kind */
+export const levelOf = kind => CLASSES.findIndex(c => c.kind === kind);
+/** A captain's ship kind from saved data, which is not trusted: the sloop if unknown @param {any} kind */
+export const shipOf = kind => CLASSES[Math.max(0, levelOf(kind))].kind;
+
 /** Hull shapes in voxels. length along +Z (bow at +Z), beam across X (odd), masts as fractions of the length, sails' heights */
 export const HULLS = {
   sloop: { length: 28, beam: 9, masts: [0.32, 0.7], mastTop: 19, guns: 4 },
+  brigantine: { length: 34, beam: 11, masts: [0.32, 0.7], mastTop: 22, guns: 5 },
+  flagship: { length: 42, beam: 13, masts: [0.28, 0.54, 0.79], mastTop: 25, guns: 6 },
   brig: { length: 30, beam: 9, masts: [0.32, 0.7], mastTop: 18, guns: 4 },
   galleon: { length: 38, beam: 11, masts: [0.3, 0.55, 0.78], mastTop: 21, guns: 5 },
 };

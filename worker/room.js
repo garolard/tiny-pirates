@@ -4,7 +4,7 @@
 // random, wind, sky, land and bags. worker/sea.js (the Durable Object) gives it sockets,
 // a timer and SQLite; Node tests give it fakes. Protocol and budget: docs/design/online.md.
 //
-// Persistence (`store`, SQLite in the Durable Object): each captain's row (name, gold and hold, hull, guns, sinks), keyed by the captain's id (a hash of
+// Persistence (`store`, SQLite in the Durable Object): each captain's row (name, gold and hold, ship, hull, guns, sinks), keyed by the captain's id (a hash of
 // the token, never the token), and one world row (clock, sky, wind, ships, enemy orders, loot). A captain whose link closes outside safe waters
 // leaves the sloop at sea, anchored and open to fire, for GRACE seconds; coming back in time takes it back. A room built on a saved world
 // fast-forwards the clock, sky and wind by the time it slept; after a long sleep the old fleet is gone and a fresh one puts out.
@@ -18,7 +18,7 @@ import { createSky } from '../sim/weather.js';
 import { createLand } from '../sim/land.js';
 import { createBag } from '../sim/bag.js';
 import { safeWaters } from '../sim/ports.js';
-import { KINDS } from '../sim/hulls.js';
+import { KINDS, levelOf, shipOf } from '../sim/hulls.js';
 import { memoryCounter, memoryStore, cleanRow, cleanName } from './store.js';
 
 export const STEP = 1 / 30;
@@ -35,7 +35,7 @@ const WORLD_EVERY = 30_000;              // ms between world rows while awake (a
 const CAPTAIN_EVERY = 60_000;            // ms: a changed captain is written at most this often; sinks, respawns, trades and leaving write at once
 const KEEP_FLEET = 120;                  // seconds asleep after which the old fleet is gone (a fresh one puts out at the next join)
 /** Ops whose captain is written at once */
-const SAVE_NOW = new Set(['port.sell', 'port.buy', 'port.repair', 'port.fit', 'ship.repair', 'hold.jettison']);
+const SAVE_NOW = new Set(['port.sell', 'port.buy', 'port.repair', 'port.fit', 'port.ship', 'ship.repair', 'hold.jettison']);
 const LOOT_EVERY = 15;                   // snapshots between positions of the loot a captain knows (1 s; the browser drifts it between)
 /** The enemy fleet for this many captains: none for an empty sea, then 3 and one more for every 3 captains, at most 8 (user's cap) @param {number} n */
 export const fleetFor = n => n ? Math.min(8, 3 + Math.floor(n / 3)) : 0;
@@ -117,7 +117,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     return row;
   }
 
-  /** Write a captain's row if it changed; a sinking sloop as it will wake (half a hull, empty hold, iron cannons) @param {string} id @param {boolean} [force] */
+  /** Write a captain's row if it changed; a sinking ship as its captain will wake (a sloop, half a hull, empty hold, iron cannons) @param {string} id @param {boolean} [force] */
   function saveCaptain(id, force = true) {
     const sh = sea.ships.get(id), last = rows.get(id);
     if (!force && last && now() - last.at < CAPTAIN_EVERY) return;
@@ -126,6 +126,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
       name: captains.get(id)?.name ?? sh?.name ?? last?.row.name ?? 'Captain',
       bag: sunk ? {} : bags.get(id)?.save() ?? last?.row.bag ?? {},
       hp: sunk ? KINDS.sloop.hp / 2 : sh ? r2(sh.hp) : last?.row.hp ?? KINDS.sloop.hp,
+      ship: sunk ? 'sloop' : sh ? shipOf(sh.kind) : last?.row.ship ?? 'sloop',
       weapon: sunk ? 'cannon' : sh?.weapon ?? last?.row.weapon ?? 'cannon',
       sinks: tally.get(id) ?? last?.row.sinks ?? 0, lastSeen: now(),
     };
@@ -229,7 +230,8 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     captains.set(id, c);
     away.delete(id);   // back inside the grace: the sloop at sea is the captain's again
     const row = loadCaptain(id);
-    if (!sea.ships.get(id)) sea.battle.moor(id, name, Math.min(KINDS.sloop.hp, Math.max(1, row?.hp ?? KINDS.sloop.hp)), row?.weapon);
+    const kind = row?.ship ?? 'sloop', { hp } = KINDS[kind];
+    if (!sea.ships.get(id)) sea.battle.moor(id, name, { kind, hp: Math.min(hp, Math.max(1, row?.hp ?? hp)), weapon: row?.weapon });
     if (!seeded) { seeded = true; sea.loot.setup(sea.ships.get(id)); }
     // a fresh sea puts its fleet out at once; after that it grows one ship every 30 s (sim/battle.js)
     const enemies = () => sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length;
@@ -327,7 +329,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
       if (!c.known.has(sh.id)) { c.known.add(sh.id); add.push({ id: sh.id, kind: sh.kind, team: sh.team, captain: sh.captain, name: sh.name }); }
       ships.push([sh.id, r2(sh.x), r2(sh.z), r3(sh.h), r3(sh.speed), r3(sh.sail), r3(sh.rudder), r2(sh.hp), sh.anchored ? 1 : 0, sh.alive ? 1 : 0,
         r2(sh.sinkT), r3(sh.vx), r3(sh.vz), Math.ceil(sh.shield),
-        r2(sh.hens), sh.weapon === 'cannon' ? 0 : sh.weapon]);
+        r2(sh.hens), sh.weapon === 'cannon' ? 0 : sh.weapon, Math.max(0, levelOf(sh.kind))]);
     }
     for (const id of c.known) if (!seen.has(id)) { c.known.delete(id); gone.push(id); }
     // loot near the own sloop: new pieces whole, then every LOOT_EVERY snapshots where the known ones drifted to
@@ -428,7 +430,10 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
       const row = loadCaptain(sh.captain);
       // the newer of the two: the captain's row, or the bag the world row carried
       if (w.bags?.[sh.captain] && (w.savedAt ?? 0) > (row?.lastSeen ?? 0)) bags.set(sh.captain, createBag({ contents: cleanRow({ bag: w.bags[sh.captain] }).bag }));
-      else if (row && sh.alive) sh.weapon = row.weapon;   // fitted (paid from that bag) since the world was last written
+      else if (row && sh.alive) {   // bought (paid from that bag), or lost, since the world was last written
+        sh.weapon = row.weapon;
+        if (sh.kind !== row.ship) { sea.ships.refit(sh, row.ship); sh.hp = Math.min(sh.maxHp, row.hp); }
+      }
       if (slept < GRACE + WORLD_EVERY / 1000) linger(sh.captain);
       else release(sh.captain);
     }

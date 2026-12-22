@@ -129,10 +129,10 @@ export function createSound(engine, ships) {
   });
   engine.events.on('ship:sunk', ({ id }) => { if (id === ships.local) ending = engine.audio.playSfx('result', { bus: 'music' }); });
   engine.events.on('loot:take', ({ got }) => engine.audio.playSfx('coins', { params: { gold: !!got.gold } }));
-  engine.events.on('ship:fitted', ({ id }) => {
+  engine.events.on('ship:fitted', ({ id, weapon }) => {
     if (id !== ships.local) return;
     engine.audio.playSfx('coins', { params: { gold: true } });
-    engine.audio.playSfx('cluck', { bus: 'ui' });
+    engine.audio.playSfx(weapon ? 'cluck' : 'bell', { bus: 'ui' });
   });
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {

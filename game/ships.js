@@ -10,7 +10,7 @@ const DECK = 0.75;   // meters: the main deck over the keel line (picture/shipMo
 /** @param {any} engine @param {{ sea: any, fx: any }} deps */
 export function createShips(engine, { sea, fx }) {
   const ships = sea.ships;
-  /** @type {Map<any, ReturnType<typeof buildShip> & { weapon: string, hens: THREE.Group | null }>} */ const models = new Map();
+  /** @type {Map<any, ReturnType<typeof buildShip> & { kind: string, weapon: string, hens: THREE.Group | null }>} */ const models = new Map();
   let lantern = /** @type {{ ship: any, light: any } | null} */ (null);
 
   function place(sh, m) {
@@ -21,7 +21,7 @@ export function createShips(engine, { sea, fx }) {
   }
 
   function build(sh) {
-    const m = { ...buildShip(sh.kind, sh.team, engine.picture.materials.voxel, sh.weapon), weapon: sh.weapon, hens: null };
+    const m = { ...buildShip(sh.kind, sh.team, engine.picture.materials.voxel, sh.weapon), kind: sh.kind, weapon: sh.weapon, hens: null };
     m.group.name = sh.id;
     engine.scene.add(m.group);
     models.set(sh, m);
@@ -71,9 +71,9 @@ export function createShips(engine, { sea, fx }) {
     });
   }
 
-  /** Models for new ships and newly fitted guns, none for ships gone */
+  /** Models for new ships and ones with new guns or a new hull, none for ships gone */
   function sync() {
-    for (const [sh, m] of models) if (!ships.list.includes(sh) || m.weapon !== sh.weapon) drop(sh, m);
+    for (const [sh, m] of models) if (!ships.list.includes(sh) || m.weapon !== sh.weapon || m.kind !== sh.kind) drop(sh, m);
     for (const sh of ships.list) if (!models.has(sh)) build(sh);
   }
   engine.events.on('ship:spawn', ({ id }) => { const sh = ships.get(id); if (sh && !models.has(sh)) build(sh); });

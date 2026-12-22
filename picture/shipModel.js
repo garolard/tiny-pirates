@@ -75,8 +75,8 @@ export function buildShip(kind, team, material, weapon = 'cannon') {
     if (weapon === 'cluckerbuss') hull.box(s * (xe + 2), 1, z, s * (xe + 2), 3, z, BRASS.bell);
   }
   if (weapon === 'cluckerbuss') {
-    // the coop amidships: slats, hens looking out, a lid
-    const z = Math.round(L * 0.51);
+    // the coop between the first two masts: slats, hens looking out, a lid
+    const z = Math.round(L * (H.masts[0] + H.masts[1]) / 2);
     hull.box(-2, 4, z - 1, 2, 5, z + 1, WOOD.port);
     for (const x of [-2, 0, 2]) hull.box(x, 4, z - 1, x, 5, z + 1, WOOD.trim);
     for (const x of [-1, 1]) hull.set(x, 5, z + 1, HEN.body);

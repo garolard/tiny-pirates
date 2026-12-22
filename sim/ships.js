@@ -109,7 +109,13 @@ export function createShips(env, { pvp = false } = {}) {
     if (sh.alive && !spared(sh)) sh.hens = HENS.SECONDS;
   }
 
-  /** Repair: the one place hp goes up; returns how much was patched @param {Ship} sh @param {number} amount */
+  /** Another hull under the same captain (a bigger ship bought, or the sloop again after a sink): new and sound, the guns' weapon kept @param {Ship} sh @param {keyof typeof KINDS} kind */
+  function refit(sh, kind) {
+    const { length, beam, height, guns } = hull(kind), { hp } = KINDS[kind];
+    Object.assign(sh, { kind, length, beam, height, guns, hp, maxHp: hp });
+  }
+
+  /** Repair: beside refit, the one place hp goes up; returns how much was patched @param {Ship} sh @param {number} amount */
   function repair(sh, amount) {
     if (!sh.alive) return 0;
     const before = sh.hp;
@@ -252,7 +258,7 @@ export function createShips(env, { pvp = false } = {}) {
   };
 
   const api = {
-    list, spawn, remove, clear, damage, henhouse, repair, fixed, stepOne, float, get, mine, ops, spared,
+    list, spawn, remove, clear, damage, henhouse, refit, repair, fixed, stepOne, float, get, mine, ops, spared,
     /** The captain this machine plays: the captain's id from the server's welcome ('player' before it, and in Node tests). The server has none. */
     local: 'player',
     /** This machine's captain's ship (tools, tests, the HUD, the helm). The server never asks for it. */

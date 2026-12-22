@@ -35,7 +35,7 @@ import { createHold } from './hold.js';
  */
 
 /** The ops a captain may request on the shared sea (worker/room.js); the rest come with later phases (docs/design/online.md) */
-export const ONLINE_OPS = new Set(['ship.anchor', 'ship.fire', 'ship.repair', 'hold.jettison', 'port.sell', 'port.buy', 'port.repair', 'port.fit']);
+export const ONLINE_OPS = new Set(['ship.anchor', 'ship.fire', 'ship.repair', 'hold.jettison', 'port.sell', 'port.buy', 'port.repair', 'port.fit', 'port.ship']);
 
 /**
  * @param {Env} env

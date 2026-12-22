@@ -2,7 +2,7 @@
 // The ship window. The hold is the player's bag (engine.inventory, saved with the game) with a weight limit in tons (sim/hold.js); doubloons
 // weigh nothing. I opens the ship window (the engine's UI part 'inventory', drawn here): the sloop's state on the left, the hold on the right,
 // with Repair (use a plank) and Throw overboard (op hold.jettison) per cargo row. The ops (ship.repair, hold.jettison) live in sim/hold.js.
-import { KINDS, HULLS } from '../sim/hulls.js';
+import { KINDS, HULLS, CLASSES, levelOf } from '../sim/hulls.js';
 import { WEAPONS } from '../sim/weapons.js';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
@@ -17,6 +17,9 @@ export const ICONS = {
 export const GUNS = {
   cluckerbuss: icon('<path fill="#8a5a1c" d="M0 8h9v4H0z"/><path fill="#d98f2b" d="M0 8h9v2H0z"/><path fill="#ffd75e" d="M8 6h2v8H8z"/><path fill="#fffaf0" d="M11 6h4v4h-4zM13 3h2v3h-2z"/><path fill="#e8283a" d="M13 2h2v1h-2z"/><path fill="#ffb02e" d="M15 4h1v1h-1zm-3 6h1v2h-1z"/>'),
 };
+/** A captain's ships: one mast and one sail more each @param {number} level */
+export const shipIcon = level => icon([[7], [4, 10], [2, 7, 12]][level].map(x => `<path fill="#5c2c1d" d="M${x} 1h1v11h-1z"/><path fill="#fff3cd" d="M${x - 1} 2h3v3h-3zm0 4h3v4h-3z"/>`).join('')
+  + '<path fill="#aa4e28" d="M0 11h16v2h-2v2H3v-2H0z"/><path fill="#ffbf4b" d="M0 11h16v1H0z"/>');
 export const BLANK = icon('<path fill="#a6c8d6" d="M3 3h10v10H3z"/>');
 
 /** @param {any} engine @param {{ ships: any }} deps */
@@ -55,7 +58,7 @@ export function createHold(engine, { ships }) {
         <div class="pz-ship-cols">
           <section>
             <h2>Ship</h2>
-            <div class="pz-row"><span>Class</span><strong>${sh.kind[0].toUpperCase() + sh.kind.slice(1)} · ${HULLS[sh.kind].guns} guns a side</strong></div>
+            <div class="pz-row"><span>Class</span><strong>${CLASSES[levelOf(sh.kind)].name} · ${HULLS[sh.kind].guns} guns a side</strong></div>
             <div class="pz-row"><span>Weapon</span><strong>${WEAPONS[sh.weapon].name}</strong></div>
             <div class="pz-row"><span>Hull</span><strong>${Math.ceil(sh.hp)} / ${sh.maxHp} · ${condition}</strong></div>
             <div class="pz-bar">${segs(15, Math.ceil(frac * 15))}</div>
