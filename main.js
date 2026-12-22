@@ -117,6 +117,13 @@ engine.events.on('ship:spawn', ({ id }) => { if (id === ships.local) focusPlayer
 // tests and tools: `server` is the in-page sea (its room and authoritative sim), null against a real server
 Object.assign(globalThis, { ships, cannons, battle, player, chart, loot, ports, net, server: local, islands: ISLANDS });
 
+// iOS Safari does not show the WebGPU canvas until something in its style changes after drawing has started: change it a few times once running.
+const view = document.getElementById('view');
+if (view && CSS.supports('-webkit-touch-callout', 'none')) {
+  // hint-off(timers): wall-clock on purpose, the browser's compositor is what is waited for
+  [100, 1000, 3000].forEach((ms, i) => setTimeout(() => { view.style.opacity = i % 2 ? '0.999' : '0.99'; }, ms));
+}
+
 /** The shared sea's WebSocket address: this site's /api/sea, or ?sea=wss://… */
 function seaUrl() {
   if (params.get('sea')) return /** @type {string} */ (params.get('sea'));
