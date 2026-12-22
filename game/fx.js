@@ -1,6 +1,6 @@
 // @ts-check
-// Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splashes, cannon smoke, muzzle flashes, wood splinters, hen feathers).
-// Only the eyes read these; they live in two swarms because a swarm is a cheap instanced pool that steps on the fixed clock and stops while paused.
+// Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splashes, cannon smoke, muzzle flashes, wood splinters, hen feathers, flames).
+// Only the eyes read these; they live in three swarms (flames are unlit, so they burn as bright at night) because a swarm is a cheap instanced pool that steps on the fixed clock and stops while paused.
 // hint-off(particles): voxel cubes, not sprites, are the look (DESIGN.md "Picture and controls")
 import { THREE } from 'threedog';
 import { waveHeight } from '../sim/waves.js';
@@ -56,11 +56,25 @@ export function createFx(engine) {
     return left > 0;
   });
 
+  const fireMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  fireMat.name = 'fx-flames';
+  const fire = engine.swarm({ name: 'flames', capacity: 900, geometry: cubeGeo, material: fireMat, fields: ['vx', 'vy', 'vz', 'life', 'max', 'size', 'spin', 'scale', 'yaw', 'roll'], color: true });
+  fire.onStep((d, i, dt) => {
+    // it slows in the air, then licks upward, shrinking
+    const left = (d.life[i] -= dt) / d.max[i], k = Math.max(0, 1 - 4 * dt);
+    d.vx[i] *= k; d.vz[i] *= k; d.vy[i] = d.vy[i] * k + 9 * dt;
+    d.scale[i] = d.size[i] * Math.min(1, left * 1.6);
+    d.x[i] += d.vx[i] * dt; d.y[i] += d.vy[i] * dt; d.z[i] += d.vz[i] * dt;
+    d.yaw[i] += d.spin[i] * dt; d.roll[i] += d.spin[i] * 0.7 * dt;
+    return left > 0;
+  });
+
   // Keep the flash in world time so a paused salvo stays lit until play resumes.
   const flashes = new Set();
   const reflection = engine.picture.sea.flash;
   const hot = new THREE.Color(0xffcb72), ember = new THREE.Color(0xff4915);
   const color = new THREE.Color();
+  const FLAMES = [0xffd23c, 0xff9a1c, 0xff5a0c, 0xd92a08];
   engine.onFixed(dt => {
     reflection.w = 0;
     for (const f of flashes) {
@@ -149,12 +163,30 @@ export function createFx(engine) {
           kind: KIND.feather, spin: (R() - 0.5) * 8, color: R() < 0.7 ? 0xfffaf0 : 0xd9b07a });
       }
     },
+    /**
+     * n flames within `spread` meters of a point, blown along (vx, vz) if given
+     * @param {number} x @param {number} y @param {number} z @param {number} n @param {number} [spread] @param {number} [vx] @param {number} [vz]
+     */
+    flames(x, y, z, n, spread = 0.3, vx = 0, vz = 0) {
+      const off = () => (R() - 0.5) * 2 * spread;
+      for (let i = 0; i < n; i++) {
+        const life = 0.35 + R() * 0.45, push = 0.3 + R() * 0.9;
+        fire.spawn({ x: x + off(), y: y + off() * 0.5, z: z + off(), vx: vx * push + off() * 2, vy: 0.4 + R(), vz: vz * push + off() * 2,
+          life, max: life, size: 0.2 + R() * 0.3, spin: (R() - 0.5) * 8, color: FLAMES[Math.floor(R() * FLAMES.length)] });
+      }
+    },
+    /** a puff of the dark smoke of a burning deck @param {number} x @param {number} y @param {number} z */
+    soot(x, y, z) {
+      const life = 1.4 + R() * 1.2;
+      cubes.spawn({ x, y, z, vx: (R() - 0.5) * 0.8, vy: 1.4 + R(), vz: (R() - 0.5) * 0.8, life, max: life, size: 0.45 + R() * 0.45, kind: KIND.smoke, spin: 1, color: R() < 0.5 ? 0x3b3634 : 0x55504a });
+    },
     clear() {
       for (const f of flashes) f.source.remove();
       flashes.clear();
       reflection.w = 0;
       foam.each((d, i) => { foam.free(d.id[i]); });
       cubes.each((d, i) => { cubes.free(d.id[i]); });
+      fire.each((d, i) => { fire.free(d.id[i]); });
     },
   };
 }

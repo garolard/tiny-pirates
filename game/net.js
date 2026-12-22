@@ -15,7 +15,8 @@
 // - Bag: the server sends this captain's gold and cargo whenever they change; this file is the one writer of the engine's player bag online
 //   (engine.inventory.setContents), which the HUD, the ship window and the market read.
 import { seaClock } from './clock.js';
-import { KINDS, CLASSES, levelOf } from '../sim/hulls.js';
+import { CLASSES, levelOf } from '../sim/hulls.js';
+import { reloadOf } from '../sim/ships.js';
 
 const STEP = 1 / 30;      // the server's step: the own sloop is predicted with the same one
 const INTERP = 0.1;       // seconds others are drawn in the past
@@ -221,7 +222,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
     for (const a of m.add ?? []) info.set(a.id, a);
     const firing = [...pending.values()].some(p => p.name === 'ship.fire');
     for (const e of m.ships) {
-      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, guns, level] = e, weapon = guns || 'cannon';
+      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, guns, level, fires] = e, weapon = guns || 'cannon';
       let sh = ships.get(id);
       if (!sh) {
         const a = added.get(id);
@@ -234,6 +235,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
         if (level > own) engine.events.emit('ship:fitted', { id, ship: sh.kind });
       }
       Object.assign(sh, { hp, anchored: !!anchored, alive: !!alive, sinkT, hens: hens ?? 0 });
+      if (sh.fires.length !== (fires ?? 0)) sh.fires = Array.from({ length: fires ?? 0 }, () => ({ by: '', ticks: 0 }));   // only their number is sent
       if (sh.weapon !== weapon) {
         sh.weapon = weapon;
         if (weapon !== 'cannon') engine.events.emit('ship:fitted', { id, weapon });
@@ -387,7 +389,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
     const sh = name === 'ship.fire' ? ships.get(args.ship) : null;
     if (sh) {
       const side = sea.cannons.plan(sh, args.x, args.z).side;
-      sh.reload[String(side)] = KINDS[sh.kind].reload;
+      sh.reload[String(side)] = reloadOf(sh);
       sh.shield = 0;
       sh.rollV -= side * 0.35;
     }

@@ -15,6 +15,8 @@ export const sound = {
     impact: { distance, jitter: { pitch: 0.2 }, cooldown: 0.045, voices: 6 },
     sinking: { distance, voices: 3 },
     cluck: { distance, jitter: { pitch: 0.3, volume: 0.2 }, cooldown: 0.06, voices: 5 },
+    flame: { distance, jitter: { pitch: 0.2, volume: 0.15 }, cooldown: 0.05, voices: 6 },
+    sizzle: { distance, jitter: { pitch: 0.25, volume: 0.2 }, cooldown: 0.1, voices: 4 },
     timber: { jitter: { pitch: 0.3, volume: 0.25 } },
   },
   ambience: [
@@ -103,6 +105,20 @@ export const sounds = {
     a.playNoise({ out, delay: 0.22, freq: 1900 * pitch, vol: 0.1, dur: 0.2 });
     return 0.6;
   },
+  flame(a, { pitch }, out) {
+    // a deep cough of the barrel, then a long roar of burning pitch
+    a.playTone({ out, freq: 96 * pitch, to: 38, vol: 0.22, dur: 0.4 });
+    a.playNoise({ out, type: 'lowpass', freq: 700 * pitch, vol: 0.85, dur: 0.9 });
+    a.playNoise({ out, freq: 1500 * pitch, delay: 0.06, vol: 0.3, dur: 0.7 });
+    a.playNoise({ out, type: 'lowpass', freq: 320 * pitch, rate: 0.5, delay: 0.15, vol: 0.7, dur: 1.2 });
+    return 1.5;
+  },
+  sizzle(a, { pitch }, out) {
+    // a burning deck: a low huff and a few crackles
+    a.playNoise({ out, type: 'lowpass', freq: 520 * pitch, vol: 0.3, dur: 0.5 });
+    for (const delay of [0, 0.07, 0.16, 0.3]) a.playNoise({ out, delay, freq: (2600 + delay * 4000) * pitch, vol: 0.16, dur: 0.04 });
+    return 0.6;
+  },
   sinking(a, p, out) {
     a.playTone({ out, freq: 125, to: 32, type: 'triangle', vol: 0.24, dur: 2.4 });
     for (const delay of [0.2, 0.55, 1, 1.55]) {
@@ -132,7 +148,7 @@ export function createSound(engine, ships) {
   engine.events.on('ship:fitted', ({ id, weapon }) => {
     if (id !== ships.local) return;
     engine.audio.playSfx('coins', { params: { gold: true } });
-    engine.audio.playSfx(weapon ? 'cluck' : 'bell', { bus: 'ui' });
+    engine.audio.playSfx({ cluckerbuss: 'cluck', hellmouth: 'flame' }[weapon] ?? 'bell', { bus: 'ui' });
   });
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {
@@ -149,9 +165,9 @@ export function createSound(engine, ships) {
     return limiter;
   });
   for (const [event, name] of [['ship:hit', 'impact'], ['ship:sunk', 'sinking']]) {
-    engine.events.on(event, ({ id }) => {
+    engine.events.on(event, ({ id, burn }) => {
       const sh = ships.get(id);
-      if (sh) engine.audio.playSfx(name, { at: [sh.x, sh.heave, sh.z] });
+      if (sh) engine.audio.playSfx(burn ? 'sizzle' : name, { at: [sh.x, sh.heave, sh.z] });
     });
   }
   const nearHarbor = () => {

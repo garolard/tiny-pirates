@@ -6,7 +6,7 @@ import { waveSample, waveHeight } from './waves.js';
 import { ARENA, PIERS, beach } from './coast.js';
 import { KINDS, hull } from './hulls.js';
 import { safeWaters } from './ports.js';
-import { HENS, weaponOf } from './weapons.js';
+import { HENS, FIRE, WEAPONS, weaponOf } from './weapons.js';
 
 export { KINDS };
 export const SINK_SECONDS = 7;
@@ -16,10 +16,13 @@ export const SHIELD = 60, CREDIT = 30;
 /**
  * @typedef {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', captain: string | null, name: string,
  *   x: number, z: number, h: number, speed: number, sail: number, rudder: number, anchored: boolean,
- *   weapon: string, hens: number, hp: number, maxHp: number, shield: number, lastHit: { by: string, at: number } | null, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
+ *   weapon: string, hens: number, fires: { by: string, ticks: number }[], burnIn: number, hp: number, maxHp: number, shield: number, lastHit: { by: string, at: number } | null, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
  *   vx: number, vz: number, heave: number, pitch: number, roll: number, pitchV: number, rollV: number, heaveV: number,
  *   ctrl: { throttle: number, turn: number }, length: number, beam: number, height: number, guns: import('./hulls.js').Gun[] }} Ship
  */
+
+/** Seconds a side takes to reload: the hull's pace times the weapon's @param {{ kind: keyof typeof KINDS, weapon: string }} sh */
+export const reloadOf = sh => KINDS[sh.kind].reload * WEAPONS[sh.weapon].reload;
 
 /**
  * May `a`'s guns or ram hurt `b`? Enemies (and the shore) spare each other; a captain spares only its own ship: full PvP.
@@ -51,7 +54,7 @@ export function createShips(env, { pvp = false } = {}) {
       id: o.id, kind: o.kind, team: o.team, name: o.name, captain: o.captain ?? (o.team === 'player' ? o.id : null),
       uid: uid++, route: o.route ?? OLD_ROUTES[o.id] ?? 0, leg: o.leg ?? 0,
       x: o.x, z: o.z, h: o.h, speed: o.speed ?? 0, sail: o.sail ?? 0.5, rudder: 0, anchored: o.anchored ?? false,
-      weapon: weaponOf(o.weapon), hens: 0,
+      weapon: weaponOf(o.weapon), hens: 0, fires: [], burnIn: 0,
       hp: o.hp ?? K.hp, maxHp: K.hp, shield: o.shield ?? 0, lastHit: null, alive: (o.hp ?? K.hp) > 0, sinkT: 0, reload: { '1': 0, '-1': 0 },
       vx: 0, vz: 0, heave: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, heaveV: 0,
       ctrl: { throttle: 0, turn: 0 }, length: H.length, beam: H.beam, height: H.height, guns: H.guns,
@@ -89,16 +92,16 @@ export function createShips(env, { pvp = false } = {}) {
   /**
    * Damage: the one place hp goes down. `by` is the ship (or 'shore') that did it; a sunk ship's `credit` is the last captain who hit it within
    * CREDIT seconds, so a captain who wore a ship down still gets it when the shore or a bot finishes it.
-   * @param {Ship} sh @param {number} amount @param {string} by
+   * @param {Ship} sh @param {number} amount @param {string} by @param {boolean} [burn] a fire's tick, not a blow
    */
-  function damage(sh, amount, by) {
+  function damage(sh, amount, by, burn = false) {
     if (!sh.alive || spared(sh)) return;
     sh.hp = Math.max(0, sh.hp - amount);
     const now = env.now();
     if (get(by)?.captain === by && by !== sh.id) sh.lastHit = { by, at: now };
-    env.events.emit('ship:hit', { id: sh.id, amount, by, hp: sh.hp });
+    env.events.emit('ship:hit', { id: sh.id, amount, by, hp: sh.hp, burn });
     if (sh.hp <= 0) {
-      sh.alive = false; sh.sinkT = 0;
+      sh.alive = false; sh.sinkT = 0; sh.fires = [];
       const credit = sh.lastHit && now - sh.lastHit.at <= CREDIT ? sh.lastHit.by : null;
       env.events.emit('ship:sunk', { id: sh.id, by, credit });
     }
@@ -107,6 +110,25 @@ export function createShips(env, { pvp = false } = {}) {
   /** Hens loose on deck (sim/weapons.js): the crew chases them instead of working the ship, for a while @param {Ship} sh */
   function henhouse(sh) {
     if (sh.alive && !spared(sh)) sh.hens = HENS.SECONDS;
+  }
+
+  /** One more fire on board (sim/weapons.js FIRE), lit by `by`, who gets the credit for what it burns @param {Ship} sh @param {string} by */
+  function ignite(sh, by) {
+    if (!sh.alive || spared(sh)) return;
+    if (!sh.fires.length) sh.burnIn = FIRE.EVERY;
+    sh.fires.push({ by, ticks: FIRE.TICKS });
+  }
+
+  /** The fires on board tick together, one blow per captain who lit them; out of harm's way (safe waters) they are put out @param {Ship} sh @param {number} dt */
+  function burn(sh, dt) {
+    if (!sh.fires.length) return;
+    if (spared(sh)) { sh.fires = []; return; }
+    if ((sh.burnIn -= dt) > 0) return;
+    sh.burnIn += FIRE.EVERY;
+    /** @type {Map<string, number>} */ const dealt = new Map();
+    for (const f of sh.fires) { dealt.set(f.by, (dealt.get(f.by) ?? 0) + FIRE.DAMAGE); f.ticks--; }
+    sh.fires = sh.fires.filter(f => f.ticks > 0);
+    for (const [by, amount] of dealt) damage(sh, amount, by, true);
   }
 
   /** Another hull under the same captain (a bigger ship bought, or the sloop again after a sink): new and sound, the guns' weapon kept @param {Ship} sh @param {keyof typeof KINDS} kind */
@@ -194,6 +216,7 @@ export function createShips(env, { pvp = false } = {}) {
       previous.set(sh, { x: sh.x, z: sh.z, h: sh.h });
       move(sh, dt, t);
       float(sh, dt, t);
+      burn(sh, dt);
     }
     collide();
     for (const sh of list) {
@@ -258,7 +281,7 @@ export function createShips(env, { pvp = false } = {}) {
   };
 
   const api = {
-    list, spawn, remove, clear, damage, henhouse, refit, repair, fixed, stepOne, float, get, mine, ops, spared,
+    list, spawn, remove, clear, damage, henhouse, ignite, refit, repair, fixed, stepOne, float, get, mine, ops, spared,
     /** The captain this machine plays: the captain's id from the server's welcome ('player' before it, and in Node tests). The server has none. */
     local: 'player',
     /** This machine's captain's ship (tools, tests, the HUD, the helm). The server never asks for it. */

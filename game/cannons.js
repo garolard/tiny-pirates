@@ -1,5 +1,5 @@
 // @ts-check
-// Cannons in the picture and sound: swarms draw every ball and hen of the sim (sim/cannons.js) where it is, smoke and a bang at each launch, splinters,
+// Cannons in the picture and sound: swarms draw every ball, hen and burning glob of the sim (sim/cannons.js) where it is, smoke and a bang at each launch, splinters,
 // impacts and splashes where balls end, and each shore gun's barrel turned and recoiling as the sim aims it. It never moves a ball.
 import { THREE } from 'threedog';
 import { SHORE } from '../sim/cannons.js';
@@ -25,22 +25,26 @@ export function createCannons(engine, { sea, fx }) {
   const swarms = {
     ball: shots('balls', new THREE.BoxGeometry(0.28, 0.28, 0.28), Object.assign(new THREE.MeshLambertMaterial({ color: 0x1a1a1e }), { name: 'cannonball' }),
       (d, i, _b, dt) => { d.yaw[i] += dt * 9; }),
+    // burning pitch tumbles, trailing flames
+    fire: shots('fireballs', new THREE.BoxGeometry(0.42, 0.42, 0.42), Object.assign(new THREE.MeshBasicMaterial({ color: 0xffc02e }), { name: 'fireball' }),
+      (d, i, b, dt) => { d.yaw[i] += dt * 11; d.roll[i] += dt * 7; fx.flames(b.x, b.y, b.z, 1, 0.15); }),
     // a hen flies beak first, rocking from wing to wing
     hen: shots('hens', henGeometry({ flying: true }), Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { name: 'hen' }),
       (d, i, b) => { d.yaw[i] = Math.atan2(b.vx, b.vz); d.roll[i] = Math.sin(b.life * 40 + b.id + b.y * 5) * 0.6; }),
   };
-  /** A drawn ball or hen for every one the sim has in the air */
+  /** A drawn shot for every one the sim has in the air */
   function sync() {
     for (const b of cannons.balls.list) {
       if (drawn.has(b.id)) continue;
-      swarms[b.shot === 'hen' ? 'hen' : 'ball'].spawn({ x: b.x, y: b.y, z: b.z, sid: b.id, yaw: 0, roll: 0 });
+      (swarms[b.shot] ?? swarms.ball).spawn({ x: b.x, y: b.y, z: b.z, sid: b.id, yaw: 0, roll: 0 });
       drawn.add(b.id);
     }
   }
 
   engine.events.on('ball:launch', ({ x, y, z, dx, dz, shore, shot }) => {
-    engine.audio.playSfx('cannon', { at: [x, y, z] });
+    engine.audio.playSfx(shot === 'fire' ? 'flame' : 'cannon', { at: [x, y, z] });
     fx.smoke(x, y, z, dx, dz, shore);
+    if (shot === 'fire') fx.flames(x + dx * 0.5, y, z + dz * 0.5, 14, 0.4, dx * 9, dz * 9);
     if (shot === 'hen') { fx.feathers(x + dx, y, z + dz, 4); engine.audio.playSfx('cluck', { at: [x, y, z] }); }
   });
   engine.events.on('ball:skip', ({ x, y, z }) => {
@@ -50,6 +54,7 @@ export function createCannons(engine, { sea, fx }) {
   });
   engine.events.on('ball:end', ({ x, y, z, kind, shot }) => {
     if (shot === 'hen' && kind !== 'cleared') { fx.feathers(x, y, z, kind === 'hit' ? 14 : 6); engine.audio.playSfx('cluck', { at: [x, y, z] }); }
+    if (shot === 'fire' && kind !== 'cleared') fx.flames(x, y, z, kind === 'hit' ? 18 : 7, 0.8);
     if (kind === 'hit' || kind === 'land') { fx.hit(x, y, z); engine.audio.playSfx('impact', { at: [x, y, z] }); }
     if (kind === 'splash') { fx.splash(x, z); engine.audio.playSfx('splash', { at: [x, y, z] }); }
   });

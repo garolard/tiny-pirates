@@ -4,6 +4,7 @@
 // with Repair (use a plank) and Throw overboard (op hold.jettison) per cargo row. The ops (ship.repair, hold.jettison) live in sim/hold.js.
 import { KINDS, HULLS, CLASSES, levelOf } from '../sim/hulls.js';
 import { WEAPONS } from '../sim/weapons.js';
+import { reloadOf } from '../sim/ships.js';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
 export const ICONS = {
@@ -16,6 +17,7 @@ export const ICONS = {
 /** Guns, by weapon (sim/weapons.js) */
 export const GUNS = {
   cluckerbuss: icon('<path fill="#8a5a1c" d="M0 8h9v4H0z"/><path fill="#d98f2b" d="M0 8h9v2H0z"/><path fill="#ffd75e" d="M8 6h2v8H8z"/><path fill="#fffaf0" d="M11 6h4v4h-4zM13 3h2v3h-2z"/><path fill="#e8283a" d="M13 2h2v1h-2z"/><path fill="#ffb02e" d="M15 4h1v1h-1zm-3 6h1v2h-1z"/>'),
+  hellmouth: icon('<path fill="#6b1a1c" d="M0 7h7v5H0z"/><path fill="#c9302a" d="M0 7h7v2H0zm6-2h4v3H6zm0 6h4v3H6z"/><path fill="#ffcb58" d="M7 5h1v1H7z"/><path fill="#ff5a1c" d="M8 8h5v3H8zm4-3h2v3h-2zm1 5h2v2h-2z"/><path fill="#ffd34d" d="M9 9h4v1H9zm4-2h1v2h-1z"/>'),
 };
 /** A captain's ships: one mast and one sail more each @param {number} level */
 export const shipIcon = level => icon([[7], [4, 10], [2, 7, 12]][level].map(x => `<path fill="#5c2c1d" d="M${x} 1h1v11h-1z"/><path fill="#fff3cd" d="M${x - 1} 2h3v3h-3zm0 4h3v4h-3z"/>`).join('')
@@ -69,7 +71,8 @@ export function createHold(engine, { ships }) {
             <div class="pz-row"><span>Wind</span><strong>${trim > 0.06 ? `fair +${Math.round(trim * 100)}%` : trim < -0.06 ? `head ${Math.round(trim * 100)}%` : 'abeam'}</strong></div>
             <div class="pz-row"><span>Port guns</span><strong>${side('1')}</strong></div>
             <div class="pz-row"><span>Starboard guns</span><strong>${side('-1')}</strong></div>
-            <div class="pz-row"><span>Reload</span><strong>${K.reload} s a side</strong></div>
+            <div class="pz-row"><span>Reload</span><strong>${+reloadOf(sh).toFixed(1)} s a side</strong></div>
+            <div class="pz-row"><span>Range</span><strong>${WEAPONS[sh.weapon].range.max} m</strong></div>
           </section>
           <section>
             <h2>Hold</h2>

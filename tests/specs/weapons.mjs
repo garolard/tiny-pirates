@@ -1,4 +1,4 @@
-// The Cluckerbuss in the page: bought with the market's button, drawn on the ship, fired as hens, felt by the ship they hit, lost on sinking.
+// The Hellmouth (below) and the Cluckerbuss in the page: bought with the market's button, drawn on the ship, fired as hens, felt by the ship they hit, lost on sinking.
 /** Let the sea run this many seconds of world time */
 const wait = (ev, seconds) => ev(`new Promise(done => { const until = engine.time.now('world') + ${seconds}; const h = engine.onFixed(() => { if (engine.time.now('world') >= until) { h.remove(); done(); } }); })`);
 
@@ -48,5 +48,41 @@ export const specs = [{
       return { alive: ships.player.alive, weapon: ships.player.weapon, there: server.me.weapon };
     });
     check('Sunk, the captain wakes with iron cannons', sunk.alive && sunk.weapon === 'cannon' && sunk.there === 'cannon', JSON.stringify(sunk));
+  },
+}, {
+  name: 'Hellmouth: sold at the armory, burns the ship it hits, out of reach further off',
+  url: '/?fresh=1&play=1',
+  async run({ check, ev, frames, page }) {
+    await ev(() => {
+      const p = ports.list.find(p => p.id === 'gull');
+      Object.assign(server.me, { x: p.anchor.x + 3, z: p.anchor.z, speed: 0, sail: 0, anchored: false });
+      server.bag().change('gold', 800);
+    });
+    await wait(ev, 0.3);
+    await page.keyboard.press('KeyE');
+    await wait(ev, 0.3);
+    await page.click('[data-act="fit"][data-weapon="hellmouth"]');
+    await wait(ev, 0.3);
+    await frames(3);
+    const bought = await ev(() => ({ gold: engine.inventory.of().count('gold'), weapon: ships.player.weapon }));
+    check('Buying it takes the gold and fits it', bought.gold === 0 && bought.weapon === 'hellmouth', JSON.stringify(bought));
+    await page.keyboard.press('Escape');
+
+    const fight = await ev(() => {
+      engine.dev.halt();
+      const S = server.sea, brig = S.ships.get('brig-1');
+      const spot = { x: -230, z: -300 };
+      Object.assign(server.me, { ...spot, h: 0, speed: 0, anchored: true, shield: 0 });
+      Object.assign(brig, { x: spot.x + 14, z: spot.z, h: 0, speed: 0, hp: 5000, maxHp: 5000 });
+      engine.dev.step(0.5);
+      const seen = { shots: 0, fires: 0, ticks: 0 };
+      const subs = [engine.events.on('ball:launch', d => { if (d.shot === 'fire') seen.shots++; }), engine.events.on('ship:hit', d => { if (d.id === 'brig-1' && d.burn) seen.ticks++; })];
+      const r = engine.ops.run('ship.fire', { ship: net.state.id, x: brig.x, z: brig.z });
+      const reload = Math.max(...Object.values(ships.player.reload));
+      for (let i = 0; i < 40; i++) { engine.dev.step(0.1); seen.fires = Math.max(seen.fires, ships.get('brig-1')?.fires.length ?? 0); }
+      for (const s of subs) s.remove?.();
+      return { ok: r.ok, code: r.code, reload, ...seen };
+    });
+    check('A broadside is four burning shots, and the brig burns on', fight.ok && fight.shots === 4 && fight.fires > 0 && fight.ticks >= 2 && fight.reload > 6, JSON.stringify(fight));
   },
 }];

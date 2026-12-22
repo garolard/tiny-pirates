@@ -4,6 +4,7 @@
 // step; the aim point follows the mouse every frame.
 // On touch the fire stick (game/touch.js) sets the aim instead, as an offset from the sloop.
 import { THREE } from 'threedog';
+import { WEAPONS } from '../sim/weapons.js';
 
 /** @param {any} engine @param {{ ships: any, cannons: any }} deps */
 export function createPlayer(engine, { ships, cannons }) {
@@ -44,7 +45,7 @@ export function createPlayer(engine, { ships, cannons }) {
     const push = Math.min(1, Math.hypot(stick.x, stick.y));
     aim.has = push > 0.2;
     if (!aim.has) return;
-    const dist = cannons.RANGE.min + (cannons.RANGE.max - cannons.RANGE.min) * (push - 0.2) / 0.8;
+    const { min, max } = WEAPONS[sh.weapon].range, dist = min + (max - min) * (push - 0.2) / 0.8;
     aim.x = sh.x + dx / len * dist;
     aim.z = sh.z + dz / len * dist;
   }
@@ -89,9 +90,10 @@ export function createPlayer(engine, { ships, cannons }) {
     }
     ctx.clearRect(0, 0, w, h);
     const pl = cannons.plan(sh, aim.x, aim.z);
+    const { range, life } = WEAPONS[sh.weapon];
     const reload = sh.reload[pl.side];
     const distance = Math.hypot(aim.x - sh.x, aim.z - sh.z);
-    const limit = pl.clamped ? 'TURN SHIP' : distance > cannons.RANGE.max ? 'MAX RANGE' : distance < cannons.RANGE.min ? 'MIN RANGE' : '';
+    const limit = pl.clamped ? 'TURN SHIP' : distance > range.max ? 'MAX RANGE' : distance < range.min ? 'MIN RANGE' : '';
     const ink = '#08182e', color = reload > 0 ? '#ff8573' : limit ? '#ffb841' : '#ffeb78';
     const side = pl.side === 1 ? 'PORT' : 'STARBOARD';
     const status = reload > 0 ? 'RELOAD ' + reload.toFixed(1) + 's' : limit || 'RELEASE TO FIRE';
@@ -100,7 +102,7 @@ export function createPlayer(engine, { ships, cannons }) {
     pl.guns.forEach((g, index) => {
       // Each gun leaves from a moving deck. Use the current course until its turn in the volley.
       const advance = sh.speed * g.delay;
-      const points = cannons.trace(g.x + Math.sin(sh.h) * advance, g.y, g.z + Math.cos(sh.h) * advance, g.v, g.delay);
+      const points = cannons.trace(g.x + Math.sin(sh.h) * advance, g.y, g.z + Math.cos(sh.h) * advance, g.v, g.delay, undefined, life);
       const middle = index === Math.floor(pl.guns.length / 2);
       points.forEach(([x, y, z], i) => {
         const last = i === points.length - 1;

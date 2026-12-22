@@ -3,7 +3,8 @@
 // the aim readout and the sunk notice (the key reference is the 'How to play' tab of the Esc menu). Plain DOM under engine.ui.root (cleaned with the engine); it reads ship state and writes nothing to it.
 import { THREE } from 'threedog';
 
-import { KINDS, CLASSES, levelOf } from '../sim/hulls.js';
+import { CLASSES, levelOf } from '../sim/hulls.js';
+import { reloadOf } from '../sim/ships.js';
 import '../picture/hud.css';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
@@ -112,8 +113,8 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
       $('pz-anchor').classList.toggle('on', sh.anchored);
       $('pz-anchor-t').textContent = sh.anchored ? 'Down' : 'Up';
       for (const side of ['1', '-1']) {
-        const r = $('pz-r' + side), k = sh.reload[side], max = KINDS[sh.kind].reload;
-        /** @type {HTMLElement} */ (r.firstElementChild).style.width = `${(1 - k / max) * 100}%`;
+        const r = $('pz-r' + side), k = sh.reload[side], max = reloadOf(sh);
+        /** @type {HTMLElement} */ (r.firstElementChild).style.width = `${Math.max(0, 1 - k / max) * 100}%`;
         r.classList.toggle('ready', k <= 0);
       }
     }
@@ -132,6 +133,7 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
       f.el.style.display = show && on ? '' : 'none';
       f.el.classList.toggle('shielded', s.shield > 0);
       f.el.classList.toggle('hens', s.alive && s.hens > 0);
+      f.el.classList.toggle('fire', s.alive && s.fires.length > 0);
       if (show && on) {
         const mastZ = s.z - Math.abs(Math.cos(s.h)) * s.length * 0.25;
         v.set(s.x, s.heave + s.height, mastZ).project(cam);
@@ -175,7 +177,8 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
     const flash = net && now - net.state.flash.at < 3 ? net.state.flash.text : '';
     const shield = sh?.alive && sh.shield > 0 ? `Spawn shield · ${Math.ceil(sh.shield)} s` : '';
     const hens = sh?.alive && sh.hens > 0 ? 'Hens on deck! Slow to reload and sail' : '';
-    const line = msg || flash || (net?.state.notice ?? '') || hens || shield;
+    const fire = sh?.alive && sh.fires.length ? 'On fire! Safe waters put it out' : '';
+    const line = msg || flash || (net?.state.notice ?? '') || fire || hens || shield;
     $('pz-msg-t').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
     // turned away: the sea was full (or calm for the day), or this captain sails in another tab (this one can take the helm back)
     const again = net?.state.status === 'refused' && ['full', 'calm', 'replaced'].includes(net.state.code);

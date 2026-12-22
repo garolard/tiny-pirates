@@ -3,16 +3,16 @@
 // fire() sends a staggered volley; balls fall, hit hulls (a box test in each ship's frame), hit land or splash into the waves. Shore batteries
 // fire at the nearest captain in range. Waves matter twice: the ship's roll lifts or drops the barrels at the moment of firing, and a ball is
 // in the water where the waves are, not at y = 0. A ship's weapon (sim/weapons.js) sets what flies: hens skip off the water and run loose on the deck
-// they hit. Events for the picture and sound: ball:launch, ball:skip, ball:end (hit / land / splash / spent).
+// they hit; burning pitch flies a short way and sets the ship it hits on fire. Events for the picture and sound: ball:launch, ball:skip, ball:end (hit / land / splash / spent).
 import { waveHeight } from './waves.js';
 import { BATTERIES, GUN_HEIGHT } from './coast.js';
-import { KINDS, hostile } from './ships.js';
+import { hostile, reloadOf } from './ships.js';
 import { safeWaters } from './ports.js';
 import { WEAPONS } from './weapons.js';
 
-export const MUZZLE = 27;        // m/s
-export const RANGE = { min: 8, max: 58 };
-const GRAVITY = 9.8, STAGGER = 0.09, BALL_LIFE = 6;
+/** The iron cannons' reach, meters (the enemy fleet's); each weapon has its own */
+export const RANGE = WEAPONS.cannon.range;
+const GRAVITY = 9.8, STAGGER = 0.09, BALL_LIFE = WEAPONS.cannon.life;
 const ARC = { min: (35 * Math.PI) / 180, max: (145 * Math.PI) / 180 };   // the broadside's arc off the bow
 /** Shore guns: seconds between shots, ball speed, barrel length (m), and how close / far they engage */
 export const SHORE = { RELOAD: 6, SPEED: 22, BARREL: 2.75, NEAR: 6, FAR: 38 };
@@ -52,8 +52,8 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
   /** Shore guns: where each points (yaw, pitch above level) and its reload; the picture turns its barrel to match */
   const shore = BATTERIES.map(site => ({ ...site, yaw: site.bearing, pitch: 0, reload: 2.5 }));
 
-  function launch(x, y, z, v, owner, dmg, dx, dz, { shot, skips } = WEAPONS.cannon) {
-    const b = balls.spawn({ x, y, z, vx: v[0], vy: v[1], vz: v[2], owner, dmg, shot, skips });
+  function launch(x, y, z, v, owner, dmg, dx, dz, { shot, skips, life } = WEAPONS.cannon) {
+    const b = balls.spawn({ x, y, z, vx: v[0], vy: v[1], vz: v[2], owner, dmg, shot, skips, life });
     env.events.emit('ball:launch', { id: b.id, x, y, z, v, dx, dz, shore: owner === -1, shot });
   }
 
@@ -94,6 +94,7 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
    * @param {any} sh @param {number} tx @param {number} tz @param {{ spread?: boolean }} [opts]
    */
   function plan(sh, tx, tz, opts = {}) {
+    const { speed, range } = WEAPONS[sh.weapon];
     const fx = Math.sin(sh.h), fz = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h);
     let dx = tx - sh.x, dz = tz - sh.z;
     let dist = Math.hypot(dx, dz) || 1;
@@ -103,7 +104,7 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
     let b = Math.acos(Math.max(-1, Math.min(1, along)));
     const clamped = b < ARC.min || b > ARC.max;
     b = Math.max(ARC.min, Math.min(ARC.max, b));
-    dist = Math.max(RANGE.min, Math.min(RANGE.max, dist));
+    dist = Math.max(range.min, Math.min(range.max, dist));
     const ax = fx * Math.cos(b) + rx * side * Math.sin(b), az = fz * Math.cos(b) + rz * side * Math.sin(b);
     const aimX = sh.x + ax * dist, aimZ = sh.z + az * dist;
     // the roll at this moment: the firing side up sends balls long, down sends them short
@@ -112,25 +113,25 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
       const mx = sh.x + rx * g.x + fx * g.z, mz = sh.z + rz * g.x + fz * g.z, my = sh.heave + g.y + Math.sin(sh.roll) * g.x;
       // each gun aims at the point shifted by its place along the hull, so a volley lands in a line
       const gx = aimX + fx * g.z - mx, gz = aimZ + fz * g.z - mz, d = Math.hypot(gx, gz);
-      const k = Math.min(1, (d * GRAVITY) / (MUZZLE * MUZZLE));
+      const k = Math.min(1, (d * GRAVITY) / (speed * speed));
       let elev = 0.5 * Math.asin(k) + tilt;
       let yaw = Math.atan2(gx, gz);
       if (opts.spread) { elev += (env.random.next() - 0.5) * 0.03; yaw += (env.random.next() - 0.5) * 0.04; }
-      const hz = Math.cos(elev) * MUZZLE;
-      return { gun: g, delay: index * STAGGER, x: mx, y: my, z: mz, v: [Math.sin(yaw) * hz + fx * sh.speed, Math.sin(elev) * MUZZLE, Math.cos(yaw) * hz + fz * sh.speed] };
+      const hz = Math.cos(elev) * speed;
+      return { gun: g, delay: index * STAGGER, x: mx, y: my, z: mz, v: [Math.sin(yaw) * hz + fx * sh.speed, Math.sin(elev) * speed, Math.cos(yaw) * hz + fz * sh.speed] };
     });
     return { side, clamped, aimX, aimZ, dist, guns };
   }
 
   /**
    * First contact with water or land (for the preview)
-   * @param {number} x @param {number} y @param {number} z @param {number[]} v @param {number} [delay] @param {number} [dt] the step to trace with
+   * @param {number} x @param {number} y @param {number} z @param {number[]} v @param {number} [delay] @param {number} [dt] the step to trace with @param {number} [life] the shot's
    */
-  function trace(x, y, z, v, delay = 0, dt = env.dt?.() ?? 1 / 60) {
+  function trace(x, y, z, v, delay = 0, dt = env.dt?.() ?? 1 / 60, life = BALL_LIFE) {
     const pts = [];
     let [vx, vy, vz] = v;
     const t = env.now() + delay;
-    const steps = dt > 0 ? Math.ceil(BALL_LIFE / dt) : 0;
+    const steps = dt > 0 ? Math.ceil(life / dt) : 0;
     for (let i = 0; i < steps; i++) {
       vy -= GRAVITY * dt;
       x += vx * dt; y += vy * dt; z += vz * dt;
@@ -152,7 +153,7 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
   /** Fire a broadside (the caller checked canFire) @param {any} sh @param {number} x @param {number} z */
   function fire(sh, x, z) {
     const p = plan(sh, x, z, { spread: true });
-    sh.reload[String(p.side)] = KINDS[sh.kind].reload;
+    sh.reload[String(p.side)] = reloadOf(sh);
     sh.shield = 0;   // a captain who fires gives up the spawn shield
     p.guns.forEach(g => queue.push({ at: clock + g.delay + env.random.next() * 0.04, ship: sh, gun: g.gun, v: g.v }));
     sh.rollV -= p.side * 0.35;   // recoil heels the ship away from the guns
@@ -207,6 +208,7 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
           if (!hullHit && !rigHit) continue;
           ships.damage(sh, hullHit ? b.dmg : b.dmg * 0.35, b.by);
           if (b.shot === 'hen') ships.henhouse(sh);
+          if (b.shot === 'fire') ships.ignite(sh, b.by);
           sh.rollV += (lx > 0 ? -1 : 1) * 0.08;
           end = 'hit';
           break;
@@ -284,5 +286,5 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
     },
   };
 
-  return { plan, trace, hitsLand, canFire, fire, fixed, clear, balls, shore, ops, mirror, RANGE };
+  return { plan, trace, hitsLand, canFire, fire, fixed, clear, balls, shore, ops, mirror };
 }

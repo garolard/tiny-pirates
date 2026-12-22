@@ -63,7 +63,7 @@ browser (threedog engine: picture, sound, HUD, input)          Worker tiny-pirat
 - **Server to client**:
   - `welcome`: your ship id, captain record, server clock, wind, weather, the static seed.
   - `snap` (15 Hz): server time, last input seq you sent that it applied, the echo of your last `ct` timestamp (for the round trip), and ships
-    within 160 m of you as arrays `[id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, weapon, level]` (weapon: 0 for iron cannons; level: a captain's ship, 0 to 2); `add` names a ship the first time
+    within 160 m of you as arrays `[id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, weapon, level, fires]` (weapon: 0 for iron cannons; level: a captain's ship, 0 to 2; fires: how many burn on board); `add` names a ship the first time
     (`kind, team, captain, name`), `gone` lists those that left your view. Heave, pitch and roll are not sent: each client computes them from the shared wave function.
   - `fire` events: ship, side, each gun's start and velocity, server time. Clients fly the balls themselves for the picture; only the server's
     flight decides hits.

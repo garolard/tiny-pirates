@@ -1,12 +1,12 @@
 // @ts-check
 // Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails (their own meshes, so they furl when the anchor drops),
-// a flag and gun ports. One model per kind, team and weapon (the Cluckerbuss: flared brass barrels and a coop on deck); the ship code asks for it by name and never touches the voxels.
+// a flag and gun ports. One model per kind, team and weapon (the Cluckerbuss: flared brass barrels and a coop on deck; the Hellmouth: dragon heads and a brazier); the ship code asks for it by name and never touches the voxels.
 import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { attribute, vec3, positionWorld } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
-import { GLASS, WOOD, SAIL, TEAMS, HEN, BRASS } from './palette.js';
+import { GLASS, WOOD, SAIL, TEAMS, HEN, BRASS, DRAGON } from './palette.js';
 import { VOXEL, HULLS, halfWidth, hull as hullOf } from '../sim/hulls.js';
 
 export { VOXEL };
@@ -70,9 +70,24 @@ export function buildShip(kind, team, material, weapon = 'cannon') {
   for (const g of guns) {
     const z = Math.round(g.z / VOXEL + L / 2 - 0.5), xe = Math.round(Math.abs(g.x) / VOXEL - 0.9), s = g.side;
     hull.set(s * xe, 2, z, WOOD.port);
-    hull.set(s * (xe + 1), 2, z, weapon === 'cluckerbuss' ? BRASS.barrel : 0x38354a);
+    hull.set(s * (xe + 1), 2, z, weapon === 'cluckerbuss' ? BRASS.barrel : weapon === 'hellmouth' ? DRAGON.neck : 0x38354a);
     hull.set(s * xe, 4, z, WOOD.port);
     if (weapon === 'cluckerbuss') hull.box(s * (xe + 2), 1, z, s * (xe + 2), 3, z, BRASS.bell);
+    if (weapon === 'hellmouth') {
+      // a dragon's head: two jaws around a glowing throat, horns swept back
+      const jaw = s * (xe + 2);
+      for (const y of [1, 3]) hull.set(jaw, y, z, DRAGON.jaw);
+      hull.set(jaw, 2, z, GLASS);
+      hull.set(s * (xe + 1), 3, z, DRAGON.horn);
+    }
+  }
+  if (weapon === 'hellmouth') {
+    // the brazier between the first two masts: an iron tub of glowing pitch
+    const z = Math.round(L * (H.masts[0] + H.masts[1]) / 2);
+    hull.box(-1, 4, z - 1, 1, 5, z + 1, 0x38354a);
+    hull.box(-1, 6, z - 1, 1, 6, z + 1, DRAGON.neck);
+    hull.set(0, 6, z, GLASS);
+    for (const x of [-1, 1]) hull.set(x, 7, z, DRAGON.horn);
   }
   if (weapon === 'cluckerbuss') {
     // the coop between the first two masts: slats, hens looking out, a lid

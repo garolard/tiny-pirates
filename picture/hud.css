@@ -4,6 +4,7 @@
 .pz-foe span { display:block; padding:3px 8px; }
 .pz-rival span { color:#ffd178; }   /* another captain, online */
 .pz-foe.hens::after { content:'Hens on deck!'; display:block; padding:2px 8px; color:#fffaf0; background:#a3303a; }   /* reloading and sailing slower */
+.pz-foe.fire::before { content:'On fire!'; display:block; padding:2px 8px; color:#2a0d06; background:#ff9a2e; text-shadow:none; }   /* the hull burns down */
 .pz-foe.shielded { opacity:.55; }   /* under the spawn shield: cannot be hurt yet */
 .pz-arrow { transform:translate(-50%,-50%); background:#07182ee6; padding:3px 5px; }
 .pz-arrow i {

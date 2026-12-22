@@ -329,7 +329,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
       if (!c.known.has(sh.id)) { c.known.add(sh.id); add.push({ id: sh.id, kind: sh.kind, team: sh.team, captain: sh.captain, name: sh.name }); }
       ships.push([sh.id, r2(sh.x), r2(sh.z), r3(sh.h), r3(sh.speed), r3(sh.sail), r3(sh.rudder), r2(sh.hp), sh.anchored ? 1 : 0, sh.alive ? 1 : 0,
         r2(sh.sinkT), r3(sh.vx), r3(sh.vz), Math.ceil(sh.shield),
-        r2(sh.hens), sh.weapon === 'cannon' ? 0 : sh.weapon, Math.max(0, levelOf(sh.kind))]);
+        r2(sh.hens), sh.weapon === 'cannon' ? 0 : sh.weapon, Math.max(0, levelOf(sh.kind)), sh.fires.length]);
     }
     for (const id of c.known) if (!seen.has(id)) { c.known.delete(id); gone.push(id); }
     // loot near the own sloop: new pieces whole, then every LOOT_EVERY snapshots where the known ones drifted to

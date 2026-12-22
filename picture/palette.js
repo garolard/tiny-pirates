@@ -35,6 +35,9 @@ export const SAIL = { cloth: 0xfff9df, shade: 0xe4c287 };
 export const HEN = { body: 0xfffaf0, wing: 0xd9b07a, comb: 0xe8283a, beak: 0xffb02e };
 export const BRASS = { barrel: 0xd98f2b, bell: 0xffd75e };
 
+/** The Hellmouth's dragon heads; their throats are GLASS, so they glow at night */
+export const DRAGON = { neck: 0x6b1a1c, jaw: 0xc9302a, horn: 0xffbf4b };
+
 /** Team colors: flag, sail emblem */
 export const TEAMS = {
   player: { flag: 0x142039, emblem: 0x142039, mark: 0xf4f0e6 },

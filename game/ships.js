@@ -1,6 +1,6 @@
 // @ts-check
 // Ships in the picture: one voxel model per ship of the sim (sim/ships.js), posed from its state each frame (heave, pitch, roll, sails, flag),
-// the local captain's stern lantern, hens loose on a deck, and foam off every moving hull. It never changes a ship; the sim owns them.
+// the local captain's stern lantern, hens loose on a deck, flames on a burning one, and foam off every moving hull. It never changes a ship; the sim owns them.
 import { THREE } from 'threedog';
 import { buildShip } from '../picture/shipModel.js';
 import { henGeometry } from '../picture/henModel.js';
@@ -10,7 +10,7 @@ const DECK = 0.75;   // meters: the main deck over the keel line (picture/shipMo
 /** @param {any} engine @param {{ sea: any, fx: any }} deps */
 export function createShips(engine, { sea, fx }) {
   const ships = sea.ships;
-  /** @type {Map<any, ReturnType<typeof buildShip> & { kind: string, weapon: string, hens: THREE.Group | null }>} */ const models = new Map();
+  /** @type {Map<any, ReturnType<typeof buildShip> & { kind: string, weapon: string, hens: THREE.Group | null, blaze: any }>} */ const models = new Map();
   let lantern = /** @type {{ ship: any, light: any } | null} */ (null);
 
   function place(sh, m) {
@@ -21,7 +21,7 @@ export function createShips(engine, { sea, fx }) {
   }
 
   function build(sh) {
-    const m = { ...buildShip(sh.kind, sh.team, engine.picture.materials.voxel, sh.weapon), kind: sh.kind, weapon: sh.weapon, hens: null };
+    const m = { ...buildShip(sh.kind, sh.team, engine.picture.materials.voxel, sh.weapon), kind: sh.kind, weapon: sh.weapon, hens: null, blaze: null };
     m.group.name = sh.id;
     engine.scene.add(m.group);
     models.set(sh, m);
@@ -41,6 +41,7 @@ export function createShips(engine, { sea, fx }) {
 
   function drop(sh, m) {
     if (lantern?.ship === sh) { lantern.light.remove(); lantern = null; }
+    m.blaze?.remove();
     engine.scene.remove(m.group);
     m.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     models.delete(sh);
@@ -71,6 +72,31 @@ export function createShips(engine, { sea, fx }) {
     });
   }
 
+  /** Flames and dark smoke along a burning deck, more with every fire up to eight @param {any} sh @param {number} dt */
+  function flare(sh, dt) {
+    const n = Math.min(8, sh.fires.length), R = () => engine.random.next();
+    if (!n || !sh.alive) return;
+    const spot = () => {
+      const along = (R() - 0.5) * sh.length * 0.7, out = (R() - 0.5) * sh.beam * 0.7;
+      return /** @type {const} */ ([sh.x + Math.sin(sh.h) * along + Math.cos(sh.h) * out, sh.heave + DECK + 0.3 + R() * R() * sh.height * 0.7, sh.z + Math.cos(sh.h) * along - Math.sin(sh.h) * out]);
+    };
+    if (R() < dt * (12 + n * 6)) fx.flames(...spot(), 3, 0.25);
+    if (R() < dt * (2 + n)) fx.soot(...spot());
+  }
+
+  /** The glow of the fires on board, flickering @param {any} sh @param {any} m @param {number} t */
+  function glow(sh, m, t) {
+    const lit = sh.alive && sh.fires.length > 0;
+    if (!lit) { m.blaze?.remove(); m.blaze = null; return; }
+    if (!m.blaze) {
+      const at = m.group.getObjectByName('blaze') ?? new THREE.Object3D();
+      at.name = 'blaze'; at.position.set(0, 2, 0);
+      m.group.add(at);
+      m.blaze = engine.gfx.lightPool.add(at, { name: 'ship-fire', color: 0xff7a2a, distance: 11, intensity: 12 });
+    }
+    m.blaze.set({ intensity: 9 + Math.min(8, sh.fires.length) + Math.sin(t * 23 + sh.x) * 2.5 + Math.sin(t * 37) * 2 });
+  }
+
   /** Models for new ships and ones with new guns or a new hull, none for ships gone */
   function sync() {
     for (const [sh, m] of models) if (!ships.list.includes(sh) || m.weapon !== sh.weapon || m.kind !== sh.kind) drop(sh, m);
@@ -84,6 +110,7 @@ export function createShips(engine, { sea, fx }) {
     sync();
     const R = () => engine.random.next();
     for (const sh of ships.list) {
+      flare(sh, dt);
       const fx0 = Math.sin(sh.h), fz0 = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h);
       if (sh.alive && Math.abs(sh.speed) > 0.6) {
         const n = Math.abs(sh.speed) * dt * 9;
@@ -110,6 +137,7 @@ export function createShips(engine, { sea, fx }) {
       for (const s of m.sails) s.scale.y += (furl - s.scale.y) * 0.08;
       if (m.flag) m.flag.rotation.y = Math.sin(t * 7 + sh.x) * 0.35;
       chase(sh, m, t);
+      glow(sh, m, t);
       m.group.visible = sh.sinkT < ships.SINK_SECONDS;
     }
   }
