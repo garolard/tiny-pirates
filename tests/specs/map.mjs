@@ -62,14 +62,14 @@ export const specs = [{
     await frames(2);
     const open = await ev(() => engine.describe().chart.open);
     check('M opens the chart', open);
-    // The marker follows the sloop: move it, then read the chart pixel under its new place.
+    // The marker follows the sloop: move it on the server (which owns it; a snapshot brings it here), then read the chart pixel under its new place.
     const marker = await ev(async () => {
-      Object.assign(ships.player, { x: -120, z: 150, h: 0, anchored: true, speed: 0 });
-      await __t.until(() => true, 100);
+      Object.assign(server.me, { x: -120, z: 150, h: 0, anchored: true, speed: 0 });
+      await __t.until(() => Math.hypot(ships.player.x + 120, ships.player.z - 150) < 1, 3000);
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const canvas = document.querySelector('.pz-chart canvas'), g = canvas.getContext('2d');
       const SPAN = (canvas.width * 2) / 2, at = v => Math.round((v + SPAN) / 2);
-      const [r, gr, b] = g.getImageData(at(-120), at(150) + 2, 1, 1).data;
+      const [r, gr, b] = g.getImageData(at(ships.player.x), at(ships.player.z) + 2, 1, 1).data;
       return { r, g: gr, b, size: canvas.width };
     });
     check('The sloop is drawn in gold at its live position', marker.r > 200 && marker.g > 150 && marker.b < 160, marker);
