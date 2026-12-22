@@ -57,7 +57,15 @@
 .pz-hint { display:flex; align-items:center; gap:12px; }
 .pz-hint kbd { min-width:48px; text-align:center; }
 .pz-help:has(#pz-aim:empty) { display:none; }
-.pz-msg { bottom:24%; color:#ffb08e; }
+.pz-msg { bottom:24%; color:#ffb08e; display:flex; align-items:center; gap:12px; }
+#pz-retry {
+  pointer-events:auto; touch-action:manipulation; min-height:32px; padding:0 12px; cursor:pointer; font:bold 13px Georgia,serif;
+  text-transform:uppercase; letter-spacing:.08em; color:#341d20; background:#ffc75b; border:2px solid #071328;
+  box-shadow:inset 0 3px #fff3a4, inset 0 -4px #c46b2d;
+}
+#pz-ping { font:12px monospace; color:var(--muted, #a6c8d6); }
+#pz-ping:empty { display:none; }
+#pz-ping.slow { color:#ffb08e; }
 @media(max-width:980px) {
   .pz-hud { --pad:9px; }
 }

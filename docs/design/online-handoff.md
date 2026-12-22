@@ -1,19 +1,21 @@
 # Online shared sea: handoff (2026-12-21)
 
 <!-- For whoever picks up the online work. The plan and its decisions live in docs/design/online.md; this page says where the code stands and
-what is left. Delete it when phase 6 is done. -->
+what is left. Delete it after the deploy. -->
 
-Branch `feat/online-sea`. Phases 0-5 are committed (`cef600e` spike + sim split, `0a7bd88` join and sail, `27ea0b8` fight, `60e5fa5` spawn away
-from rivals, `dc1ecab` trade and loot, then persist and wake). Nothing of the shared sea is deployed: pirates.devs4fun.com still runs the single-player game. **Do not deploy until the user says so.**
+Branch `feat/online-sea`. Phases 0-6 are done (`cef600e` spike + sim split, `0a7bd88` join and sail, `27ea0b8` fight, `60e5fa5` spawn away
+from rivals, `dc1ecab` trade and loot, `7b1b1e0` persist and wake, then polish and online only: the solo game is gone). Nothing of the shared sea is deployed: pirates.devs4fun.com still runs the single-player game. **Do not deploy until the user says so.**
 
 ## Run it
-- `npm run sea` (wrangler dev on 8787) and `npm run dev` in two terminals; open `/?online`. The title reads "TINY PIRATES · SHARED SEA".
+- `npm run dev` alone sails a sea inside the page (game/local-sea.js runs worker/room.js; tests, shots and `threedog play` do the same).
+- `npm run sea` (wrangler dev on 8787) and `npm run dev` in two terminals, then `/?online`, joins the wrangler sea (a build always joins /api/sea).
 - Each browser tab is its own captain (a slot claimed in localStorage, `game/net.js` `tabSlot`). `&as=2` forces slot 2, `&lag=150` adds round
   trip, `&sea=<ws url>` points at another server. A phone joins through the dev server's Network address (vite proxies `/api` with `ws: true`).
 - `GET /api/sea/stats` returns the room report (captains, sloops waiting for theirs, enemies, sinks, row writes, today's message count).
 - wrangler dev keeps the object's SQLite in `.wrangler/state`: captains and the world survive restarts. Delete that folder for a fresh sea.
-- Checks: `npm run test:sim` (31 Node tests: sim, room, trade, persist; helpers in tests/sim/rooms.mjs), `npx threedog test` (149), `npx threedog check` (one known warning: DESIGN.md over
-  12 KB). `node tests/online/load.mjs` drives 25 fake captains against wrangler.
+- Checks: `npm run test:sim` (32 Node tests: sim, room, trade, persist; helpers in tests/sim/rooms.mjs), `npx threedog test` (153, against the
+  in-page sea: specs read the server's side through `server.sea`, `server.me`, `server.bag()`), `npx threedog check` (one known warning:
+  DESIGN.md over 12 KB). `?captains=3` (in-page) sails three more captains around yours; shots.json point `rivals`. `node tests/online/load.mjs` drives 25 fake captains against wrangler.
 
 ## Where things are
 | Piece | File | Notes |
@@ -24,7 +26,8 @@ from rivals, `dc1ecab` trade and loot, then persist and wake). Nothing of the sh
 | What is kept | `worker/store.js` | The row shapes, `cleanRow` (a row read back is data), in-memory stores for tests |
 | Durable Object | `worker/sea.js` | Sockets, the 60 Hz timer while anyone is aboard or a sloop waits, SQLite tables `usage`, `captains`, `world` |
 | Client | `game/net.js` | Socket, tab slots, own-ship prediction + reconciliation, interpolation of others, clock offset, ball mirroring (`sea.cannons.mirror`), kill feed, fire prediction, loot mirror, the player bag (`inventory.setContents`) |
-| Online switch | `main.js` (`?online`), `game/sea.js` (`createSeaInEngine(engine, { online })`, `sea.connect`) | Online: no saves, no setup, no world freeze, weather auto off |
+| Which sea | `main.js` (`inPage`: dev server or test build, unless `?online` / `?sea=`), `game/local-sea.js` | No saves, no setup, no world freeze, weather auto off: the page only mirrors |
+| In-page sea | `game/local-sea.js` | worker/room.js on the engine's fixed step, a WebSocket-shaped socket for game/net.js, tool sky changes passed to the room, extra captains, describe `server` |
 | Sea clock | `game/clock.js` `seaClock` | Waves, floats, sky and fx read it so every client sees the server's time |
 
 ## What is left
@@ -38,17 +41,14 @@ What they changed is in docs/design/online.md "State". Left over:
 - A sea that slept keeps its loot where it was (no drift for the time asleep).
 - Check the reconnect after a real deploy (only wrangler restarts were tested).
 
-### Phase 6: polish
-- HUD: "Reconnecting…", "The sea is full" with a retry, ping. net.js already has `status` and `notice`; hud.js shows the notice line.
-- Shot views with several captains in shots.json.
-- Title: online already hides Continue and uses the save key `pirates-online`. The plan says local saves keep only settings online; check
-  nothing else lands in that save.
-- docs/design/online.md says tests, shots and the dev bridge should run `sim/` through an in-process transport, with no solo mode in menus.
-  Not started: single-player is still the default without `?online`. Ask the user whether to drop single-player before doing this.
+### Phase 6 (done)
+- No Playwright run against wrangler yet for the new HUD notices (Try again, Sail here, ping): they are checked on the in-page sea
+  (tests/specs/online.mjs).
+- The rivals view places the extra captains by fixed offsets; one can land on a jetty (no collider there yet).
 
 ### Deploy (only when the user asks)
-- `npm run deploy` builds and deploys the Worker with the `Sea` binding and migration `v1` (wrangler.jsonc). The page then needs `?online`
-  unless the default flips. Decide with the user whether online becomes the default.
+- `npm run deploy` builds and deploys the Worker with the `Sea` binding and migration `v1` (wrangler.jsonc). The built page joins /api/sea
+  with no flag: deploying replaces the single-player game for everyone. Old single-player saves (`pirates` key) are not read.
 - After deploying: run the phase 0 checks on production (tick jitter, CPU per tick, message billing on the dashboard), and watch
   `/api/sea/stats` `day` against the 2 M message budget.
 

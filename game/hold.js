@@ -16,7 +16,7 @@ export const BLANK = icon('<path fill="#a6c8d6" d="M3 3h10v10H3z"/>');
 
 /** @param {any} engine @param {{ ships: any }} deps */
 export function createHold(engine, { ships }) {
-  // The ship window: the engine opens and closes it (the inventory key, Esc) and freezes play while it is open.
+  // The ship window: the engine opens and closes it (the inventory key, Esc); the shared sea sails on meanwhile.
   engine.ui.set('inventory', () => {
     const el = document.createElement('div');
     el.className = 'pz-hud pz-ship';

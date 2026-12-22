@@ -9,11 +9,11 @@
 //   message a minute when quiet. Ops (sim/index.js ONLINE_OPS) go as requests; their result comes back as `result`. A broadside's reload and
 //   recoil are predicted at once; its balls come from the server.
 // - Events: each snapshot carries the sim events near this captain (balls launched and ended, hits, sinks, respawns). They are re-emitted on
-//   engine.events after the ships are updated, so the picture and sound react as in single-player; balls fly in the sim's mirror (sim/cannons.js).
+//   engine.events after the ships are updated, so the picture and sound react to them; balls fly in the sim's mirror (sim/cannons.js).
 // - Loot: the server owns it. Pieces near the sloop arrive whole (`lootAdd`), leave (`lootGone`), and are put where the server has them once a
 //   second (`lootAt`); between, they drift here on the same wind (sim/loot.js drift). Nothing is taken here: hauls come back as the bag.
 // - Bag: the server sends this captain's gold and cargo whenever they change; this file is the one writer of the engine's player bag online
-//   (engine.inventory.setContents), which the HUD, the ship window and the market read as in single-player.
+//   (engine.inventory.setContents), which the HUD, the ship window and the market read.
 import { seaClock } from './clock.js';
 import { KINDS } from '../sim/hulls.js';
 
@@ -67,21 +67,24 @@ const quant = v => Math.round(Math.max(-1, Math.min(1, v)) * 2) / 2;   // five s
 
 /**
  * @param {any} engine
- * @param {{ sea: any, url: string, lag?: number, as?: string }} o  url: the sea's WebSocket address; lag: ms of round trip added for testing
- *   (?lag=150); as: another captain on this machine (?as=2)
+ * @param {{ sea: any, url: string, lag?: number, as?: string, open?: (url: string) => any, clock?: () => number }} o  url: the sea's WebSocket
+ *   address; lag: ms of round trip added for testing (?lag=150); as: another captain on this machine (?as=2); open, clock: the socket and the
+ *   wall clock, both the page's own sea's when it runs in-process (game/local-sea.js)
  */
-export function createNet(engine, { sea, url, lag = 0, as = '' }) {
+export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new WebSocket(u), clock = () => Date.now() }) {
   const ships = sea.ships;
   const state = {
     status: /** @type {'idle' | 'connecting' | 'open' | 'refused' | 'closed'} */ ('idle'),
     id: /** @type {string | null} */ (null), name: '', notice: '', rtt: 0, cap: 10, level: 'normal',
+    /** Why the sea turned this captain away ('full', 'calm', 'replaced', …), while status is 'refused' */
+    code: '',
     snaps: 0, sent: 0, corrections: { n: 0, sum: 0, max: 0, jumps: 0 },
     /** A line for the HUD for a moment: a sink in the feed, a refusal from the server @type {{ text: string, at: number }} */
     flash: { text: '', at: -10 },
   };
   /** How each ship was introduced (`add`), to rebuild it when its captain respawns @type {Map<string, any>} */
   const info = new Map();
-  /** @type {WebSocket | null} */ let ws = null;
+  /** @type {any} */ let ws = null;
   // predT: the sea time the own sloop has been stepped to; predEnd: how far ahead it runs (when an input made now lands on the server)
   let seq = 0, opSeq = 0, predT = /** @type {number | null} */ (null), predEnd = 0, lastSentMs = 0, wanted = false, retry = 0;
   /** @type {{ L: number, throttle: number, turn: number }[]} */ const inputs = [];
@@ -93,7 +96,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
   /** @type {ReturnType<typeof tabSlot> | null} */ let claim = null;
   let renewedAt = 0;
   // Date.now for the network only: round trips are wall-clock, and the game clock stops while a tab is hidden
-  const wall = () => Date.now();
+  const wall = clock;
   const later = (fn, ms) => (ms > 0 ? setTimeout(fn, ms) : fn());   // hint-off(timers): simulated network lag and reconnect backoff, not game timing
 
   function send(msg) {
@@ -123,7 +126,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
     if (!wanted) return;
     state.status = 'connecting';
     state.notice = retry ? 'Reconnecting…' : 'Setting sail…';
-    const socket = new WebSocket(`${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(tokenOf(engine.host.storage(), /** @type {any} */ (claim).slot))}&name=${encodeURIComponent(state.name)}`);
+    const socket = open(`${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(tokenOf(engine.host.storage(), /** @type {any} */ (claim).slot))}&name=${encodeURIComponent(state.name)}`);
     ws = socket;
     socket.onmessage = ev => {
       if (wall() - renewedAt > CLAIM_MS / 4) { renewedAt = wall(); claim?.renew(); }
@@ -133,7 +136,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
       if (ws !== socket) return;
       ws = null;
       if (ev.code === 4000) {   // the same captain came aboard elsewhere (a copy of this tab): let that one sail
-        Object.assign(state, { status: 'refused', notice: 'Your captain sails in another tab' });
+        Object.assign(state, { status: 'refused', code: 'replaced', notice: 'Your captain sails in another tab' });
         wanted = false;
         return;
       }
@@ -142,6 +145,13 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
       state.notice = 'Reconnecting…';
       later(connect, Math.min(10_000, 1000 * 2 ** retry++));
     };
+  }
+
+  /** Ask again after the sea turned this captain away (it was full, or the captain sails in another tab: this tab takes the helm) */
+  function again() {
+    if (state.status !== 'refused') return;
+    retry = 0;
+    join(state.name);
   }
 
   /** Leave the sea (the session ended) */
@@ -170,7 +180,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
   function receive(m) {
     if (m.t === 'welcome') {
       retry = 0;
-      Object.assign(state, { status: 'open', id: m.id, notice: '' });
+      Object.assign(state, { status: 'open', id: m.id, notice: '', code: '' });
       sea.battle.clear(); sea.loot.clear(); remote.clear(); pending.clear(); inputs.length = 0; predT = null;
       ships.local = m.id;
       engine.wind.follow = true;
@@ -192,7 +202,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
         flash(REFUSALS[m.code] ?? sea.ops[m.name]?.reasons?.[m.code] ?? '');
       }
     } else if (m.t === 'refused') {
-      Object.assign(state, { status: 'refused', notice: m.text });
+      Object.assign(state, { status: 'refused', code: m.code, notice: m.text });
       wanted = false;
     }
   }
@@ -380,5 +390,5 @@ export function createNet(engine, { sea, url, lag = 0, as = '' }) {
       corrections: { n: c.n, avg: c.n ? +(c.sum / c.n).toFixed(3) : 0, max: +c.max.toFixed(3), jumps: c.jumps } };
   });
 
-  return { join, leave, fixed, request, state, get active() { return state.status !== 'idle'; } };
+  return { join, leave, retry: again, fixed, request, state, get active() { return state.status !== 'idle'; } };
 }

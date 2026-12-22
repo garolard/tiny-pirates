@@ -22,7 +22,7 @@ sloop and asks for changes.
 | Identity | A random secret token in localStorage, created at the first "Set sail"; the captain's name is asked then, as now. No passwords (picked, not asked) | Accounts can come later |
 | Full sea | The 26th captain gets "The sea is full" with a retry (picked, not asked) | 25-player cap |
 | Time | One world clock on the server: the 144 s day, weather, wind and waves follow it. Nothing pauses the sea (picked, not asked) | Shared world |
-| Offline | No solo mode in menus. Tests, shots and the dev bridge run the same `sim/` in-process through a local transport (picked, not asked) | One code path to keep correct |
+| Offline | No solo mode at all (user's call, 2026-12-22). The dev server, tests, shots and the dev bridge sail worker/room.js inside the page (game/local-sea.js); a build always joins the real sea | One code path to keep correct |
 | Chart | Other captains' sloops are not drawn on the chart, like enemies today (picked, not asked) | Keeps hunting by sight |
 | Names | Captain names float over player sloops (picked, not asked) | Know who you fight |
 
@@ -123,8 +123,8 @@ of them "further operations on your Durable Objects may fail with an error", so 
    and returns with the same gold; a deploy mid-fight reconnects everyone.
 6. **Polish**: "Reconnecting…", "The sea is full", ping in the HUD, shot views with several captains in shots.json.
 
-**State (local only, 2026-12-21): phases 2 to 5 done.** `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api
-to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev server's Network address). Each tab of a browser is its own captain
+**State (local only, 2026-12-22): phases 2 to 6 done.** `npm run dev` sails the in-page sea; `npm run sea` (wrangler dev on 8787) plus
+`npm run dev` and `/?online` joins the wrangler sea through the dev server's /api proxy (from a phone, the dev server's Network address). Each tab of a browser is its own captain
 (a slot claimed in localStorage); `&lag=150` adds round trip, `&as=2` forces a slot.
 - Fight (phase 3): the PvP rules are `createSea(env, { pvp: true })`, so single-player keeps its own. Firing drops your spawn shield early
   (picked, not asked: a shielded captain cannot shoot first). Shore guns and bots skip spared captains. Combat events ride in the snapshot's
@@ -149,6 +149,13 @@ to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev serv
   waters it leaves at once. A new object builds the sea from the world row; if it was down under 60 s (a deploy) the captains' sloops wait 30 s
   for them, else they leave. Waking fast-forwards clock, sky and wind by the time slept (one step each); after 2 minutes asleep the old fleet
   is gone and a fresh one puts out at the next join (picked, not asked: bots are not simulated through the sleep). Loot stays put.
+- Polish and online only (phase 6): the solo game is gone (no Continue, no saves; Start asks the name, remembered on this machine, and joins;
+  a session started by tools joins as that name). A build joins this site's /api/sea; the dev server and test builds (`import.meta.env.DEV`
+  or `THREEDOG_TEST`) run worker/room.js in the page on the engine's fixed step (game/local-sea.js: a socket of the WebSocket's shape, the
+  room's clock in steps, so `engine.dev.step` drives the server too). Tests reach the server's side through `server` (`server.sea`,
+  `server.me`, `server.bag()`); a tool's `?weather=` or `--time` sets the room's sky. The HUD shows "Reconnecting…", the refusal with Try again
+  ("The sea is full", the day's calm, or Sail here for a captain taken by another tab) and the round trip. `?captains=3` sails three more
+  captains around the page's (the `rivals` point in shots.json). The welcome carries a first snapshot, so the own sloop is there at once.
 
 ## Risks
 - Durable Object CPU limits and eviction with a constant interval: checked in phase 0.

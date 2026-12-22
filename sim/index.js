@@ -2,7 +2,7 @@
 // The sea as a simulation: ships, cannons, enemy captains, the fleet, loot, ports and the hold, with no drawing and no engine. The browser runs it
 // on the engine's random, clock, weather, wind, colliders and inventory (game/sea.js); the server's Durable Object (worker/sea.js) and Node tests
 // run it on sim/rand.js, sim/wind.js, sim/land.js and sim/bag.js. Everything that may change the sea on a captain's request is an op in `ops`.
-// A captain's ship has the captain's id as its own id (single-player: 'player').
+// A captain's ship has the captain's id as its own id ('player' in Node tests).
 import { createShips } from './ships.js';
 import { createCannons } from './cannons.js';
 import { createBots } from './bots.js';

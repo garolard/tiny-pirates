@@ -19,8 +19,8 @@ const skies = {
   storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
 };
 
-/** @param {any} engine @param {{ ships: any, player: any, loot: any, ports: any, net?: any }} deps */
-export function createHud(engine, { ships, player, loot, ports, net = null }) {
+/** @param {any} engine @param {{ ships: any, player: any, loot: any, ports: any, net?: any, ping?: boolean }} deps  ping: show the round trip (not for an in-page sea) */
+export function createHud(engine, { ships, player, loot, ports, net = null, ping: showPing = true }) {
   const root = engine.ui.root;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
@@ -31,7 +31,7 @@ export function createHud(engine, { ships, player, loot, ports, net = null }) {
         <div class="pz-row pz-purse"><span id="pz-gold"></span><span id="pz-tons"></span></div></div>
     </div>
     <div class="pz-panel pz-row pz-sky">
-      <span id="pz-sky-icon"></span><span id="pz-clock"></span><b id="pz-weather"></b>
+      <span id="pz-sky-icon"></span><span id="pz-clock"></span><b id="pz-weather"></b><span id="pz-ping" title="Round trip to the sea"></span>
     </div>
     <div class="pz-panel pz-row pz-enemies">
       ${icon('<path fill="#fc6656" d="M2 1h2v1h10v1h-1v1h-2v2h2v1h1v1H4v7H2z"/><path fill="#ffdb88" d="M2 0h2v2H2zm0 2h1v13H2z"/>')}
@@ -48,12 +48,13 @@ export function createHud(engine, { ships, player, loot, ports, net = null }) {
     </div>
     <div class="pz-help" id="pz-help"><span id="pz-aim"></span></div>
     <div class="pz-panel pz-port" id="pz-port" style="display:none"></div>
-    <div class="pz-msg" id="pz-msg"></div>
+    <div class="pz-msg" id="pz-msg"><span id="pz-msg-t"></span><button type="button" id="pz-retry" style="display:none">Try again</button></div>
     <div class="pz-panel pz-banner" id="pz-banner" role="status" style="display:none"><h1>SUNK!</h1><div>You will wake in a safe harbor.</div></div>`;
   root.append(hud);
   const $ = id => /** @type {HTMLElement} */ (hud.querySelector('#' + id));
   const SEGS = 15;
   $('pz-hpbar').innerHTML = '<i class="pz-seg"></i>'.repeat(SEGS);
+  $('pz-retry').addEventListener('click', () => net?.retry(), { signal: engine.signal });
   $('pz-port').addEventListener('click', ev => {
     if (/** @type {HTMLElement} */ (ev.target).closest('button') && engine.input.enabled) ports.trade();
   }, { signal: engine.signal });
@@ -95,6 +96,9 @@ export function createHud(engine, { ships, player, loot, ports, net = null }) {
     if (lastSky !== sky) { $('pz-sky-icon').innerHTML = sky; lastSky = sky; }
     $('pz-weather').textContent = engine.weather.label(weather);
     $('pz-clock').textContent = engine.calendar.clock;
+    // the round trip to the shared sea, once aboard and measured
+    const ping = showPing && net?.state.status === 'open' && net.state.snaps > 15 ? `${Math.round(net.state.rtt)} ms` : '';
+    if ($('pz-ping').textContent !== ping) { $('pz-ping').textContent = ping; $('pz-ping').classList.toggle('slow', net?.state.rtt > 250); }
     if (sh) {
       $('pz-hp').textContent = `${Math.ceil(sh.hp)} / ${sh.maxHp}`;
       fill($('pz-hpbar'), sh.hp / sh.maxHp);
@@ -169,7 +173,11 @@ export function createHud(engine, { ships, player, loot, ports, net = null }) {
     const flash = net && now - net.state.flash.at < 3 ? net.state.flash.text : '';
     const shield = sh?.alive && sh.shield > 0 ? `Spawn shield · ${Math.ceil(sh.shield)} s` : '';
     const line = msg || flash || (net?.state.notice ?? '') || shield;
-    $('pz-msg').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
+    $('pz-msg-t').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
+    // turned away: the sea was full (or calm for the day), or this captain sails in another tab (this one can take the helm back)
+    const again = net?.state.status === 'refused' && ['full', 'calm', 'replaced'].includes(net.state.code);
+    $('pz-retry').style.display = again ? '' : 'none';
+    $('pz-retry').textContent = net?.state.code === 'replaced' ? 'Sail here' : 'Try again';
 
     const sunk = !!sh && !sh.alive;
     if (sunk !== lastSunk) {

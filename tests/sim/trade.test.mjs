@@ -23,11 +23,11 @@ test('two captains touch one crate in the same step: exactly one hauls it in', a
 test('loot reaches the captains near it: whole when it comes in view, positions each second, gone when out of view', async () => {
   const w = makeRoom();
   const { a, A } = await duel(w);
-  w.room.sea.loot.clear();
+  // the flotsam stays (the join's snapshot already told of the pieces by the port): only these two are watched
   const near = w.room.sea.loot.add({ kind: 'chest', goods: { gold: 5 }, x: A.x + 40, z: A.z });
   const far = w.room.sea.loot.add({ kind: 'crate', goods: { rum: 1 }, x: A.x + 400, z: A.z });
   w.run(1.2);
-  const added = snaps(a.l).flatMap(m => m.lootAdd ?? []);
+  const added = snaps(a.l).flatMap(m => m.lootAdd ?? []).filter(p => p[0] === near.id || p[0] === far.id);
   assert.deepEqual(added.map(p => p[0]), [near.id], 'only the piece in view');
   assert.equal(added[0][1], 'chest');
   assert.ok(snaps(a.l).some(m => m.lootAt?.some(p => p[0] === near.id)), 'its position refreshed');

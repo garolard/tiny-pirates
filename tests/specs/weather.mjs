@@ -1,35 +1,28 @@
 export const specs = [{
-  name: 'Weather blends, pauses, saves and clears',
+  name: 'Weather follows the server\'s fronts, blends and clears',
   url: '/?fresh=1&play=1',
   async run({ check, ev, frames }) {
+    // the sky is the server's (the in-page sea): it picks the fronts, and the page blends to what it is told
     await frames(2);
-    const cycle = await ev(() => engine.saves.collect().parts.weather);
-    check('Each automatic front takes 30 seconds and holds for at least a minute',
-      cycle.dur === 30 && cycle.autoTimer + cycle.t * cycle.dur >= 90 - 0.01, cycle);
-    const saved = await ev(async () => {
-      const auto = engine.weather.auto;
-      engine.weather.auto = false;
-      engine.weather.set('clear', { seconds: 0 });
-      engine.weather.set('storm', { seconds: 2 });
-      await __t.until(() => engine.weather.current.rain > 0.1, 3000);
-      window.hold = engine.time.freeze('weather-test');
-      window.midStorm = engine.saves.collect();
-      return { auto, rain: engine.weather.current.rain, time: engine.calendar.timeOfDay };
+    const cycle = await ev(() => {
+      window.halted = engine.dev.halt();
+      const sky = server.room.sky, first = sky.nextIn;
+      sky.nextIn = 0.01;
+      engine.dev.step(0.2);
+      return { first, span: sky.span, next: sky.nextIn, name: sky.name, page: engine.weather.name, auto: engine.weather.auto };
     });
-    check('Automatic weather enabled with gradual onset', saved.auto && saved.rain > 0 && saved.rain < 1, saved);
-    await frames(4);
-    const restored = await ev(async () => {
-      const paused = engine.weather.current.rain;
-      engine.weather.set('clear', { seconds: 0 });
-      engine.calendar.timeOfDay = 0;
-      const loaded = await engine.saves.apply(midStorm);
-      const result = { loaded, paused, rain: engine.weather.current.rain, time: engine.calendar.timeOfDay };
-      hold.remove();
-      return result;
+    check('Each front takes 30 seconds and holds for at least a minute and a half; the page follows it and picks none itself',
+      cycle.span === 30 && cycle.first >= 90 && cycle.next >= 89 && cycle.page === cycle.name && !cycle.auto, JSON.stringify(cycle));
+    const onset = await ev(() => {
+      server.room.sky.set('clear', 0);
+      engine.dev.step(0.2);
+      server.room.sky.set('storm', 2);
+      engine.dev.step(1);
+      const r = { rain: engine.weather.current.rain, name: engine.weather.name };
+      halted.remove();
+      return r;
     });
-    check('Pause holds the transition', restored.paused === saved.rain, restored);
-    check('Loading restores time and partial rain', restored.loaded && restored.rain === saved.rain &&
-      Math.abs(restored.time - saved.time) < 1e-6, restored);
+    check('A front blends in gradually', onset.name === 'storm' && onset.rain > 0 && onset.rain < 1, JSON.stringify(onset));
     await ev(async () => { await __t.until(() => engine.weather.current.rain === 1, 4000); });
     await frames(2);
     const display = await ev(() => ({
@@ -39,7 +32,7 @@ export const specs = [{
     check('HUD shows the storm and current time', display.label === display.storm && display.clock === display.time, display);
     const rain = await ev(() => {
       const visible = engine.describe().weatherDraw.rainVisible;
-      engine.weather.set('clear', { seconds: 1 });
+      server.room.sky.set('clear', 1);
       return visible;
     });
     const labels = await ev(async () => {

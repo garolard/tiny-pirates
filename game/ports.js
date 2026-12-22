@@ -6,13 +6,13 @@ import { createWindow } from 'threedog';
 import { ICONS, BLANK } from './hold.js';
 import { PORTS, GOODS, safeWaters, sellPrice, buyPrice, mooredAt } from '../sim/ports.js';
 
-/** @param {any} engine @param {{ ships: any, freeze?: boolean }} deps  freeze: false online, where the shared sea never stops */
+/** @param {any} engine @param {{ ships: any }} deps */
 // shortcut: the jetty has no collider, so a hull can pass through it; add one if players berth against it
-export function createPorts(engine, { ships, freeze = true }) {
+export function createPorts(engine, { ships }) {
   /** The port the sloop is moored at: anchored inside its buoys */
   const moored = () => mooredAt(ships.player);
 
-  // The commerce screen: freezes the sea while open, closes with Esc or its close button.
+  // The commerce screen: the shared sea sails on while it is open; Esc or its close button closes it.
   const run = (op, args) => engine.ops.run(op, args, { source: 'player' });
   const can = (op, args) => engine.ops.can(op, args).ok;
   /** The hull points the gold on hand can pay for, up to what is missing */
@@ -73,11 +73,8 @@ export function createPorts(engine, { ships, freeze = true }) {
   });
   screen.el.classList.add('pz-commerce');
 
-  let held = null;
-  engine.events.on('ui:open', id => { if (id === 'commerce' && freeze) held = engine.time.freeze('commerce'); });
-  engine.events.on('ui:close', id => { if (id === 'commerce') { held?.remove(); held = null; } });
   engine.events.on('session:start', () => screen.toggle(false));
-  // online a trade lands when the server's bag comes back (game/net.js), a round trip after the click
+  // a trade lands when the server's bag comes back (game/net.js), a round trip after the click
   engine.events.on('hold:sync', () => { if (screen.open) screen.refresh(); });
   // Dropping anchor inside a port's buoys opens the market; T opens it again while moored.
   engine.events.on('ship:anchor', ({ id, anchored }) => { if (anchored && id === ships.player?.id && moored()) screen.toggle(true); });

@@ -6,6 +6,7 @@ import { createSea } from '../../sim/index.js';
 import { createRandom } from '../../sim/rand.js';
 import { createWind } from '../../sim/wind.js';
 import { createLand } from '../../sim/land.js';
+import { COLLIDERS } from '../../sim/coast.js';
 import { createBag } from '../../sim/bag.js';
 import { safeWaters } from '../../sim/ports.js';
 import { hostile } from '../../sim/ships.js';
@@ -13,7 +14,7 @@ import { hostile } from '../../sim/ships.js';
 const DT = 1 / 30;
 
 /** A sea on plain JS, with every event recorded */
-function makeSea({ seed = 7, fleet } = {}) {
+function makeSea({ seed = 7, fleet, land = createLand() } = {}) {
   let t = 0;
   const subs = {}, log = [];
   const events = {
@@ -24,7 +25,7 @@ function makeSea({ seed = 7, fleet } = {}) {
   const weather = { current: { wind: 1 } };
   const wind = createWind({ random, strength: () => weather.current.wind });
   const bags = new Map();
-  const env = { random, now: () => t, dt: () => DT, weather, wind, events, land: createLand(),
+  const env = { random, now: () => t, dt: () => DT, weather, wind, events, land,
     bag: actor => bags.get(actor) ?? bags.set(actor, createBag()).get(actor) };
   const sea = createSea(env, fleet ? { fleet } : {});
   const step = seconds => { for (let i = 0; i < seconds / DT; i++) { wind.advance(DT); t += DT; sea.fixed(DT); } };
@@ -125,4 +126,16 @@ test('ports trade only with a captain moored at them', () => {
   assert.equal(w.sea.ops['port.buy'].can({ port: port.id, item, n: 1 }, 'bea'), 'notMoored');
   w.sea.ops['port.buy'].run({ port: port.id, item, n: 1 }, 'player');
   assert.equal(w.env.bag('player').count(item), 1);
+});
+
+test('the harbor gun fires on an exposed sloop and holds fire behind cover', () => {
+  const shots = land => {
+    const w = makeSea({ fleet: () => 0, land });
+    w.sea.ships.spawn({ id: 'ana', kind: 'sloop', team: 'player', captain: 'ana', name: 'Ana', x: 0, z: 0, h: Math.PI, anchored: true });
+    w.step(6);
+    return w.log.filter(([n, d]) => n === 'ball:launch' && d.shore).length;
+  };
+  assert.ok(shots(createLand()) > 0, 'the gun fires on the open water');
+  // a wall between the harbor gun and the sloop (the browser check this replaced: tests/specs/batteries.mjs)
+  assert.equal(shots(createLand([...COLLIDERS, { shape: 'box', x: 4, z: -5, size: [2, 8, 8], y: 0 }])), 0);
 });

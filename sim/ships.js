@@ -245,7 +245,7 @@ export function createShips(env, { pvp = false } = {}) {
 
   const api = {
     list, spawn, remove, clear, damage, repair, fixed, stepOne, float, get, mine, ops, spared,
-    /** The captain this machine plays: 'player' in single-player, the captain's id online. The server has none. */
+    /** The captain this machine plays: the captain's id from the server's welcome ('player' before it, and in Node tests). The server has none. */
     local: 'player',
     /** This machine's captain's ship (tools, tests, the HUD, the helm). The server never asks for it. */
     get player() { return list.find(sh => sh.captain === api.local) ?? null; },

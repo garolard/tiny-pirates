@@ -1,13 +1,14 @@
 // @ts-check
-// The captain: Start on the title screen asks for a name before the new game begins. The name lives in engine.vars, so it is saved with the game.
-// Continue skips this screen. Op: captain.name. UI part: 'captain' (over the title; Esc or Back returns to it).
+// The captain: Start on the title screen asks for a name, then the session begins and the captain joins the shared sea under it (`onSail`).
+// A session started without the title (?play, tools) sails as the last name, or 'Captain'. The name lives in engine.vars.
+// Op: captain.name. UI part: 'captain' (over the title; Esc or Back returns to it).
 
 const MAX_NAME = 16;
 
 /** The title screen's Start button (createEngine ui.title.items) */
 export const startItem = { id: 'start', label: e => e.i18n.t('title.start'), run: e => e.ui.open('captain') };
 
-/** @param {any} engine @param {{ onSail?: (name: string) => void }} [o] onSail: the new game began under this name (online: join the sea) */
+/** @param {any} engine @param {{ onSail?: (name: string) => void }} [o] onSail: the session began under this name (join the sea) */
 export function createCaptain(engine, { onSail = () => {} } = {}) {
   engine.ops.define('captain.name', {
     desc: 'Name the captain of this game',
@@ -17,14 +18,23 @@ export function createCaptain(engine, { onSail = () => {} } = {}) {
     reasons: { badName: `A name of 1 to ${MAX_NAME} characters` },
   });
 
+  /** The name typed on the captain screen, for the session it starts @type {string | null} */
+  let asked = null;
   async function sail(name) {
     if (!name.trim() || !engine.ui.isOpen('captain')) return;
     engine.ui.close('captain');
-    // a new game empties vars, so the name goes in after it
-    if (!await engine.session.newGame()) return;
-    engine.ops.run('captain.name', { name }, { source: 'player' });
-    onSail(name.trim());
+    asked = name.trim();
+    if (!await engine.session.newGame()) asked = null;
   }
+  // a new game empties vars before session:start, so the name goes in here
+  function begin() {
+    const name = asked ?? engine.host.storage()?.getItem('pirates.name') ?? 'Captain';
+    asked = null;
+    if (engine.ops.run('captain.name', { name }, { source: 'player' }).ok) engine.host.storage()?.setItem('pirates.name', name);
+    onSail(engine.vars.get('captain') ?? 'Captain');
+  }
+  engine.events.on('session:start', begin);
+  if (engine.session.playing) begin();   // ?play started the session before this listened
 
   engine.ui.define('captain', () => {
     const el = document.createElement('div');
@@ -44,7 +54,7 @@ export function createCaptain(engine, { onSail = () => {} } = {}) {
     return {
       el,
       // prefilled and selected: typing replaces it, and a gamepad can just set sail
-      show() { input.value = 'Captain'; engine.ui.root.append(el); input.select(); },
+      show() { input.value = engine.host.storage()?.getItem('pirates.name') || 'Captain'; engine.ui.root.append(el); input.select(); },
       hide() { el.remove(); },
       dispose() { el.remove(); },
     };

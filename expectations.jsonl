@@ -1,8 +1,9 @@
-{"value":"bots.galleon.chasing","is":false,"point":"battle","why":"The galleon starts on patrol so the sloop has room to explore.","date":"2026-12-19"}
+{"value":"net.others","is":3,"point":"rivals","why":"The rivals view shows three other captains' sloops (?captains=3 on the in-page sea)","date":"2026-12-22"}
 {"value":"perf.stream.built","max":12,"point":"start","why":"The opening beach should load only nearby land.","date":"2026-12-21"}
 {"value":"seen.harbor.inView","is":true,"point":"harbor","why":"The harbor view must frame the island and its docks","date":"2026-12-19"}
 {"value":"seen.island-large-1.inView","is":true,"point":"coast","why":"The coastal view must frame a large island's south shore","date":"2026-12-19"}
 {"value":"seen.sea.inView","is":true,"point":"swell","why":"Keep open water in frame for checking the spacing and shape of the crests.","date":"2026-12-19"}
 {"value":"seen.shore-gun-2.inView","is":true,"point":"redoubt","why":"Keep the first outer battery in the close-up for checking the gun and canopy.","date":"2026-12-19"}
+{"value":"server.bots.galleon.chasing","is":false,"point":"battle","why":"The galleon starts on patrol so the sloop has room to explore (the server's orders: the in-page sea of test builds).","date":"2026-12-22"}
 {"value":"time.isDay","is":false,"point":"night","why":"The night harbor must be moonlit","date":"2026-12-19"}
 {"value":"weatherDraw.rainVisible","is":true,"point":"storm","why":"Storm views need visible rain over the sea.","date":"2026-12-19"}

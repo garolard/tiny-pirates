@@ -10,8 +10,11 @@ export const specs = [{
     const mix = await ev(() => engine.audio.info);
     check('Sea layers are active after Start', mix.voices.water && mix.voices.wind && mix.voices.wash, mix);
     check('Guns and impacts have a reverb send', mix.reverb?.built, mix);
-    await ev(() => engine.ops.run('ship.fire', { ship: 'player', x: -18, z: 0 }));
-    await frames(8);
+    // out of the safe port it wakes in (no firing there); the server fires and the launch comes back as an event
+    await ev(() => Object.assign(server.me, { x: 0, z: 0, h: Math.PI, anchored: true, speed: 0 }));
+    await frames(12);
+    await ev(() => engine.ops.run('ship.fire', { ship: net.state.id, x: -18, z: 0 }));
+    await frames(12);
     check('A broadside starts cannon voices', await ev(() => engine.audio.info.voices.cannon > 0));
     await ev(() => { engine.weather.auto = false; engine.weather.set('storm', { seconds: 0 }); });
     const peak = await ev(async () => {

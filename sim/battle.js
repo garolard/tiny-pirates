@@ -9,7 +9,7 @@ import { beach } from './coast.js';
 import { hull } from './hulls.js';
 
 export { ROUTES };
-/** Enemy ships afloat at most in single-player (and at the start of a game) */
+/** Enemy ships afloat at most without a fleet rule (Node tests; the shared sea scales it: worker/room.js fleetFor) */
 export const FLEET_SIZE = 5;
 /** Seconds between a fleet short of ships and the next one putting to sea */
 export const RESPAWN = 30;
@@ -97,7 +97,7 @@ export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SI
     env.events.emit('sea:clear', {});
   }
 
-  /** A new single-player sea: the sloop moored at a random port, the fleet on patrol @param {string} [name] */
+  /** A whole sea for one captain 'player' (Node tests): the sloop moored at a random port, the fleet on patrol @param {string} [name] */
   function setup(name = 'Your sloop') {
     clear();
     Object.assign(state, { wait: RESPAWN, spawned: 0 });

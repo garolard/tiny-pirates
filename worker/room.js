@@ -233,6 +233,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     const enemies = () => sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length;
     if (!enemies()) while (enemies() < fleet(captains.size) && sea.battle.reinforce()) { /* one more */ }
     link.send(JSON.stringify({ ...envMessage(), t: 'welcome', id, name, view: VIEW, step: STEP }));
+    link.send(snapshot(c));   // the own sloop and what is near now, not a step later
     return { ok: true, captain: c };
   }
 
@@ -448,5 +449,5 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     };
   }
 
-  return { join, leave, message, tick, resume, flush, save, report, refusal, sea, get empty() { return captains.size === 0; }, get idle() { return idle(); }, captains, away };
+  return { join, leave, message, tick, resume, flush, save, report, refusal, sea, sky, wind, bagOf, get empty() { return captains.size === 0; }, get idle() { return idle(); }, captains, away };
 }
