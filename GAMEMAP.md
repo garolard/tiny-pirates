@@ -127,6 +127,14 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 
 | File | Lines | Description |
 |---|---|---|
+| .wrangler/tmp/bundle-8sIIp3/middleware-insertion-facade.js | 11 |  |
+| .wrangler/tmp/bundle-GfBcIR/middleware-insertion-facade.js | 11 |  |
+| .wrangler/tmp/bundle-aXEeyP/middleware-insertion-facade.js | 11 |  |
+| .wrangler/tmp/bundle-cGjTri/middleware-insertion-facade.js | 11 |  |
+| .wrangler/tmp/dev-AfEM4j/index.js | 2639 | worker/sea.js |
+| .wrangler/tmp/dev-dwbMLN/index.js | 2642 | worker/sea.js |
+| .wrangler/tmp/dev-k7Sn3u/index.js | 2639 | worker/sea.js |
+| .wrangler/tmp/dev-r1tWpH/index.js | 2642 | worker/sea.js |
 | content/index.js | 5 |  |
 | content/items.js | 15 |  |
 | game/cannons.js | 52 | @ts-check Cannons in the picture and sound: a swarm draws every ball of the sim (sim/cannons.js) wh… |
@@ -179,11 +187,12 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | sim/routes.js | 14 | @ts-check Patrol loops through the channels all round the archipelago, in [x, z] metres. The fleet … |
 | sim/ships.js | 269 | @ts-check Ships: the one owner of every ship's state. Controllers (the player's helm, sim/bots.js, … |
 | sim/waves.js | 59 | @ts-check The sea's shape: one wave function read by the ships (CPU, here) and drawn by the sea sha… |
-| sim/weather.js | 63 | @ts-check Weather and the day as data: the weather table (main.js gives it to the engine's weather(… |
+| sim/weather.js | 72 | @ts-check Weather and the day as data: the weather table (main.js gives it to the engine's weather(… |
 | sim/wind.js | 54 | @ts-check Wind: the one owner of the wind's direction. Strength comes from the weather's `wind` fie… |
 | worker/index.js | 15 | The game's Worker: static files come straight from dist/ (wrangler.jsonc assets); only /api/* runs … |
-| worker/room.js | 315 | @ts-check The shared sea's server logic, without Cloudflare: captains join and leave, send helm inp… |
-| worker/sea.js | 59 | @ts-nocheck (Workers runtime module: cloudflare:workers has no types in this project) The Sea: one … |
+| worker/room.js | 461 | @ts-check The shared sea's server logic, without Cloudflare: captains join and leave, send helm inp… |
+| worker/sea.js | 83 | @ts-nocheck (Workers runtime module: cloudflare:workers has no types in this project) The Sea: one … |
+| worker/store.js | 41 | @ts-check What the shared sea keeps (worker/room.js decides when): the shape of a captain's row and… |
 
 ## NPCs (content/npcs.js)
 
@@ -207,14 +216,5 @@ Starting inventory: empty. Pickups: 0.
 
 ## Quests (content/quests.js)
 
-(none)
-
-## Trigger zones, level markers, places
-
-(none)
-
-## Placements (the level is content; counts per content file)
-
-- none in content yet: place things with a template (content/templates.js) and a placement (content/props.js)
 
 > ⚠ The map exceeds 220 lines and the rest was cut off. For details read content/ and main.js directly.

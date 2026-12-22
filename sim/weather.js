@@ -56,7 +56,16 @@ export function createSky({ random, onChange = () => {} }) {
       const pool = WEATHER.autoPool.filter(n => n !== sky.name);
       sky.set(random.pick(pool));
     },
-    save: () => ({ name: sky.name, wind: sky.current.wind, to: sky.to, blend: sky.blend, nextIn: sky.nextIn, seconds: sky.seconds }),
+    save: () => ({ name: sky.name, wind: sky.current.wind, from: sky.from, to: sky.to, blend: sky.blend, span: sky.span, nextIn: sky.nextIn, seconds: sky.seconds }),
+    /** The sky as save() left it (the shared sea waking up); a bad field keeps its default @param {any} d */
+    load(d) {
+      if (!d || !WEATHER.types[d.name]) return;
+      const num = (v, def) => Number.isFinite(v) ? v : def;
+      Object.assign(sky, { name: d.name, to: num(d.to, windOf(d.name)), blend: Math.min(1, Math.max(0, num(d.blend, 1))), span: num(d.span, WEATHER.transition) || WEATHER.transition,
+        nextIn: num(d.nextIn, sky.nextIn), seconds: Math.max(0, num(d.seconds, 0)) });
+      sky.from = num(d.from, sky.to);
+      sky.current.wind = num(d.wind, sky.to);
+    },
   };
   return sky;
 }

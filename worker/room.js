@@ -4,6 +4,11 @@
 // random, wind, sky, land and bags. worker/sea.js (the Durable Object) gives it sockets,
 // a timer and SQLite; Node tests give it fakes. Protocol and budget: docs/design/online.md.
 //
+// Persistence (`store`, SQLite in the Durable Object): each captain's row (name, gold and hold, hull, sinks), keyed by the captain's id (a hash of
+// the token, never the token), and one world row (clock, sky, wind, ships, enemy orders, loot). A captain whose link closes outside safe waters
+// leaves the sloop at sea, anchored and open to fire, for GRACE seconds; coming back in time takes it back. A room built on a saved world
+// fast-forwards the clock, sky and wind by the time it slept; after a long sleep the old fleet is gone and a fresh one puts out.
+//
 // Free plan guard: incoming messages are counted per UTC day (a join counts as one request = 20 messages). At 80% of the daily budget every
 // captain's input cap halves; at 95% new captains are turned away until 00:00 UTC and those sailing keep sailing.
 import { createSea, ONLINE_OPS } from '../sim/index.js';
@@ -12,6 +17,9 @@ import { createWind } from '../sim/wind.js';
 import { createSky } from '../sim/weather.js';
 import { createLand } from '../sim/land.js';
 import { createBag } from '../sim/bag.js';
+import { safeWaters } from '../sim/ports.js';
+import { KINDS } from '../sim/hulls.js';
+import { memoryCounter, memoryStore, cleanRow, cleanName } from './store.js';
 
 export const STEP = 1 / 30;
 export const SNAP_EVERY = 2;             // steps per snapshot: 15 Hz
@@ -22,6 +30,12 @@ export const CAP = 10, CAP_SAVING = 5;   // messages a second per captain, norma
 const SILENT_MS = 180_000;               // a captain heard from for this long is dropped
 const ENV_EVERY = 10;                    // seconds between env refreshes (clock and wind drift)
 const FLUSH_EVERY = 60_000;              // ms between writes of the day's count
+export const GRACE = 30;                 // seconds a sloop stays at sea, anchored, after its captain's link closed outside safe waters
+const WORLD_EVERY = 30_000;              // ms between world rows while awake (and one when the timer stops)
+const CAPTAIN_EVERY = 60_000;            // ms: a changed captain is written at most this often; sinks, respawns, trades and leaving write at once
+const KEEP_FLEET = 120;                  // seconds asleep after which the old fleet is gone (a fresh one puts out at the next join)
+/** Ops whose captain is written at once */
+const SAVE_NOW = new Set(['port.sell', 'port.buy', 'port.repair', 'ship.repair', 'hold.jettison']);
 const LOOT_EVERY = 15;                   // snapshots between positions of the loot a captain knows (1 s; the browser drifts it between)
 /** The enemy fleet for this many captains: none for an empty sea, then 3 and one more for every 3 captains, at most 8 (user's cap) @param {number} n */
 export const fleetFor = n => n ? Math.min(8, 3 + Math.floor(n / 3)) : 0;
@@ -29,18 +43,12 @@ export const fleetFor = n => n ? Math.min(8, 3 + Math.floor(n / 3)) : 0;
 const FORWARD = ['ball:launch', 'ball:end', 'ship:hit', 'ship:sunk', 'player:respawn', 'loot:take', 'loot:full'];
 /** Of those, the ones only the captain who did it hears (data.actor) */
 const OWN = new Set(['loot:take', 'loot:full']);
-export { ONLINE_OPS };
+export { ONLINE_OPS, memoryCounter, memoryStore, cleanName };
 
 /** A captain's public id from its secret token: never the token itself, which travels only in the join @param {string} token */
 export async function captainIdOf(token) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
   return 'c' + [...bytes.slice(0, 5)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-/** A clean captain's name: printable, trimmed, 1-16 characters @param {string | null} raw */
-export function cleanName(raw) {
-  const name = String(raw ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16);
-  return name || 'Captain';
 }
 
 export const validToken = t => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
@@ -58,11 +66,12 @@ const roundAll = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, t
  */
 
 /**
- * @param {{ now?: () => number, seed?: number, storage?: { get(day: string): number, put(day: string, n: number): void },
+ * @param {{ now?: () => number, seed?: number, storage?: { get(day: string): number, put(day: string, n: number): void }, store?: import('./store.js').Store,
  *   fleet?: (captains: number) => number, shoreGuns?: boolean }} [o]
- *   now: wall-clock ms; storage: the day's message count (SQLite in the Durable Object); fleet, shoreGuns: tests turn the enemies off
+ *   now: wall-clock ms; storage: the day's message count; store: captains and the world (both SQLite in the Durable Object); fleet, shoreGuns:
+ *   tests turn the enemies off
  */
-export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, storage = memoryCounter(), fleet = fleetFor, shoreGuns = true } = {}) {
+export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, storage = memoryCounter(), store = memoryStore(), fleet = fleetFor, shoreGuns = true } = {}) {
   // the sea, on its own clock: `t` seconds since this room began
   let t = 0;
   const subs = {};
@@ -81,9 +90,56 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     random, now: () => t, dt: () => STEP, weather: sky, wind, events, land: createLand(),
     bag: bagOf,
   }, { fleet: () => fleet(captains.size), shoreGuns, pvp: true });
-  /** Sinks per captain id (this room's life; phase 5 stores them) */
+  /** Sinks per captain id, loaded with the captain and saved in its row */
   const tally = new Map();
-  events.on('ship:sunk', ({ credit }) => { if (credit) tally.set(credit, (tally.get(credit) ?? 0) + 1); });
+  /** Captains whose link closed while their sloop is still at sea: id -> wall ms when it leaves @type {Map<string, number>} */
+  const away = new Map();
+  /** The rows as last loaded or written, so unchanged ones are not written again @type {Map<string, { row: import('./store.js').CaptainRow, text: string, at: number }>} */
+  const rows = new Map();
+  const writes = { captains: 0, world: 0 };
+
+  /** A captain's row, from the store once, with a bag of known items only (a row is data, not trusted shape) @param {string} id */
+  function rowOf(id) {
+    if (!rows.has(id)) {
+      const r = store.captains.load(id);
+      if (!r) return null;
+      const row = cleanRow(r);
+      rows.set(id, { row, text: JSON.stringify({ ...row, lastSeen: 0 }), at: now() });
+    }
+    return rows.get(id)?.row ?? null;
+  }
+
+  /** A captain's bag and sinks as the store has them (a captain coming aboard, or a sloop found in a saved world) @param {string} id */
+  function loadCaptain(id) {
+    const row = rowOf(id);
+    if (!bags.has(id)) bags.set(id, createBag({ contents: row?.bag ?? {} }));
+    if (!tally.has(id)) tally.set(id, row?.sinks ?? 0);
+    return row;
+  }
+
+  /** Write a captain's row if it changed; a sinking sloop as it will wake (half a hull, empty hold) @param {string} id @param {boolean} [force] */
+  function saveCaptain(id, force = true) {
+    const sh = sea.ships.get(id), last = rows.get(id);
+    if (!force && last && now() - last.at < CAPTAIN_EVERY) return;
+    const sunk = sh && !sh.alive;
+    const row = {
+      name: captains.get(id)?.name ?? sh?.name ?? last?.row.name ?? 'Captain',
+      bag: sunk ? {} : bags.get(id)?.save() ?? last?.row.bag ?? {},
+      hp: sunk ? KINDS.sloop.hp / 2 : sh ? r2(sh.hp) : last?.row.hp ?? KINDS.sloop.hp,
+      sinks: tally.get(id) ?? last?.row.sinks ?? 0, lastSeen: now(),
+    };
+    const text = JSON.stringify({ ...row, lastSeen: 0 });
+    if (last?.text === text) return;
+    store.captains.save(id, row);
+    rows.set(id, { row, text, at: now() });
+    writes.captains++;
+  }
+
+  events.on('ship:sunk', ({ id, credit }) => {
+    if (credit) { tally.set(credit, (tally.get(credit) ?? 0) + 1); saveCaptain(credit); }
+    if (shipAt(id)?.captain) saveCaptain(id);
+  });
+  events.on('player:respawn', ({ id }) => saveCaptain(id));
 
   // events go to the captains who can see them; a ball's end only to those told of its launch
   const near = (c, x, z) => { const own = sea.ships.get(c.id); return !own || Math.hypot(own.x - x, own.z - z) <= VIEW + 40; };
@@ -164,11 +220,14 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     const no = back ? null : refusal();
     if (no) { stats.refused++; return { ok: false, ...no }; }
     if (back) { back.open = false; back.link.close(4000, 'replaced'); }
+    if (idle()) resume();   // the timer was stopped: owe the sea the time it slept
     /** @type {Captain} */
     const c = { id, name, link, known: new Set(), ack: 0, echo: null, heardAt: now(), window: now(), count: 0, dropped: 0, open: true, ev: [], balls: new Set(),
       loot: new Set(), bag: '', snaps: 0 };
     captains.set(id, c);
-    if (!sea.ships.get(id)) sea.battle.moor(id, name);
+    away.delete(id);   // back inside the grace: the sloop at sea is the captain's again
+    const row = loadCaptain(id);
+    if (!sea.ships.get(id)) sea.battle.moor(id, name, Math.min(KINDS.sloop.hp, Math.max(1, row?.hp ?? KINDS.sloop.hp)));
     if (!seeded) { seeded = true; sea.loot.setup(sea.ships.get(id)); }
     // a fresh sea puts its fleet out at once; after that it grows one ship every 30 s (sim/battle.js)
     const enemies = () => sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length;
@@ -183,10 +242,29 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     c.open = false;
     if (captains.get(c.id) !== c) return;   // replaced by a newer link
     captains.delete(c.id);
-    // shortcut: the sloop leaves with its captain at once; phase 5 keeps it 30 s at sea outside safe waters and saves the captain
-    sea.ships.remove(c.id);
-    bags.delete(c.id);
+    linger(c.id);
   }
+
+  /** A captain is gone: a sloop outside safe waters (or going down) stays GRACE seconds, anchored; any other leaves now @param {string} id */
+  function linger(id) {
+    const sh = sea.ships.get(id);
+    if (!sh || (sh.alive && safeWaters(sh.x, sh.z))) return release(id);
+    Object.assign(sh.ctrl, { throttle: 0, turn: 0 });
+    if (sh.alive) sh.anchored = true;
+    away.set(id, now() + GRACE * 1000);
+    saveCaptain(id);
+  }
+
+  /** The sloop leaves the sea with its captain's row written @param {string} id */
+  function release(id) {
+    saveCaptain(id);
+    sea.ships.remove(id);
+    bags.delete(id);
+    away.delete(id);
+  }
+
+  /** No captain aboard and no sloop waiting for one: the timer may stop */
+  const idle = () => captains.size === 0 && away.size === 0;
 
   /** Check an op's arguments against its declared shape @param {Record<string, string>} shape @param {any} args */
   function argsOk(shape, args) {
@@ -231,6 +309,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
       const ok = op.can(msg.args, c.id);
       if (ok !== true) return reply({ ok: false, code: ok });
       reply({ ok: true, value: op.run(msg.args, c.id) ?? null });
+      if (SAVE_NOW.has(msg.name)) saveCaptain(c.id);
     }
   }
 
@@ -288,27 +367,86 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     while (ms - clock >= STEP * 1000 && n < 5) { clock += STEP * 1000; step(); n++; }
     if (n === 5) clock = ms;
     for (const c of [...captains.values()]) if (ms - c.heardAt > SILENT_MS) { c.link.close(4001, 'silent'); leave(c); }
+    // a waiting sloop leaves when its grace is up, or once afloat in safe waters (a sunk one wakes in port)
+    for (const [id, until] of [...away]) {
+      const sh = sea.ships.get(id);
+      if (!sh) away.delete(id);
+      else if (sh.alive && (ms >= until || safeWaters(sh.x, sh.z))) release(id);
+    }
     if (ms - guard.flushedAt >= FLUSH_EVERY) flush();
+    if (ms - worldAt >= WORLD_EVERY) saveWorld();
+    if (ms - captainsAt >= 1000) { captainsAt = ms; for (const id of [...captains.keys(), ...away.keys()]) saveCaptain(id, false); }
   }
 
-  /** The timer starts again after a pause: do not owe the time spent empty */
-  function resume() { clock = now(); stats.lastWake = clock; }
+  /** The timer starts again after a pause: the sea moves on by the time it slept */
+  function resume() {
+    const slept = (now() - clock) / 1000;
+    clock = now(); stats.lastWake = clock;
+    fastForward(slept);
+  }
+
+  /** Time passes with nobody aboard: clock, sky and wind move on (one step each); after KEEP_FLEET s the old fleet is gone @param {number} slept */
+  function fastForward(slept) {
+    if (!(slept > 1)) return;
+    t += slept;
+    sky.advance(slept);
+    wind.advance(slept);
+    if (slept > KEEP_FLEET) {
+      for (const sh of [...sea.ships.list]) if (sh.team === 'enemy') sea.ships.remove(sh.id);
+      sea.bots.clear();
+      sea.battle.state.wait = 0;
+    }
+  }
+
+  let worldAt = now(), captainsAt = now();
+  /**
+   * The world's row: clock, sky, wind, every ship (captains' sloops too, so a restart can give them back) with their captains' bags (a haul
+   * waits up to a minute for the captain's own row), enemy orders, loot
+   */
+  function saveWorld() {
+    worldAt = now();
+    const held = Object.fromEntries(sea.ships.captains.map(sh => [sh.captain, bags.get(sh.captain)?.save() ?? {}]));
+    store.world.save({ v: 1, savedAt: worldAt, t, sky: sky.save(), wind: wind.save(), ships: sea.ships.save(), bags: held, bots: sea.bots.save(),
+      loot: sea.loot.save(), battle: { ...sea.battle.state }, seeded });
+    writes.world++;
+  }
+
+  /** Build the sea from a saved world: captains' sloops wait GRACE for their captains if the room was down only briefly (a deploy) @param {any} w */
+  function restore(w) {
+    if (w?.v !== 1) return;
+    t = Number.isFinite(w.t) ? w.t : 0;
+    sky.load(w.sky); wind.load(w.wind);
+    sea.ships.load(w.ships); sea.bots.load(w.bots); sea.loot.load(w.loot);
+    Object.assign(sea.battle.state, w.battle ?? {});
+    seeded = !!w.seeded;
+    const slept = Math.max(0, (now() - (w.savedAt ?? 0)) / 1000);
+    for (const sh of sea.ships.captains) {
+      const row = loadCaptain(sh.captain);
+      // the newer of the two: the captain's row, or the bag the world row carried
+      if (w.bags?.[sh.captain] && (w.savedAt ?? 0) > (row?.lastSeen ?? 0)) bags.set(sh.captain, createBag({ contents: cleanRow({ bag: w.bags[sh.captain] }).bag }));
+      if (slept < GRACE + WORLD_EVERY / 1000) linger(sh.captain);
+      else release(sh.captain);
+    }
+    fastForward(slept);
+  }
+  restore(store.world.load());
+
+  /** Write what is unsaved: the world, changed captains, the day's message count (the timer stopped) */
+  function save() {
+    saveWorld();
+    for (const id of [...captains.keys(), ...away.keys()]) saveCaptain(id);
+    flush();
+  }
 
   function report() {
     const secs = (now() - stats.startedAt) / 1000;
     return {
-      captains: captains.size, enemies: sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length, sinks: Object.fromEntries(tally), seaSeconds: +t.toFixed(2), stepsPerSecond: secs ? +(stats.steps / secs).toFixed(1) : 0, worstGapMs: stats.worstGapMs,
+      captains: captains.size, away: away.size, writes: { ...writes }, enemies: sea.ships.list.filter(s => s.team === 'enemy' && s.alive).length, sinks: Object.fromEntries([...tally].filter(([, n]) => n > 0)), seaSeconds: +t.toFixed(2), stepsPerSecond: secs ? +(stats.steps / secs).toFixed(1) : 0, worstGapMs: stats.worstGapMs,
       inMessages: stats.inMessages, dropped: stats.dropped, refused: stats.refused,
       guard: { day: guard.day, messages: guard.messages, budget: BUDGET, used: +used().toFixed(4), level: level(), cap: cap() },
       weather: sky.name, day: +sky.timeOfDay.toFixed(4), wind: wind.describe(),
     };
   }
 
-  return { join, leave, message, tick, resume, flush, report, refusal, sea, get empty() { return captains.size === 0; }, captains };
-}
-
-/** A day counter in memory, for Node tests and wrangler dev without storage */
-export function memoryCounter(start = {}) {
-  const days = { ...start };
-  return { get: day => days[day] ?? 0, put: (day, n) => { days[day] = n; }, days };
+  return { join, leave, message, tick, resume, flush, save, report, refusal, sea, get empty() { return captains.size === 0; }, get idle() { return idle(); }, captains, away };
 }

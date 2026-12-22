@@ -123,7 +123,7 @@ of them "further operations on your Durable Objects may fail with an error", so 
    and returns with the same gold; a deploy mid-fight reconnects everyone.
 6. **Polish**: "Reconnecting…", "The sea is full", ping in the HUD, shot views with several captains in shots.json.
 
-**State (local only, 2026-12-21): phases 2, 3 and 4 done.** `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api
+**State (local only, 2026-12-21): phases 2 to 5 done.** `npm run sea` (wrangler dev on 8787) plus `npm run dev`; the dev server proxies /api
 to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev server's Network address). Each tab of a browser is its own captain
 (a slot claimed in localStorage); `&lag=150` adds round trip, `&as=2` forces a slot.
 - Fight (phase 3): the PvP rules are `createSea(env, { pvp: true })`, so single-player keeps its own. Firing drops your spawn shield early
@@ -141,7 +141,14 @@ to it. Open `/?online` (the title reads "SHARED SEA"; from a phone, the dev serv
   market read it unchanged. A browser sea is `createSea(env, { mirror: true })`: nothing spills there. A sunk captain spills every piece of cargo
   in crates of up to 5 (rum in barrels) and half the doubloons in a chest; the wreck's respawn empties the rest. Flotsam is scattered once, when
   the first captain of a room comes aboard (none is added later yet).
-- Shortcuts until later phases: a leaving captain's sloop and bag go at once, and sinks are counted only for the room's life (phase 5).
+- Persist and wake (phase 5): SQLite `captains(id, name, gold, hold_json, hp, sinks, last_seen)` keyed by `captainIdOf(token)` and
+  `world(key, json)`. A changed captain is written at most once a minute, and at once on a sink, a respawn, a trade, a repair, a jettison and
+  leaving; the world every 30 s and when the timer stops. The world row carries the bags of captains whose sloops it holds, so a haul since the
+  captain's last row survives a restart (the newer of the two wins). A sinking captain is written as it will wake: half a hull, empty hold.
+  A closed link outside safe waters (or while sinking) leaves the sloop 30 s, anchored, helm let go; a reconnect takes it back; inside safe
+  waters it leaves at once. A new object builds the sea from the world row; if it was down under 60 s (a deploy) the captains' sloops wait 30 s
+  for them, else they leave. Waking fast-forwards clock, sky and wind by the time slept (one step each); after 2 minutes asleep the old fleet
+  is gone and a fresh one puts out at the next join (picked, not asked: bots are not simulated through the sleep). Loot stays put.
 
 ## Risks
 - Durable Object CPU limits and eviction with a constant interval: checked in phase 0.
