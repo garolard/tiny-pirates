@@ -76,7 +76,7 @@ browser (threedog engine: picture, sound, HUD, input)          Worker tiny-pirat
   target well under a hull length. Shots land where the server says. Revisit only if players report misses that looked like hits.
 - **Bandwidth**: about 35 ships × ~120 B × 15 Hz ≈ 60 KB/s per client in JSON before interest culling; culling to 160 m cuts most of it. Switch to
   a binary layout only if measured traffic or cost needs it.
-- **Limits**: server rate limit 10 messages/s per socket (excess dropped, repeat offenders closed); op args checked against their shape; inputs clamped to [-1, 1].
+- **Limits**: server rate limit 10 messages/s per socket (excess dropped, except helm inputs, whose newest value always applies; repeat offenders closed); op args checked against their shape; inputs clamped to [-1, 1].
 
 ## Persistence
 - DO SQLite tables: `captains(token, name, gold, hold_json, hp, sinks, last_seen)`, `world(key, json)` for ships, bots, loot, wind, weather and

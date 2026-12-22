@@ -75,6 +75,15 @@ test('a captain flooding messages is dropped past the cap and then cut off', () 
   assert.equal(w.room.captains.size, 0);
 });
 
+test('a burst past the cap (a network stall) still leaves the newest helm in force', () => {
+  const w = makeRoom();
+  const a = join(w.room, 'ca');
+  for (let i = 0; i < CAP; i++) a.say({ t: 'in', seq: i + 1, throttle: 1, turn: 1 });
+  a.say({ t: 'in', seq: CAP + 1, throttle: 0, turn: 0 });   // the stick let go
+  assert.deepEqual(w.room.sea.ships.get('ca').ctrl, { throttle: 0, turn: 0 });
+  assert.equal(a.l.closed, null);
+});
+
 test('guard: at 80% of the day\'s budget the cap halves; at 95% new captains are turned away; a new UTC day resets', () => {
   const day = new Date(Date.UTC(2026, 11, 21, 12)).toISOString().slice(0, 10);
   const w = makeRoom({ counts: { [day]: Math.ceil(BUDGET * 0.8) } });

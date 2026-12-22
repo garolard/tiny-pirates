@@ -290,14 +290,16 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     const ms = now();
     c.heardAt = ms;
     if (ms - c.window >= 1000) { c.window = ms; c.count = 0; c.dropped = Math.max(0, c.dropped - cap()); }
-    if (++c.count > cap()) {
+    const over = ++c.count > cap();
+    if (over) {
       stats.dropped++;
-      if (++c.dropped > cap() * 3) { c.link.close(4008, 'too many messages'); leave(c); }
-      return;
+      if (++c.dropped > cap() * 3) { c.link.close(4008, 'too many messages'); leave(c); return; }
     }
     let msg;
     try { msg = typeof text === 'string' && text.length <= 2048 ? JSON.parse(text) : null; } catch { msg = null; }
-    if (!msg || typeof msg !== 'object') return;
+    // Past the cap only the helm still counts: the browser sends it just when it changes (game/net.js), so dropping the newest one
+    // (a network stall delivers a burst) would leave the ship turning until the player moved the helm again.
+    if (!msg || typeof msg !== 'object' || (over && msg.t !== 'in')) return;
     if (Number.isFinite(msg.ct)) { c.echo = msg.ct; c.echoAt = ms; }
     const sh = sea.ships.get(c.id);
     if (msg.t === 'in') {
