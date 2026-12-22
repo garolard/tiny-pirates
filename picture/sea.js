@@ -4,7 +4,7 @@
 import { THREE } from 'threedog';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import {
-  uniform, texture, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
+  uniform, texture, atan, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
   transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_cell_noise_float, varying,
 } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
@@ -12,6 +12,7 @@ import { createRain } from './rain.js';
 import { titleTime } from './title.js';
 import { ARENA, FIELD, coastField } from '../sim/coast.js';
 import { WAVES, WAVE_RMS, seaState } from '../sim/waves.js';
+import { WHIRL } from '../sim/whirlpool.js';
 import { SEA, LIGHT } from './palette.js';
 import { seaClock } from '../game/clock.js';
 
@@ -28,6 +29,17 @@ function waveNodes(p, t, s) {
     gx = gx.add(c.mul(w.dx)); gz = gz.add(c.mul(w.dz));
   }
   return { h: h.mul(s), gx: gx.mul(s), gz: gz.mul(s) };
+}
+
+/** The whirlpool's shape as TSL nodes, term for term the same as whirlHeight() in sim/whirlpool.js. pool: eye x, z, radius, strength */
+function whirlNode(p, t, pool) {
+  const d = p.sub(pool.xy), far = length(d).div(pool.z);
+  const funnel = far.oneMinus().max(0).pow(2).mul(WHIRL.DEPTH);
+  const lip = smoothstep(0, 0.22, far.sub(0.9).abs()).oneMinus().mul(WHIRL.LIP);
+  // atan is undefined at the very eye, where the ridges are flat anyway
+  const ridge = sin(atan(d.y, d.x.add(0.0001)).sub(t.mul(WHIRL.CHURN)).mul(3).add(far.mul(WHIRL.TWIST))).mul(WHIRL.RIDGE)
+    .mul(smoothstep(0.08, 0.35, far)).mul(smoothstep(0.65, 1, far).oneMinus());
+  return lip.add(ridge).sub(funnel).mul(pool.w);
 }
 
 // The coast field as an 8-bit texture: NEAR m on land .. ENCODE - NEAR m out to sea, filtered between cells.
@@ -83,7 +95,9 @@ export function createSea(engine, ctx) {
   // vertices: lifted by the waves (world xz = local xz + the plane's offset)
   const wp = positionLocal.xz.add(uOffset);
   const V = waveNodes(wp, uT, uSea);
-  mat.positionNode = vec3(positionLocal.x, positionLocal.y.add(V.h), positionLocal.z);
+  const uWhirl = uniform(new THREE.Vector4(0, 0, 1, 0));   // eye x, z, radius, strength (game/whirlpool.js)
+  const sunk = whirlNode(wp, uT, uWhirl);
+  mat.positionNode = vec3(positionLocal.x, positionLocal.y.add(V.h).add(sunk), positionLocal.z);
 
   // pixels: height, slope and the broad noises come interpolated from the vertices (one per metre), plus small ripples that only shade
   const p = positionWorld.xz;
@@ -97,7 +111,13 @@ export function createSea(engine, ctx) {
   const r1 = cos(p.x.mul(1.7).add(p.y.mul(0.9)).sub(uT.mul(2.3)).add(bend)).mul(0.033);
   const r2 = cos(p.x.mul(-0.6).add(p.y.mul(2.1)).sub(uT.mul(2.9)).sub(bend)).mul(0.027);
   const n = normalize(vec3(W.gx.mul(steep).add(r1.mul(1.7)).add(r2.mul(-0.6)).negate(), 1, W.gz.mul(steep).add(r1.mul(0.9)).add(r2.mul(2.1)).negate()));
-  mat.normalNode = transformNormalToView(n);
+  // The whirlpool: the funnel's slope tilts the normals, and the water inside it is churned dark and white.
+  const slopeAt = varying(vec2(whirlNode(wp.add(vec2(0.4, 0)), uT, uWhirl).sub(sunk), whirlNode(wp.add(vec2(0, 0.4)), uT, uWhirl).sub(sunk)).div(0.4));
+  const depth = varying(sunk);
+  const eye = p.sub(uWhirl.xy);
+  const far = length(eye).div(uWhirl.z);
+  const pool = smoothstep(0.65, 1.1, far).oneMinus().mul(uWhirl.w);
+  mat.normalNode = transformNormalToView(normalize(n.sub(vec3(slopeAt.x, 0, slopeAt.y).mul(n.y))));
 
   // Bend the view of the bottom as each wave passes.
   const ripple = mx_noise_float(vec3(p.mul(vec2(0.85, 2.8)).sub(vec2(uT.mul(0.4), uT)), uT.mul(0.35)));
@@ -162,19 +182,33 @@ export function createSea(engine, ctx) {
   const falloff = smoothstep(2, 11, length(toGun)).oneMinus().mul(flash.w);
   const fire = col(0xff7822).mul(shine.add(0.1).mul(falloff));
 
-  const drops = createRain(engine, ctx, uOffset, uT, hit => waveNodes(hit, uT, uSea).h);
+  const drops = createRain(engine, ctx, uOffset, uT, hit => waveNodes(hit, uT, uSea).h.add(whirlNode(hit, uT, uWhirl)));
   // Open ocean past the edge of the sailable sea (where the current turns ships back) darkens.
   base = mix(base, col(SEA.deep).mul(0.55), smoothstep(ARENA - 15, ARENA + 25, length(p)).mul(0.6));
   const overcast = mix(base, col(0x3e6080), uRain.mul(0.42));
-  mat.colorNode = mix(overcast, col(SEA.foam), foam).mul(cloudShadow(positionWorld));
+  // The whirlpool's water: storm-dark over the whole reach, black in the throat, torn foam riding the ridges and the lip.
+  const around = smoothstep(0.75, 1.5, far).oneMinus().mul(uWhirl.w);
+  const spin = atan(eye.y, eye.x.add(0.0001)).sub(uT.mul(WHIRL.CHURN));
+  const tear = mx_noise_float(vec3(vec2(spin.mul(4), far.mul(14).sub(uT.mul(3))), uT.mul(1.5)));
+  const fine = mx_noise_float(vec3(p.mul(1.9), uT.mul(3)));
+  const crestArm = sin(spin.mul(3).add(far.mul(WHIRL.TWIST))).add(tear.mul(0.55)).add(fine.mul(0.3));
+  const thread = sin(spin.mul(9).add(far.mul(31)).add(tear.mul(2.5)));
+  const body = smoothstep(0.1, 0.24, far).mul(pool);
+  const swirl = smoothstep(0.55, 0.8, crestArm).add(smoothstep(0.86, 0.98, thread).mul(0.7))
+    .add(smoothstep(0, 0.14, far.sub(0.92).add(tear.mul(0.1)).abs()).oneMinus().mul(smoothstep(-0.1, 0.4, fine)))
+    .mul(body).clamp(0, 1);
+  const throat = smoothstep(0.05, 0.6, far).oneMinus().mul(uWhirl.w);
+  const rough = mix(mix(overcast, col(SEA.foam), foam.mul(around.oneMinus())), col(0x0a2f5c), around.mul(0.6));
+  const deep = mix(rough, col(0x020a1f), throat.max(smoothstep(0.3, WHIRL.DEPTH * 0.8, depth.negate()).mul(0.7)));
+  mat.colorNode = mix(deep, col(SEA.foam), swirl).mul(cloudShadow(positionWorld));
   // Moonlit foam, fading caustics and broken sunset reflections along the exposed wave faces.
   const gleam = mix(col(0x82c9ff), mix(col(SEA.foam), col(0xffa34f), gold), day);
   const rose = smoothstep(0.14, 0.87, reflected.x.mul(uSun.x).add(ripple.mul(0.3)).add(crest.mul(0.34)));
   const sunset = col(0xff6339).mul(rose.mul(gold).mul(0.42));
-  mat.emissiveNode = mix(col(0x291e45), sky, day).add(fire).add(sunset)
+  mat.emissiveNode = mix(col(0x291e45), sky, day).mul(throat.mul(0.8).oneMinus()).add(fire).add(sunset)
     .add(col(0x83ccff).mul(drops.mul(0.075)))
-    .add(col(SEA.caustic).mul(caustic.mul(0.42).mul(day).mul(uWeatherLight)))
-    .add(gleam.mul(foam.mul(0.22).add(glint.mul(uWeatherLight)).mul(mix(0.42, 1, day))));
+    .add(col(SEA.caustic).mul(caustic.mul(0.42).mul(day).mul(uWeatherLight).mul(around.oneMinus())))
+    .add(gleam.mul(foam.mul(around.oneMinus()).max(swirl).mul(0.22).add(glint.mul(uWeatherLight).mul(throat.oneMinus())).mul(mix(0.42, 1, day))));
 
   const mesh = new THREE.Mesh(plane(128), mat);
   mesh.name = 'sea';
@@ -185,7 +219,7 @@ export function createSea(engine, ctx) {
 
   const fwd = new THREE.Vector3();
   return {
-    mesh, flash: flash.value,
+    mesh, flash: flash.value, whirl: uWhirl.value,
     /** Each drawn frame: follow the view in whole cells, advance the waves' clock, aim the glints @param {THREE.Camera} camera @param {THREE.Vector3} sunDir @param {{day:number, gold:number}} light */
     update(camera, sunDir, light) {
       day.value = light.day; gold.value = light.gold;

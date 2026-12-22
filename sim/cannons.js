@@ -24,9 +24,11 @@ export const SHORE = { RELOAD: 6, SPEED: 22, BARREL: 2.75, NEAR: 6, FAR: 38 };
 
 /**
  * @param {import('./index.js').Env} env
- * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, shoreGuns?: boolean, pvp?: boolean }} deps  pvp: captains cannot fire from safe waters
+ * @param {{ ships: ReturnType<typeof import('./ships.js').createShips>, shoreGuns?: boolean, pvp?: boolean, whirl?: ReturnType<typeof import('./whirlpool.js').createWhirlpool> }} deps  pvp: captains cannot fire from safe waters
  */
-export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
+export function createCannons(env, { ships, shoreGuns = true, pvp = false, whirl }) {
+  /** Where a ball meets the water @param {number} x @param {number} z @param {number} t */
+  const level = (x, z, t) => waveHeight(env.weather, x, z, t) + (whirl?.lift(x, z, t) ?? 0);
   /** @type {Ball[]} */ const flying = [];
   let serial = 0;
   const balls = {
@@ -136,7 +138,7 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
       vy -= GRAVITY * dt;
       x += vx * dt; y += vy * dt; z += vz * dt;
       pts.push([x, y, z]);
-      if (hitsLand(x, y, z) || (vy < 0 && y < waveHeight(env.weather, x, z, t + (i + 1) * dt))) break;
+      if (hitsLand(x, y, z) || (vy < 0 && y < level(x, z, t + (i + 1) * dt))) break;
     }
     return pts;
   }
@@ -214,7 +216,7 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
           break;
         }
         if (!end) {
-          const w = waveHeight(env.weather, b.x, b.z, t);
+          const w = level(b.x, b.z, t);
           if (b.vy < 0 && b.y < w) { b.y = w; if (!skip(b)) end = 'splash'; }
           else if ((b.life -= dt) <= 0) end = 'spent';
         }

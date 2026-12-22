@@ -10,6 +10,7 @@ export const sound = {
     rain: {}, birds: {}, crickets: {},
     water: { params: { freq: 580 } },
     wash: { src: 'wind', params: { freq: 1900, gust: 0.75 } },
+    whirl: { src: 'wind', params: { freq: 130, gust: 0.9 } },
     cannon: { distance, jitter: { pitch: 0.13, volume: 0.12 }, voices: 12 },
     splash: { distance, jitter: { pitch: 0.25 }, voices: 7 },
     impact: { distance, jitter: { pitch: 0.2 }, cooldown: 0.045, voices: 6 },

@@ -31,11 +31,12 @@ import { createTouch } from './game/touch.js';
 import { createCaptain, startItem } from './game/captain.js';
 import { sound, sounds, createSound } from './game/sound.js';
 import { createNet } from './game/net.js';
+import { createWhirlpoolView } from './game/whirlpool.js';
 
 // The sea: this site's /api/sea (or ?sea=wss://…). The dev server and test builds (tests, shots, the dev bridge) sail a sea inside the page
 // (game/local-sea.js: worker/room.js on the engine's step); ?online there joins the wrangler sea (npm run sea). Each tab of a browser is its own
 // captain (game/net.js tabSlot). For testing: ?lag=150 adds 150 ms of round trip, ?as=2 picks captain slot 2; in-page, ?captains=3 sails three
-// more captains around this one.
+// more captains around this one and ?whirl opens a whirlpool every few seconds once out of port.
 const params = pageParams();
 const inPage = (import.meta.env.DEV || import.meta.env.THREEDOG_TEST) && !params.has('online') && !params.has('sea');
 
@@ -64,13 +65,13 @@ await engine.start();   // modules (picture, swarm) are ready from here
 await engine.content.load(data);   // items (content/items.js)
 
 createCoast(engine);
-const fx = createFx(engine);
 const sea = createSeaInEngine(engine);
+const fx = createFx(engine, { lift: sea.whirl.lift });
 const { ships, cannons, battle, loot } = sea;
 engine.events.on('sea:clear', () => fx.clear());
 const shipView = createShips(engine, { sea, fx });
 createSound(engine, ships);
-const local = inPage ? (await import('./game/local-sea.js')).createLocalSea(engine, { captains: Number(params.get('captains')) || 0 }) : null;
+const local = inPage ? (await import('./game/local-sea.js')).createLocalSea(engine, { captains: Number(params.get('captains')) || 0, whirl: params.has('whirl') }) : null;
 const net = createNet(engine, { sea, url: seaUrl(), lag: Number(params.get('lag')) || 0, as: params.get('as') ?? '',
   ...(local ? { open: local.open, clock: local.clock } : {}) });
 sea.connect({ ops: ONLINE_OPS, request: net.request });
@@ -81,15 +82,17 @@ const player = createPlayer(engine, { ships, cannons });
 const lootView = createLoot(engine, { sea, fx });
 createHold(engine, { ships });
 const ports = createPorts(engine, { ships });
-const hud = createHud(engine, { ships, player, loot: lootView, ports, net, ping: !local });
-const chart = createMap(engine, { ships });
+const whirlView = createWhirlpoolView(engine, { sea, fx });
+const hud = createHud(engine, { ships, whirl: sea.whirl, player, loot: lootView, ports, net, ping: !local });
+const chart = createMap(engine, { ships, whirl: sea.whirl });
 const touch = createTouch(engine, { ships, player, chart });
 
 // one fixed step, in order: the helm, the in-page sea if any (worker/room.js), then game/net.js moves the mirror (the own sloop predicted, the
 // others from the server), then what the picture follows
 engine.onFixed(dt => { player.fixed(); local?.fixed(dt); net.fixed(dt); shipView.fixed(dt); lootView.fixed(dt); cannonView.fixed(); });
+engine.onFixed(whirlView.fixed);
 engine.onFrame(() => {
-  shipView.frame(); cannonView.frame(); lootView.frame();
+  shipView.frame(); cannonView.frame(); lootView.frame(); whirlView.frame();
   player.frame(); hud.frame(); chart.frame(); ports.frame(); touch.frame();
 });
 

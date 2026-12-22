@@ -8,8 +8,9 @@ import { seaClock } from './clock.js';
 
 const KIND = { splash: 0, smoke: 1, splinter: 2, flash: 3, feather: 4 };
 
-/** @param {any} engine */
-export function createFx(engine) {
+/** @param {any} engine @param {{ lift?: (x: number, z: number, t: number) => number }} [o] lift: what else shapes the water (a whirlpool) */
+export function createFx(engine, { lift = () => 0 } = {}) {
+  const level = (x, z) => { const t = seaClock.now(engine); return waveHeight(engine.weather, x, z, t) + lift(x, z, t); };
   const foamGeo = new THREE.BoxGeometry(1, 0.25, 1), cubeGeo = new THREE.BoxGeometry(1, 1, 1);
   const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const cubeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -22,7 +23,7 @@ export function createFx(engine) {
   foam.onStep((d, i, dt) => {
     d.x[i] += d.vx[i] * dt; d.z[i] += d.vz[i] * dt;
     const k = Math.max(0, 1 - 0.74 * dt); d.vx[i] *= k; d.vz[i] *= k;
-    d.y[i] = waveHeight(engine.weather, d.x[i], d.z[i], seaClock.now(engine)) + 0.02;
+    d.y[i] = level(d.x[i], d.z[i]) + 0.02;
     const left = (d.life[i] -= dt) / d.max[i];
     d.scale[i] = d.size[i] * Math.min(1, left * 1.4);
     return left > 0;
@@ -47,7 +48,7 @@ export function createFx(engine) {
     d.x[i] += d.vx[i] * dt; d.y[i] += d.vy[i] * dt; d.z[i] += d.vz[i] * dt;
     d.yaw[i] += d.spin[i] * dt; d.roll[i] += d.spin[i] * 0.7 * dt;
     if (kind === KIND.splash || kind === KIND.splinter) {
-      const w = waveHeight(engine.weather, d.x[i], d.z[i], seaClock.now(engine));
+      const w = level(d.x[i], d.z[i]);
       if (d.vy[i] < 0 && d.y[i] < w) {
         if (kind === KIND.splinter) { foamAt(d.x[i], d.z[i], 0, 0, 0.3, 0x8a5428, 6); }
         return false;
@@ -93,7 +94,7 @@ export function createFx(engine) {
   const R = () => engine.random.next();
   /** @param {number} x @param {number} z @param {number} vx @param {number} vz @param {number} [size] @param {number} [color] @param {number} [life] */
   function foamAt(x, z, vx, vz, size = 0.3 + R() * 0.2, color = 0xf0fbff, life = 2.2 + R() * 1.6) {
-    foam.spawn({ x, y: waveHeight(engine.weather, x, z, seaClock.now(engine)), z, vx, vz, life, max: life, size, scale: size, yaw: R() * 0.3, color });
+    foam.spawn({ x, y: level(x, z), z, vx, vz, life, max: life, size, scale: size, yaw: R() * 0.3, color });
   }
 
   return {
@@ -102,9 +103,15 @@ export function createFx(engine) {
       const size = 0.22 + R() * 0.32;
       foamAt(x, z, vx, vz, size, size < 0.34 ? 0xe9fffa : size < 0.45 ? 0x94edea : 0x4abed6);
     },
+    /** water torn off the surface and thrown along (vx, vz) @param {number} x @param {number} z @param {number} vx @param {number} vz */
+    spray(x, z, vx, vz) {
+      const life = 0.8 + R() * 0.7;
+      cubes.spawn({ x, y: level(x, z) + 0.2, z, vx, vz, vy: 2.5 + R() * 5, life, max: life, size: 0.14 + R() * 0.26, kind: KIND.splash,
+        spin: (R() - 0.5) * 8, color: R() < 0.6 ? 0xf4ffff : 0x8fdcee });
+    },
     /** a ball hits the water @param {number} x @param {number} z @param {number} [big] */
     splash(x, z, big = 1) {
-      const y = waveHeight(engine.weather, x, z, seaClock.now(engine));
+      const y = level(x, z);
       for (let i = 0; i < 14 * big; i++) {
         const a = R() * Math.PI * 2, r = R() * 2.3;
         const life = 0.9 + R() * 0.6;

@@ -5,6 +5,7 @@
 import { ARENA, BATTERIES, HARBOR, FIELD, coastField } from '../sim/coast.js';
 import { SEA } from '../picture/palette.js';
 import { PORTS, MOOR } from '../sim/ports.js';
+import { WHIRL } from '../sim/whirlpool.js';
 
 const SPAN = ARENA + 24;   // meters from the middle to the chart's edge
 const PX = 2;              // meters per chart pixel (one coast field cell)
@@ -38,8 +39,8 @@ function drawSea() {
   return canvas;
 }
 
-/** @param {any} engine @param {{ ships: any }} deps */
-export function createMap(engine, { ships }) {
+/** @param {any} engine @param {{ ships: any, whirl: any }} deps */
+export function createMap(engine, { ships, whirl }) {
   const root = document.createElement('div');
   root.className = 'pz-hud pz-chart';   // pz-hud: the HUD's colors and type
   root.hidden = true;
@@ -69,6 +70,15 @@ export function createMap(engine, { ships }) {
       g.textAlign = left ? 'right' : 'left';
       g.lineWidth = 3; g.strokeStyle = '#06172a'; g.strokeText(p.name, x + (left ? -11 : 11), y);
       g.fillStyle = '#fff3d4'; g.fillText(p.name, x + (left ? -11 : 11), y);
+    }
+    // An open whirlpool: two turning arcs.
+    const pool = whirl.current;
+    if (pool) {
+      const spin = engine.time.now('ambient') * 4;
+      g.strokeStyle = '#effffb'; g.lineWidth = 2; g.setLineDash([]);
+      for (const turn of [0, Math.PI]) {
+        g.beginPath(); g.arc(at(pool.x), at(pool.z), WHIRL.RADIUS / PX * 0.7, spin + turn, spin + turn + 2.2); g.stroke();
+      }
     }
     const sh = ships.player;
     if (!sh) return;

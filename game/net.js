@@ -166,10 +166,11 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
     engine.wind.follow = false;
     seaClock.offset = 0;
     remote.clear(); pending.clear(); inputs.length = 0; predT = null;
-    sea.loot.clear();
+    sea.loot.clear(); sea.whirl.clear();
   }
 
   function followSky(m) {
+    sea.whirl.current = m.whirl ?? null;
     engine.wind.load(m.wind);
     if (m.weather && m.weather.name !== engine.weather.name) engine.weather.set(m.weather.name, { seconds: m.weather.seconds ?? 0 });
     if (Number.isFinite(m.day) && Math.abs(m.day - engine.calendar.timeOfDay) > 0.003) engine.calendar.timeOfDay = m.day;

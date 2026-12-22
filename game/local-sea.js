@@ -14,10 +14,10 @@ const idOf = token => 'c' + [...token].reduce((h, ch) => (Math.imul(h, 31) + ch.
 
 /**
  * @param {any} engine
- * @param {{ captains?: number }} [o] captains: this many more captains come aboard with the page's first, sailing around it (?captains=3: shot
+ * @param {{ captains?: number, whirl?: boolean }} [o] whirl: a whirlpool every few seconds once out of port (?whirl); captains: this many more captains come aboard with the page's first, sailing around it (?captains=3: shot
  *   views and checks with several captains)
  */
-export function createLocalSea(engine, { captains = 0 } = {}) {
+export function createLocalSea(engine, { captains = 0, whirl = false } = {}) {
   let ms = 0;
   const room = createRoom({ now: () => ms, seed: engine.random.int(1, 2 ** 31 - 2) });
   /** @type {{ to: any, text?: string, close?: { code: number, reason: string } }[]} */ const queue = [];
@@ -110,6 +110,7 @@ export function createLocalSea(engine, { captains = 0 } = {}) {
     ms += dt * 1000;
     adoptSky();
     if (ms - heardAt > 60_000) { heardAt = ms; for (const c of extras) room.message(c, '{"t":"idle"}'); }   // the room drops a captain silent for 3 minutes
+    if (whirl) room.sea.whirl.wait = Math.min(room.sea.whirl.wait ?? 8, 8);
     room.tick();
     flush();
   }

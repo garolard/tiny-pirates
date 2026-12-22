@@ -36,9 +36,9 @@ export function hostile(a, b) {
 
 /**
  * @param {import('./index.js').Env} env
- * @param {{ pvp?: boolean }} [o] pvp: the shared sea's rules: captains in safe waters or under their spawn shield take no damage
+ * @param {{ pvp?: boolean, whirl?: ReturnType<typeof import('./whirlpool.js').createWhirlpool> }} [o] pvp: the shared sea's rules: captains in safe waters or under their spawn shield take no damage
  */
-export function createShips(env, { pvp = false } = {}) {
+export function createShips(env, { pvp = false, whirl } = {}) {
   /** @type {Ship[]} */ const list = [];
   const previous = new Map();
   const s = { h: 0, gx: 0, gz: 0 };
@@ -188,18 +188,21 @@ export function createShips(env, { pvp = false } = {}) {
 
     sh.x += (fx * sh.speed + sh.vx) * dt;
     sh.z += (fz * sh.speed + sh.vz) * dt;
+    whirl?.pull(sh, dt, t);
   }
+
+  /** The sea's surface where a hull sits: the waves, and the funnel of a whirlpool @param {number} x @param {number} z @param {number} t */
+  const level = (x, z, t) => waveHeight(env.weather, x, z, t) + (whirl?.lift(x, z, t) ?? 0);
 
   /** Float: heave, pitch and roll follow the surface under bow, stern and both sides, through springs so a big hull lags a little @param {Ship} sh @param {number} dt @param {number} t */
   function float(sh, dt, t) {
-    const air = env.weather, K = KINDS[sh.kind];
-    waveSample(air, sh.x, sh.z, t, s);
+    const K = KINDS[sh.kind];
     const fx = fwdX(sh.h), fz = fwdZ(sh.h);
     const half = sh.length * 0.4, side = sh.beam * 0.5, rx = Math.cos(sh.h), rz = -Math.sin(sh.h);
-    const hb = waveHeight(air, sh.x + fx * half, sh.z + fz * half, t), hs = waveHeight(air, sh.x - fx * half, sh.z - fz * half, t);
-    const hr = waveHeight(air, sh.x + rx * side, sh.z + rz * side, t), hl = waveHeight(air, sh.x - rx * side, sh.z - rz * side, t);
+    const hb = level(sh.x + fx * half, sh.z + fz * half, t), hs = level(sh.x - fx * half, sh.z - fz * half, t);
+    const hr = level(sh.x + rx * side, sh.z + rz * side, t), hl = level(sh.x - rx * side, sh.z - rz * side, t);
     const sinking = sh.alive ? 0 : Math.min(1, sh.sinkT / SINK_SECONDS);
-    const heaveT = (s.h * 2 + hb + hs + hr + hl) / 6 - 0.05 - sinking * sinking * 4.5;
+    const heaveT = (level(sh.x, sh.z, t) * 2 + hb + hs + hr + hl) / 6 - 0.05 - sinking * sinking * 4.5;
     const pitchT = Math.atan2(hb - hs, half * 2) * 0.85 - sinking * 0.35;
     const heel = -sh.rudder * Math.min(1, Math.abs(sh.speed) / K.maxSpeed) * 0.07;
     const rollT = Math.atan2(hr - hl, side * 2) * 0.8 + heel + sinking * 0.55;
@@ -250,7 +253,8 @@ export function createShips(env, { pvp = false } = {}) {
         const push = (rad - d) / 2, nx = dx / d, nz = dz / d;
         a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
         const closing = (a.speed * (fwdX(a.h) * nx + fwdZ(a.h) * nz)) - (b.speed * (fwdX(b.h) * nx + fwdZ(b.h) * nz));
-        if (closing > 2.5 && hostile(a, b)) { damage(a, closing * 0.4, b.id); damage(b, closing * 0.6, a.id); }   // ramming hurts; allies only bump
+        // hulls swirled together by a whirlpool only bump
+        if (closing > 2.5 && hostile(a, b) && !whirl?.grip(a, env.now()) && !whirl?.grip(b, env.now())) { damage(a, closing * 0.4, b.id); damage(b, closing * 0.6, a.id); }   // ramming hurts; allies only bump
         a.speed *= 0.96; b.speed *= 0.96;
       }
     }

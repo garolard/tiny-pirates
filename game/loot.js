@@ -34,7 +34,10 @@ export function createLoot(engine, { sea, fx }) {
 
   function place(piece, mesh, t) {
     waveSample(engine.weather, piece.x, piece.z, t, s);
-    mesh.position.set(piece.x, s.h - 0.15, piece.z);
+    const at = (x, z) => sea.whirl.lift(x, z, t), lift = at(piece.x, piece.z);
+    s.gx += at(piece.x + 0.5, piece.z) - at(piece.x - 0.5, piece.z);
+    s.gz += at(piece.x, piece.z + 0.5) - at(piece.x, piece.z - 0.5);
+    mesh.position.set(piece.x, s.h + lift - 0.15, piece.z);
     mesh.rotation.set(Math.atan(s.gz) * 0.9, piece.yaw, -Math.atan(s.gx) * 0.9, 'YXZ');
   }
 

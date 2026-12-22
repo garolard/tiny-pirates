@@ -87,7 +87,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
   const sky = createSky({ random, onChange: (name, seconds) => { wind.veer(); broadcastEnv({ weather: { name, seconds } }); } });
   const wind = createWind({ random, strength: () => sky.current.wind });
   const sea = createSea({
-    random, now: () => t, dt: () => STEP, weather: sky, wind, events, land: createLand(),
+    random, whirlRandom: createRandom(seed ^ 0x5717), now: () => t, dt: () => STEP, weather: sky, wind, events, land: createLand(),
     bag: bagOf,
   }, { fleet: () => fleet(captains.size), shoreGuns, pvp: true });
   /** Sinks per captain id, loaded with the captain and saved in its row */
@@ -166,6 +166,8 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
     }
   });
 
+  events.on('whirl:open', () => broadcastEnv({}));
+
   // the free-plan guard
   const guard = { day: '', messages: 0, flushedAt: now(), dirty: false };
   const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
@@ -197,7 +199,7 @@ export function createRoom({ now = () => Date.now(), seed = now() % 2 ** 31, sto
 
   function envMessage(extra = {}) {
     return { t: 'env', time: r3(t), day: r3(sky.timeOfDay), wind: { dir: r3(wind.dir), target: r3(wind.target), shiftIn: r2(wind.shiftIn) },
-      weather: { name: sky.name, wind: r3(sky.current.wind) }, cap: cap(), level: level(), ...extra };
+      weather: { name: sky.name, wind: r3(sky.current.wind) }, whirl: sea.whirl.current, cap: cap(), level: level(), ...extra };
   }
   function broadcastEnv(extra) {
     const text = JSON.stringify(envMessage(extra));

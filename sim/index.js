@@ -10,6 +10,7 @@ import { createBattle } from './battle.js';
 import { createLoot } from './loot.js';
 import { createPorts } from './ports.js';
 import { createHold } from './hold.js';
+import { createWhirlpool } from './whirlpool.js';
 
 /**
  * What the sea runs on.
@@ -17,6 +18,7 @@ import { createHold } from './hold.js';
  *   random: import('./rand.js').Random,
  *   now: () => number,
  *   dt?: () => number,
+ *   whirlRandom?: import('./rand.js').Random,
  *   weather: { current: { wind: number } },
  *   wind: { x: number, z: number, strength: number, sailing(h: number): number },
  *   events: { emit(name: string, data: any): void, on(name: string, fn: (data: any) => void): any },
@@ -44,8 +46,9 @@ export const ONLINE_OPS = new Set(['ship.anchor', 'ship.fire', 'ship.repair', 'h
  */
 export function createSea(env, opts = {}) {
   const pvp = !!opts.pvp;
-  const ships = createShips(env, { pvp });
-  const cannons = createCannons(env, { ships, shoreGuns: opts.shoreGuns, pvp });
+  const whirl = createWhirlpool(env);
+  const ships = createShips(env, { pvp, whirl });
+  const cannons = createCannons(env, { ships, shoreGuns: opts.shoreGuns, pvp, whirl });
   const bots = createBots(env, { ships, cannons });
   const loot = createLoot(env, { ships, pvp, mirror: !!opts.mirror });
   const battle = createBattle(env, { ships, cannons, bots, fleet: opts.fleet, pvp });
@@ -54,13 +57,13 @@ export function createSea(env, opts = {}) {
   /** @type {Record<string, Op>} */
   const ops = { ...ships.ops, ...cannons.ops, ...loot.ops, ...ports.ops, ...hold.ops };
 
-  /** One fixed step, in order: enemy captains steer, ships move, loot drifts and is hauled in, balls fly and guns fire, the battle is judged @param {number} dt */
+  /** One fixed step, in order: the whirlpool opens or dissolves, enemy captains steer, ships move, loot drifts and is hauled in, balls fly and guns fire, the battle is judged @param {number} dt */
   function fixed(dt) {
-    bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt); battle.fixed(dt);
+    whirl.fixed(dt, ships.list); bots.fixed(dt); ships.fixed(dt); loot.fixed(dt); cannons.fixed(dt); battle.fixed(dt);
   }
 
   /** Clear everything afloat */
-  function clear() { battle.clear(); loot.clear(); }
+  function clear() { battle.clear(); loot.clear(); whirl.clear(); }
 
-  return { ships, cannons, bots, battle, loot, ports, hold, ops, fixed, clear };
+  return { whirl, ships, cannons, bots, battle, loot, ports, hold, ops, fixed, clear };
 }

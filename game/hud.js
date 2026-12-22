@@ -5,6 +5,8 @@ import { THREE } from 'threedog';
 
 import { CLASSES, levelOf } from '../sim/hulls.js';
 import { reloadOf } from '../sim/ships.js';
+import { WHIRL } from '../sim/whirlpool.js';
+import { seaClock } from './clock.js';
 import '../picture/hud.css';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
@@ -20,8 +22,8 @@ const skies = {
   storm: icon(cloud + '<path fill="#ffe366" d="M7 7h5l-3 4h3l-6 5 1-4H4z"/>'),
 };
 
-/** @param {any} engine @param {{ ships: any, player: any, loot: any, ports: any, net?: any, ping?: boolean }} deps  ping: show the round trip (not for an in-page sea) */
-export function createHud(engine, { ships, player, loot, ports, net = null, ping: showPing = true }) {
+/** @param {any} engine @param {{ ships: any, whirl: any, player: any, loot: any, ports: any, net?: any, ping?: boolean }} deps  ping: show the round trip (not for an in-page sea) */
+export function createHud(engine, { ships, whirl, player, loot, ports, net = null, ping: showPing = true }) {
   const root = engine.ui.root;
   const hud = document.createElement('div'); hud.className = 'pz-hud';
   hud.innerHTML = `
@@ -178,7 +180,9 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
     const shield = sh?.alive && sh.shield > 0 ? `Spawn shield · ${Math.ceil(sh.shield)} s` : '';
     const hens = sh?.alive && sh.hens > 0 ? 'Hens on deck! Slow to reload and sail' : '';
     const fire = sh?.alive && sh.fires.length ? 'On fire! Safe waters put it out' : '';
-    const line = msg || flash || (net?.state.notice ?? '') || fire || hens || shield;
+    const eddy = sh?.alive && whirl.current && Math.hypot(sh.x - whirl.current.x, sh.z - whirl.current.z) < WHIRL.RADIUS * 2
+      ? (whirl.grip(sh, seaClock.now(engine)) ? 'Caught in a whirlpool!' : 'A whirlpool opens nearby!') : '';
+    const line = msg || flash || (net?.state.notice ?? '') || eddy || fire || hens || shield;
     $('pz-msg-t').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
     // turned away: the sea was full (or calm for the day), or this captain sails in another tab (this one can take the helm back)
     const again = net?.state.status === 'refused' && ['full', 'calm', 'replaced'].includes(net.state.code);
