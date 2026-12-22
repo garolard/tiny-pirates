@@ -8,9 +8,9 @@
 <style>
   html,body{height:100%;margin:0;overflow:hidden;background:#181a1c}
   #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
-  /* iOS WebKit can hide the WebGPU canvas when the engine sets inline pixelated scaling. */
+  /* iOS WebKit does not show the WebGPU canvas with the sub-pixel padding pixelSize puts on it (0.33px on a 3x screen). */
   @supports (-webkit-touch-callout: none) {
-    #view { image-rendering: auto !important; }
+    #view { padding: 0 !important; }
   }
 </style>
 </head>
