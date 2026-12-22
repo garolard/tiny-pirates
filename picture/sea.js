@@ -5,7 +5,7 @@ import { THREE } from 'threedog';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import {
   uniform, texture, length, float, vec2, vec3, positionLocal, positionWorld, sin, cos, mix, smoothstep, normalize, dot, floor, step, clamp, reflect,
-  transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_vec2, mx_cell_noise_float,
+  transformNormalToView, mx_noise_float, mx_fractal_noise_float, mx_cell_noise_float, varying,
 } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
 import { createRain } from './rain.js';
@@ -42,6 +42,32 @@ function coastTexture(ctx) {
   return tex;
 }
 
+// Caustic lines: the gap between the two nearest cell points (Worley F2 - F1) baked once into a tiling texture. Computed per pixel it was the
+// sea's largest cost. One tile is CELLS noise cells wide; the stored 0..255 is a gap of 0..GAP cells.
+const CELLS = 16, TEXELS = 512, GAP = 0.25;
+function cellTexture(ctx) {
+  let seed = 1;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const pts = Array.from({ length: CELLS * CELLS }, () => [rnd(), rnd()]);
+  const bytes = new Uint8Array(TEXELS * TEXELS);
+  for (let j = 0; j < TEXELS; j++) for (let i = 0; i < TEXELS; i++) {
+    const x = ((i + 0.5) / TEXELS) * CELLS, y = ((j + 0.5) / TEXELS) * CELLS;
+    let a = 9, b = 9;
+    for (let cy = Math.floor(y) - 1; cy <= Math.floor(y) + 1; cy++) for (let cx = Math.floor(x) - 1; cx <= Math.floor(x) + 1; cx++) {
+      const q = pts[((cy + CELLS) % CELLS) * CELLS + ((cx + CELLS) % CELLS)];
+      const d = Math.hypot(cx + q[0] - x, cy + q[1] - y);
+      if (d < a) { b = a; a = d; } else if (d < b) b = d;
+    }
+    bytes[j * TEXELS + i] = Math.round(Math.min(1, (b - a) / GAP) * 255);
+  }
+  const tex = new THREE.DataTexture(bytes, TEXELS, TEXELS, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  ctx.track({ remove() { tex.dispose(); } });
+  return tex;
+}
+
 const col = hex => vec3(...new THREE.Color().setHex(hex, THREE.SRGBColorSpace).toArray());
 
 /** @param {any} engine @param {any} ctx */
@@ -56,16 +82,18 @@ export function createSea(engine, ctx) {
 
   // vertices: lifted by the waves (world xz = local xz + the plane's offset)
   const wp = positionLocal.xz.add(uOffset);
-  mat.positionNode = vec3(positionLocal.x, positionLocal.y.add(waveNodes(wp, uT, uSea).h), positionLocal.z);
+  const V = waveNodes(wp, uT, uSea);
+  mat.positionNode = vec3(positionLocal.x, positionLocal.y.add(V.h), positionLocal.z);
 
-  // pixels: the same waves again for an exact normal, plus small ripples that only shade
+  // pixels: height, slope and the broad noises come interpolated from the vertices (one per metre), plus small ripples that only shade
   const p = positionWorld.xz;
-  const W = waveNodes(p, uT, uSea);
+  const wave = varying(vec3(V.h, V.gx, V.gz));
+  const W = { h: wave.x, gx: wave.y, gz: wave.z };
   // Keep the foam line tied to typical swell height even when many waves overlap.
   const crest = W.h.div(uSea.mul(2.6 * WAVE_RMS));
   // Steepen the optical normal near the lip, leaving the buoyancy surface intact.
   const steep = float(1.25).add(smoothstep(-0.2, 0.8, crest).mul(0.65));
-  const bend = mx_noise_float(vec3(p.mul(0.24), uT.mul(0.35))).mul(3);
+  const bend = varying(mx_noise_float(vec3(wp.mul(0.24), uT.mul(0.35))).mul(3));
   const r1 = cos(p.x.mul(1.7).add(p.y.mul(0.9)).sub(uT.mul(2.3)).add(bend)).mul(0.033);
   const r2 = cos(p.x.mul(-0.6).add(p.y.mul(2.1)).sub(uT.mul(2.9)).sub(bend)).mul(0.027);
   const n = normalize(vec3(W.gx.mul(steep).add(r1.mul(1.7)).add(r2.mul(-0.6)).negate(), 1, W.gz.mul(steep).add(r1.mul(0.9)).add(r2.mul(2.1)).negate()));
@@ -79,17 +107,17 @@ export function createSea(engine, ctx) {
   const coast = texture(coastTexture(ctx), p.add(FIELD.HALF).div(FIELD.HALF * 2)).r.mul(ENCODE).sub(NEAR).add(7.6);
   const shore = coast.add(ripple.mul(0.5));
   const lagoon = smoothstep(7, 24, shore).oneMinus();
-  const field = mx_fractal_noise_float(vec3(bed.mul(0.012), 0.0), 3, 2.0, 0.5).add(lagoon.mul(0.8));
+  const field = varying(mx_fractal_noise_float(vec3(wp.mul(0.012), 0.0), 3, 2.0, 0.5)).add(lagoon.mul(0.8));
   const shallowRaw = smoothstep(0.04, 0.53, field);
   const shallow = floor(shallowRaw.mul(7).add(mx_cell_noise_float(vec3(floor(bed.mul(1.5)), 0)).mul(0.35))).div(7);   // dithered band edges
   let base = mix(col(SEA.deep), col(SEA.mid), smoothstep(-0.42, 0.08, field));
   base = mix(base, col(SEA.shallow), clamp(shallow.mul(1.6), 0, 1));
   base = mix(base, col(SEA.sand), clamp(shallow.sub(0.6).mul(2.5), 0, 1));
   // reef and weed blobs on the sand
-  const reefN = mx_noise_float(vec3(bed.mul(0.3), 3.7));
+  const reefN = mx_noise_float(bed.mul(0.3).add(3.7));
   const reef = step(0.3, reefN).mul(step(0.55, shallowRaw));
   base = mix(base, col(SEA.reef), reef.mul(0.6));
-  base = mix(base, col(SEA.coral), step(0.3, mx_noise_float(vec3(bed.mul(0.5), 9.1))).mul(reef).mul(step(0.75, shallowRaw)).mul(0.5));
+  base = mix(base, col(SEA.coral), step(0.3, mx_noise_float(bed.mul(0.5).add(9.1))).mul(reef).mul(step(0.75, shallowRaw)).mul(0.5));
   // Dark lee faces, transmitted light through the thin upper ridge.
   const lee = smoothstep(-0.04, 0.29, W.gx.mul(uSun.x).add(W.gz.mul(uSun.z)));
   base = mix(base, col(0x102957), smoothstep(0, 0.85, crest.negate()).mul(0.34));
@@ -98,10 +126,12 @@ export function createSea(engine, ctx) {
   base = mix(base, col(0x42e1cb), rim.mul(0.46));
 
   // caustics: thin lines of a moving cell pattern, strongest in the shallows
-  const cA = mx_worley_noise_vec2(vec3(bed.mul(0.13).add(vec2(uT.mul(0.02), uT.mul(0.012))), uT.mul(0.12)));
-  const cB = mx_worley_noise_vec2(vec3(bed.mul(0.19).sub(vec2(uT.mul(0.015), 0)), uT.mul(0.09).add(7)));
-  const caustic = smoothstep(0, 0.03, cA.y.sub(cA.x)).oneMinus()
-    .max(smoothstep(0, 0.025, cB.y.sub(cB.x)).oneMinus().mul(0.6))
+  const cells = cellTexture(ctx);
+  const gap = uv => texture(cells, uv.div(CELLS)).r.mul(GAP);
+  const cA = gap(bed.mul(0.13).add(vec2(uT.mul(0.05), uT.mul(0.03))));
+  const cB = gap(bed.mul(0.19).sub(vec2(uT.mul(0.04), uT.mul(0.025))).add(7.3));
+  const caustic = smoothstep(0, 0.03, cA).oneMinus()
+    .max(smoothstep(0, 0.025, cB).oneMinus().mul(0.6))
     .mul(float(0.009).add(shallowRaw.mul(shallowRaw).mul(0.21)));
 
   // The travelling ridge crosses zero slope along the main swell direction.

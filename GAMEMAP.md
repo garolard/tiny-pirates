@@ -132,11 +132,11 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | .wrangler/tmp/bundle-8sIIp3/middleware-insertion-facade.js | 11 |  |
 | .wrangler/tmp/bundle-GfBcIR/middleware-insertion-facade.js | 11 |  |
 | .wrangler/tmp/bundle-M1LTaL/middleware-insertion-facade.js | 11 |  |
+| .wrangler/tmp/bundle-VJH7r7/middleware-insertion-facade.js | 11 |  |
 | .wrangler/tmp/bundle-aXEeyP/middleware-insertion-facade.js | 11 |  |
 | .wrangler/tmp/bundle-cGjTri/middleware-insertion-facade.js | 11 |  |
 | .wrangler/tmp/bundle-fWGxUY/middleware-insertion-facade.js | 11 |  |
-| .wrangler/tmp/dev-0DhTNm/index.js | 2643 | worker/sea.js |
-| .wrangler/tmp/dev-5lXtSR/index.js | 2643 | worker/sea.js |
+| .wrangler/tmp/dev-S2JKKw/index.js | 2643 | worker/sea.js |
 | content/index.js | 5 |  |
 | content/items.js | 15 |  |
 | game/cannons.js | 52 | @ts-check Cannons in the picture and sound: a swarm draws every ball of the sim (sim/cannons.js) wh… |
@@ -157,7 +157,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | game/sound.js | 155 | @ts-check |
 | game/touch.js | 71 | @ts-check Touch controls (touch devices only): a fire stick (drag to aim a broadside, let go to fir… |
 | game/wind.js | 21 | @ts-check The wind inside the engine: engine.wind is sim/wind.js (direction, shifts, sailing factor… |
-| main.js | 126 | @ts-check pirates: a pixel-art sea battle on one shared sea (docs/design/online.md): every captain'… |
+| main.js | 133 | @ts-check pirates: a pixel-art sea battle on one shared sea (docs/design/online.md): every captain'… |
 | picture/batteries.js | 75 | @ts-check |
 | picture/beacon.js | 35 | @ts-check |
 | picture/daylight.js | 31 | @ts-check |
@@ -169,7 +169,7 @@ content/*.js is content data: how to write it in `node_modules/threedog/docs/rec
 | picture/palette.js | 48 | @ts-check Every color and key value of the picture, in one place. Judged against references/ (the p… |
 | picture/ports.js | 76 | @ts-check The safe ports' picture: a trading post on stilts at the beach (a hut roofed in the port'… |
 | picture/rain.js | 59 | @ts-check |
-| picture/sea.js | 187 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
+| picture/sea.js | 217 | @ts-check The sea: one subdivided plane that follows the view, lifted by the same wave sum the ship… |
 | picture/shipModel.js | 147 | @ts-check Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails… |
 | picture/title.js | 42 | @ts-check |
 | picture/voxel.js | 116 | @ts-check A tiny voxel mesher: a set of colored cells -> one BufferGeometry with only the outer fac… |
