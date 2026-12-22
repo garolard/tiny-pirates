@@ -57,13 +57,13 @@ browser (threedog engine: picture, sound, HUD, input)          Worker tiny-pirat
   nothing. No heartbeat pings from the client: the 15 Hz snapshots tell it the link is alive (3 s without one = reconnect). A client that has
   sent nothing for 60 s sends one `{ t: 'idle' }`, which keeps the object's CPU budget fresh (see Free plan budget) and lets the server
   drop a socket silent for 3 minutes. Ops are sent as `{ t: 'op', seq, name, args }` for
-  `ship.fire`, `ship.anchor`, `port.sell`, `port.buy`, `port.repair`, `ship.repair`, `hold.jettison`, `captain.name`. `loot.take` is no
+  `ship.fire`, `ship.anchor`, `port.sell`, `port.buy`, `port.repair`, `port.fit`, `ship.repair`, `hold.jettison`, `captain.name`. `loot.take` is no
   longer a request: the server runs it when a hull touches a piece. Each op keeps its `args` shape and `can` check, now run on the server; the client still runs `can` for instant
   refusals.
 - **Server to client**:
   - `welcome`: your ship id, captain record, server clock, wind, weather, the static seed.
   - `snap` (15 Hz): server time, last input seq you sent that it applied, the echo of your last `ct` timestamp (for the round trip), and ships
-    within 160 m of you as arrays `[id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz]`; `add` names a ship the first time
+    within 160 m of you as arrays `[id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, weapon]` (weapon: 0 for iron cannons); `add` names a ship the first time
     (`kind, team, captain, name`), `gone` lists those that left your view. Heave, pitch and roll are not sent: each client computes them from the shared wave function.
   - `fire` events: ship, side, each gun's start and velocity, server time. Clients fly the balls themselves for the picture; only the server's
     flight decides hits.
@@ -141,7 +141,7 @@ of them "further operations on your Durable Objects may fail with an error", so 
   market read it unchanged. A browser sea is `createSea(env, { mirror: true })`: nothing spills there. A sunk captain spills every piece of cargo
   in crates of up to 5 (rum in barrels) and half the doubloons in a chest; the wreck's respawn empties the rest. Flotsam is scattered once, when
   the first captain of a room comes aboard (none is added later yet).
-- Persist and wake (phase 5): SQLite `captains(id, name, gold, hold_json, hp, sinks, last_seen)` keyed by `captainIdOf(token)` and
+- Persist and wake (phase 5): SQLite `captains(id, name, gold, hold_json, hp, sinks, last_seen, weapon)` keyed by `captainIdOf(token)` and
   `world(key, json)`. A changed captain is written at most once a minute, and at once on a sink, a respawn, a trade, a repair, a jettison and
   leaving; the world every 30 s and when the timer stops. The world row carries the bags of captains whose sloops it holds, so a haul since the
   captain's last row survives a restart (the newer of the two wins). A sinking captain is written as it will wake: half a hull, empty hold.

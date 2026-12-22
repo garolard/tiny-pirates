@@ -130,6 +130,7 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
       const on = sx > 0 && sx < W && sy > 0 && sy < H;
       f.el.style.display = show && on ? '' : 'none';
       f.el.classList.toggle('shielded', s.shield > 0);
+      f.el.classList.toggle('hens', s.alive && s.hens > 0);
       if (show && on) {
         const mastZ = s.z - Math.abs(Math.cos(s.h)) * s.length * 0.25;
         v.set(s.x, s.heave + s.height, mastZ).project(cam);
@@ -172,7 +173,8 @@ export function createHud(engine, { ships, player, loot, ports, net = null, ping
     // online: a sink in the feed or the server's refusal, the spawn shield's countdown, connecting / reconnecting / why the sea turned us away
     const flash = net && now - net.state.flash.at < 3 ? net.state.flash.text : '';
     const shield = sh?.alive && sh.shield > 0 ? `Spawn shield · ${Math.ceil(sh.shield)} s` : '';
-    const line = msg || flash || (net?.state.notice ?? '') || shield;
+    const hens = sh?.alive && sh.hens > 0 ? 'Hens on deck! Slow to reload and sail' : '';
+    const line = msg || flash || (net?.state.notice ?? '') || hens || shield;
     $('pz-msg-t').textContent = line; $('pz-msg').style.display = line ? '' : 'none';
     // turned away: the sea was full (or calm for the day), or this captain sails in another tab (this one can take the helm back)
     const again = net?.state.status === 'refused' && ['full', 'calm', 'replaced'].includes(net.state.code);

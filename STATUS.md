@@ -14,14 +14,15 @@
 - Endless fleet (up to five, reinforced), random safe-port start and patrol loops in sim/battle.js; pursuit, disengagement and saved orders in sim/bots.js.
 - Ships, cannons, player helm + aim, battle, fx, HUD: the sea's rules in sim/ (no engine, no drawing; game/sea.js runs it on the engine), the picture, sound and input in game/*.js, wired in main.js
 - Floating loot (flotsam, wreck spills, jettison) in sim/loot.js, game/loot.js and picture/lootModel.js; the 20-ton hold, repairs and the I ship window in sim/hold.js, game/hold.js and content/items.js.
+- The Cluckerbuss, a weapon the ports' armories sell (docs/design/weapons.md): sim/weapons.js, sim/cannons.js, game/cannons.js, picture/henModel.js.
 - Four safe ports with markets, shipwrights, buoyed anchorages and safe waters in sim/ports.js, game/ports.js and picture/ports.js; the port view is in shots.json.
 
 **Live**: https://pirates.devs4fun.com (Cloudflare Worker `tiny-pirates`, static assets from dist/; `npm run deploy` builds and deploys). `/api/*` runs worker/index.js; `/api/sea` (worker/sea.js + worker/room.js) is the shared sea; the live game is online only.
 
 **Verified** (command, result)
 - `npx threedog check`: passed; one warning (DESIGN.md over 12 KB).
-- `npx threedog test` passed 153 checks against the in-page sea (game/local-sea.js), including mesh release, return trips and water coverage after resizing (tests/specs/map.mjs); sim/land.js matches the engine colliders (tests/specs/land.mjs).
-- `npm run test:sim` (Node): 32 pass (sim, room, trade, persist). Local wrangler checks of the shared sea (load, duel, trade, deploy restart, grace): docs/design/online-handoff.md "Verified".
+- `npx threedog test` passed 158 checks against the in-page sea (game/local-sea.js), including mesh release, return trips and water coverage after resizing (tests/specs/map.mjs); sim/land.js matches the engine colliders (tests/specs/land.mjs).
+- `npm run test:sim` (Node): 39 pass (sim, room, trade, persist, weapons). A captains table from before weapons upgrades itself (local wrangler). Local wrangler checks of the shared sea (load, duel, trade, deploy restart, grace): docs/design/online-handoff.md "Verified".
 - Aim preview, wakes, splashes checked visually.
 - Sea shader cost (picture/sea.js, M5, 1600x900): 5.2 to 1.23 ms per frame; smooth on iPhone 15 Pro (user). Intel laptops not checked.
 
@@ -34,4 +35,4 @@
 - Enemy balls pass over allies; allies bump without ram damage (bots otherwise sank each other).
 
 **Next**
-0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-6 done and deployed; production checks: docs/design/online-handoff.md. 1. Jetty colliders (ships pass through it now). 2. Something to spend gold on beyond repairs (upgrades, crew). 3. Bots that use the wind. 4. Ammo types (chain, grape).
+0. Online shared sea with full PvP: DESIGN.md "Next version", phases in docs/design/online.md. Phases 0-6 done and deployed; production checks: docs/design/online-handoff.md. 1. Jetty colliders (ships pass through it now). 2. More to buy: the armory has one weapon (hull, sails, crew next). 3. Bots that use the wind. 4. Ammo types (chain, grape).

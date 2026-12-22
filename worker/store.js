@@ -3,10 +3,11 @@
 // and the in-memory stores Node tests and a storage-less wrangler dev use. worker/sea.js keeps the same rows in SQLite.
 import ITEMS from '../content/items.js';
 import { KINDS } from '../sim/hulls.js';
+import { weaponOf } from '../sim/weapons.js';
 
 /**
  * A captain's saved row: bag is { item: count }, doubloons included
- * @typedef {{ name: string, bag: Record<string, number>, hp: number, sinks: number, lastSeen: number }} CaptainRow
+ * @typedef {{ name: string, bag: Record<string, number>, hp: number, weapon: string, sinks: number, lastSeen: number }} CaptainRow
  * @typedef {{ captains: { load(id: string): CaptainRow | null, save(id: string, row: CaptainRow): void }, world: { load(): any, save(world: any): void } }} Store
  */
 
@@ -16,10 +17,10 @@ export function cleanName(raw) {
   return name || 'Captain';
 }
 
-/** A row read back from storage, which is data, not a trusted shape: known items only, whole counts, a hull and sinks that are numbers @param {any} r @returns {CaptainRow} */
+/** A row read back from storage, which is data, not a trusted shape: known items and guns only, whole counts, a hull and sinks that are numbers @param {any} r @returns {CaptainRow} */
 export function cleanRow(r) {
   const bag = Object.fromEntries(Object.entries(r?.bag ?? {}).filter(([k, n]) => ITEMS[k] && Number.isInteger(n) && n > 0));
-  return { name: cleanName(r?.name), bag, hp: Number.isFinite(r?.hp) ? r.hp : KINDS.sloop.hp, sinks: Number.isInteger(r?.sinks) ? r.sinks : 0, lastSeen: r?.lastSeen ?? 0 };
+  return { name: cleanName(r?.name), bag, hp: Number.isFinite(r?.hp) ? r.hp : KINDS.sloop.hp, weapon: weaponOf(r?.weapon), sinks: Number.isInteger(r?.sinks) ? r.sinks : 0, lastSeen: r?.lastSeen ?? 0 };
 }
 
 /** A day counter in memory, for Node tests and wrangler dev without storage */

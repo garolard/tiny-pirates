@@ -1,9 +1,11 @@
 // @ts-check
 // Safe ports: four friendly trading posts on the archipelago's outer islands. Each has an anchorage ringed by buoys; a captain anchored inside it
-// may sell cargo, buy goods the port stocks, and pay its shipwright to patch the hull. Prices differ by port, so a cargo bought cheap in one
+// may sell cargo, buy goods the port stocks, pay its shipwright to patch the hull and have its armory
+// replace the ship's guns (sim/weapons.js; the same price in every port). Prices differ by port, so a cargo bought cheap in one
 // sells dear in another. Around each port lie safe waters: enemy captains break off there and hold their fire. Ops: port.sell, port.buy,
-// port.repair. Gold and cargo change through the captain's bag, hp through ships.repair; nothing of its own is saved (prices are fixed).
+// port.repair, port.fit. Gold and cargo change through the captain's bag, hp through ships.repair; nothing of its own is saved (prices are fixed).
 import ITEMS from '../content/items.js';
+import { WEAPONS } from './weapons.js';
 
 /** Where a ship may moor, meters from the anchorage's middle */
 export const MOOR = 14;
@@ -117,6 +119,26 @@ export function createPorts(env, { ships }) {
         return cost;
       },
       reasons: { notMoored: 'Moor at this port first', hullSound: 'The hull is sound', badCount: 'Repair a whole number of points', noGold: 'Not enough doubloons' },
+    },
+
+    'port.fit': {
+      desc: 'Pay the port\'s armory to replace the ship\'s guns with another weapon (lost when the ship sinks)',
+      args: { port: 'string', weapon: 'string' },
+      atomic: true,
+      can({ port: id, weapon }, actor) {
+        const ok = at(id, actor);
+        if (ok !== true) return ok;
+        if (!Object.hasOwn(WEAPONS, weapon) || !WEAPONS[weapon].price) return 'notSold';
+        if (ships.get(actor).weapon === weapon) return 'fitted';
+        return env.bag(actor).has('gold', WEAPONS[weapon].price) || 'noGold';
+      },
+      run({ weapon }, actor) {
+        const cost = WEAPONS[weapon].price;
+        env.bag(actor).change('gold', -cost, { silent: true });
+        ships.get(actor).weapon = weapon;
+        return cost;
+      },
+      reasons: { notMoored: 'Moor at this port first', notSold: 'The armory does not sell it', fitted: 'Already fitted', noGold: 'Not enough doubloons' },
     },
   };
 

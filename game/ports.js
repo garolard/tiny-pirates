@@ -1,9 +1,11 @@
 // @ts-check
 // Safe ports in the browser: the commerce screen. Dropping anchor inside a port's buoys opens it (T opens it again while moored): sell cargo,
-// buy goods the port stocks, and pay its shipwright, all through the ops of sim/ports.js (port.sell, port.buy, port.repair), which own the
+// buy goods the port stocks, pay its shipwright and have its armory fit new guns, all through the ops of sim/ports.js (port.sell, port.buy,
+// port.repair, port.fit), which own the
 // prices and the rules. picture/ports.js draws the posts and buoys.
 import { createWindow } from 'threedog';
-import { ICONS, BLANK } from './hold.js';
+import { ICONS, GUNS, BLANK } from './hold.js';
+import { WEAPONS } from '../sim/weapons.js';
 import { PORTS, GOODS, safeWaters, sellPrice, buyPrice, mooredAt } from '../sim/ports.js';
 
 /** @param {any} engine @param {{ ships: any }} deps */
@@ -32,6 +34,7 @@ export function createPorts(engine, { ships }) {
         goods: GOODS.map(item => ({ item, def: engine.inventory.item(item), held: bag.count(item), sell: sellPrice(p, item),
           buy: p.stocks.includes(item) ? buyPrice(p, item) : null, factor: p.factor[item] })),
         fix: affordable(p),
+        arms: Object.entries(WEAPONS).filter(([, w]) => w.price).map(([id, w]) => ({ id, ...w, fitted: sh.weapon === id })),
       };
     },
     render: (d, { esc }) => {
@@ -59,6 +62,10 @@ export function createPorts(engine, { ships }) {
           <button class="threedog-btn" data-act="repair" data-n="${d.fix}"${off(d.fix > 0)}>${d.fix >= missing && missing > 0 ? 'Repair all' : 'Repair what I can afford'} (${d.fix * d.p.yard})</button>
         </div>
         <p class="pz-trade-note">${missing <= 0 ? 'The hull is sound.' : d.fix < missing ? `Full repair costs ${missing * d.p.yard}.` : ''}</p>
+        <h2>Armory</h2>
+        ${d.arms.map(w => `<div class="pz-row pz-arm">${GUNS[w.id] ?? BLANK}<span><strong>${esc(w.name)}</strong><small>${esc(w.desc)}</small></span>
+          <button class="threedog-btn" data-act="fit" data-weapon="${w.id}"${off(can('port.fit', { port: d.p.id, weapon: w.id }))}>${w.fitted ? 'Fitted' : `Fit (${w.price})`}</button></div>`).join('')}
+        <p class="pz-trade-note">Replaces your cannons. If your ship sinks, it is lost.</p>
       </div>`;
     },
     onAction: (act, data) => {
@@ -68,6 +75,7 @@ export function createPorts(engine, { ships }) {
       if (act === 'sell') run('port.sell', { port: p.id, item: data.item, n });
       if (act === 'buy') run('port.buy', { port: p.id, item: data.item, n });
       if (act === 'repair') run('port.repair', { port: p.id, amount: n });
+      if (act === 'fit') run('port.fit', { port: p.id, weapon: data.weapon });
       screen.refresh();
     },
   });

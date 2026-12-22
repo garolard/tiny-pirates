@@ -6,6 +6,7 @@ import { waveSample, waveHeight } from './waves.js';
 import { ARENA, PIERS, beach } from './coast.js';
 import { KINDS, hull } from './hulls.js';
 import { safeWaters } from './ports.js';
+import { HENS, weaponOf } from './weapons.js';
 
 export { KINDS };
 export const SINK_SECONDS = 7;
@@ -15,7 +16,7 @@ export const SHIELD = 60, CREDIT = 30;
 /**
  * @typedef {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', captain: string | null, name: string,
  *   x: number, z: number, h: number, speed: number, sail: number, rudder: number, anchored: boolean,
- *   hp: number, maxHp: number, shield: number, lastHit: { by: string, at: number } | null, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
+ *   weapon: string, hens: number, hp: number, maxHp: number, shield: number, lastHit: { by: string, at: number } | null, uid: number, route: number, leg: number, alive: boolean, sinkT: number, reload: { [side: string]: number },
  *   vx: number, vz: number, heave: number, pitch: number, roll: number, pitchV: number, rollV: number, heaveV: number,
  *   ctrl: { throttle: number, turn: number }, length: number, beam: number, height: number, guns: import('./hulls.js').Gun[] }} Ship
  */
@@ -42,7 +43,7 @@ export function createShips(env, { pvp = false } = {}) {
   // ships saved before patrol loops travelled with them
   const OLD_ROUTES = { 'brig-1': 0, 'brig-2': 1, galleon: 2 };
 
-  /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, captain?: string | null, hp?: number, sail?: number, anchored?: boolean, speed?: number, route?: number, leg?: number, shield?: number }} o */
+  /** @param {{ id: string, kind: keyof typeof KINDS, team: 'player' | 'enemy', name: string, x: number, z: number, h: number, captain?: string | null, hp?: number, sail?: number, anchored?: boolean, speed?: number, route?: number, leg?: number, shield?: number, weapon?: string }} o */
   function spawn(o) {
     const K = KINDS[o.kind], H = hull(o.kind);
     /** @type {Ship} */
@@ -50,6 +51,7 @@ export function createShips(env, { pvp = false } = {}) {
       id: o.id, kind: o.kind, team: o.team, name: o.name, captain: o.captain ?? (o.team === 'player' ? o.id : null),
       uid: uid++, route: o.route ?? OLD_ROUTES[o.id] ?? 0, leg: o.leg ?? 0,
       x: o.x, z: o.z, h: o.h, speed: o.speed ?? 0, sail: o.sail ?? 0.5, rudder: 0, anchored: o.anchored ?? false,
+      weapon: weaponOf(o.weapon), hens: 0,
       hp: o.hp ?? K.hp, maxHp: K.hp, shield: o.shield ?? 0, lastHit: null, alive: (o.hp ?? K.hp) > 0, sinkT: 0, reload: { '1': 0, '-1': 0 },
       vx: 0, vz: 0, heave: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, heaveV: 0,
       ctrl: { throttle: 0, turn: 0 }, length: H.length, beam: H.beam, height: H.height, guns: H.guns,
@@ -102,6 +104,11 @@ export function createShips(env, { pvp = false } = {}) {
     }
   }
 
+  /** Hens loose on deck (sim/weapons.js): the crew chases them instead of working the ship, for a while @param {Ship} sh */
+  function henhouse(sh) {
+    if (sh.alive && !spared(sh)) sh.hens = HENS.SECONDS;
+  }
+
   /** Repair: the one place hp goes up; returns how much was patched @param {Ship} sh @param {number} amount */
   function repair(sh, amount) {
     if (!sh.alive) return 0;
@@ -114,13 +121,14 @@ export function createShips(env, { pvp = false } = {}) {
   /** Sails, rudder, wind, waves pushing the hull, the sea's edge: one step of a ship's motion @param {Ship} sh @param {number} dt @param {number} t */
   function move(sh, dt, t) {
     const K = KINDS[sh.kind];
-    for (const side of ['1', '-1']) sh.reload[side] = Math.max(0, sh.reload[side] - dt);
+    for (const side of ['1', '-1']) sh.reload[side] = Math.max(0, sh.reload[side] - dt * (sh.hens > 0 ? HENS.RELOAD : 1));
     if (sh.shield > 0) sh.shield = Math.max(0, sh.shield - dt);
+    if (sh.hens > 0) sh.hens = Math.max(0, sh.hens - dt);
 
     if (sh.alive) {
       // sails: the throttle trims them; anchor down keeps them furled
       sh.sail = Math.min(1, Math.max(0, sh.sail + sh.ctrl.throttle * 0.6 * dt));
-      const healthy = 0.55 + 0.45 * Math.min(1, sh.hp / sh.maxHp);
+      const healthy = (0.55 + 0.45 * Math.min(1, sh.hp / sh.maxHp)) * (sh.hens > 0 ? HENS.SAIL : 1);
       // wind: running before it is fastest, beating into it slowest (sim/wind.js)
       const target = sh.anchored ? 0 : sh.sail * K.maxSpeed * healthy * env.wind.sailing(sh.h);
       const rate = sh.anchored ? 3.2 : target > sh.speed ? K.accel : 0.9;
@@ -244,7 +252,7 @@ export function createShips(env, { pvp = false } = {}) {
   };
 
   const api = {
-    list, spawn, remove, clear, damage, repair, fixed, stepOne, float, get, mine, ops, spared,
+    list, spawn, remove, clear, damage, henhouse, repair, fixed, stepOne, float, get, mine, ops, spared,
     /** The captain this machine plays: the captain's id from the server's welcome ('player' before it, and in Node tests). The server has none. */
     local: 'player',
     /** This machine's captain's ship (tools, tests, the HUD, the helm). The server never asks for it. */
@@ -253,7 +261,7 @@ export function createShips(env, { pvp = false } = {}) {
     get captains() { return list.filter(sh => sh.captain); },
     fwd: h => [fwdX(h), fwdZ(h)],
     SINK_SECONDS,
-    save: () => ({ ships: list.map(sh => ({ id: sh.id, kind: sh.kind, team: sh.team, captain: sh.captain, name: sh.name, x: sh.x, z: sh.z, h: sh.h, speed: sh.speed, sail: sh.sail, anchored: sh.anchored, hp: sh.hp, route: sh.route, leg: sh.leg, sunk: !sh.alive })) }),
+    save: () => ({ ships: list.map(sh => ({ id: sh.id, kind: sh.kind, team: sh.team, captain: sh.captain, name: sh.name, x: sh.x, z: sh.z, h: sh.h, speed: sh.speed, sail: sh.sail, anchored: sh.anchored, hp: sh.hp, weapon: sh.weapon, route: sh.route, leg: sh.leg, sunk: !sh.alive })) }),
     /** @param {any} data */
     load(data) {
       clear();

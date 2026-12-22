@@ -14,6 +14,8 @@ export class Sea extends DurableObject {
     // id: captainIdOf(token), never the token
     sql.exec(`CREATE TABLE IF NOT EXISTS captains (id TEXT PRIMARY KEY, name TEXT NOT NULL, gold INTEGER NOT NULL, hold_json TEXT NOT NULL,
       hp REAL NOT NULL, sinks INTEGER NOT NULL, last_seen INTEGER NOT NULL)`);
+    // added after the first captains sailed: a table from before gets the column, with the guns they had
+    if (!sql.exec('PRAGMA table_info(captains)').toArray().some(c => c.name === 'weapon')) sql.exec("ALTER TABLE captains ADD COLUMN weapon TEXT NOT NULL DEFAULT 'cannon'");
     sql.exec('CREATE TABLE IF NOT EXISTS world (key TEXT PRIMARY KEY, json TEXT NOT NULL)');
     const parse = text => { try { return JSON.parse(text); } catch { return null; } };
     this.room = createRoom({
@@ -25,13 +27,13 @@ export class Sea extends DurableObject {
         captains: {
           load: id => {
             const r = sql.exec('SELECT * FROM captains WHERE id = ?', id).toArray()[0];
-            return r ? { name: r.name, bag: { ...(parse(r.hold_json) ?? {}), ...(r.gold > 0 ? { gold: r.gold } : {}) }, hp: r.hp, sinks: r.sinks, lastSeen: r.last_seen } : null;
+            return r ? { name: r.name, bag: { ...(parse(r.hold_json) ?? {}), ...(r.gold > 0 ? { gold: r.gold } : {}) }, hp: r.hp, weapon: r.weapon, sinks: r.sinks, lastSeen: r.last_seen } : null;
           },
           save: (id, row) => {
             const { gold = 0, ...hold } = row.bag;
-            sql.exec(`INSERT INTO captains (id, name, gold, hold_json, hp, sinks, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)
+            sql.exec(`INSERT INTO captains (id, name, gold, hold_json, hp, weapon, sinks, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(id) DO UPDATE SET name = excluded.name, gold = excluded.gold, hold_json = excluded.hold_json, hp = excluded.hp,
-              sinks = excluded.sinks, last_seen = excluded.last_seen`, id, row.name, gold, JSON.stringify(hold), row.hp, row.sinks, row.lastSeen);
+              weapon = excluded.weapon, sinks = excluded.sinks, last_seen = excluded.last_seen`, id, row.name, gold, JSON.stringify(hold), row.hp, row.weapon, row.sinks, row.lastSeen);
           },
         },
         world: {

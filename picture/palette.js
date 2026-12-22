@@ -31,6 +31,10 @@ export const WOOD = {
 
 export const SAIL = { cloth: 0xfff9df, shade: 0xe4c287 };
 
+/** The Cluckerbuss: its hens and its brass barrels */
+export const HEN = { body: 0xfffaf0, wing: 0xd9b07a, comb: 0xe8283a, beak: 0xffb02e };
+export const BRASS = { barrel: 0xd98f2b, bell: 0xffd75e };
+
 /** Team colors: flag, sail emblem */
 export const TEAMS = {
   player: { flag: 0x142039, emblem: 0x142039, mark: 0xf4f0e6 },

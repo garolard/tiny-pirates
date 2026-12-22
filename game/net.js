@@ -8,7 +8,7 @@
 // - Sends: the helm only when it changes, within the server's cap (messages a second, lower near the free plan's daily budget); one idle
 //   message a minute when quiet. Ops (sim/index.js ONLINE_OPS) go as requests; their result comes back as `result`. A broadside's reload and
 //   recoil are predicted at once; its balls come from the server.
-// - Events: each snapshot carries the sim events near this captain (balls launched and ended, hits, sinks, respawns). They are re-emitted on
+// - Events: each snapshot carries the sim events near this captain (balls launched, skipping and ended, hits, sinks, respawns). They are re-emitted on
 //   engine.events after the ships are updated, so the picture and sound react to them; balls fly in the sim's mirror (sim/cannons.js).
 // - Loot: the server owns it. Pieces near the sloop arrive whole (`lootAdd`), leave (`lootGone`), and are put where the server has them once a
 //   second (`lootAt`); between, they drift here on the same wind (sim/loot.js drift). Nothing is taken here: hauls come back as the bag.
@@ -221,14 +221,18 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
     for (const a of m.add ?? []) info.set(a.id, a);
     const firing = [...pending.values()].some(p => p.name === 'ship.fire');
     for (const e of m.ships) {
-      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield] = e;
+      const [id, x, z, h, speed, sail, rudder, hp, anchored, alive, sinkT, vx, vz, shield, hens, guns] = e, weapon = guns || 'cannon';
       let sh = ships.get(id);
       if (!sh) {
         const a = added.get(id);
         if (!a) continue;
-        sh = ships.spawn({ id, kind: a.kind, team: a.team, captain: a.captain, name: a.name, x, z, h, sail, hp });
+        sh = ships.spawn({ id, kind: a.kind, team: a.team, captain: a.captain, name: a.name, x, z, h, sail, hp, weapon });
       }
-      Object.assign(sh, { hp, anchored: !!anchored, alive: !!alive, sinkT });
+      Object.assign(sh, { hp, anchored: !!anchored, alive: !!alive, sinkT, hens: hens ?? 0 });
+      if (sh.weapon !== weapon) {
+        sh.weapon = weapon;
+        if (weapon !== 'cannon') engine.events.emit('ship:fitted', { id, weapon });
+      }
       if (!(id === state.id && firing)) sh.shield = shield ?? 0;   // a broadside in flight already gave the shield up
       if (id === state.id) reconcile(sh, { x, z, h, speed, sail, rudder, vx, vz }, m.time);
       else {
@@ -254,6 +258,7 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
   /** A sim event from the server, after the ships it names are up to date @param {string} name @param {any} d @param {number} T */
   function happen(name, d, T) {
     if (name === 'ball:launch') sea.cannons.mirror.launched(d);
+    else if (name === 'ball:skip') sea.cannons.mirror.skipped(d);
     else if (name === 'ball:end') sea.cannons.mirror.ended(d);
     else if (name === 'ship:sunk') feed(d);
     else if (name === 'player:respawn') respawned(d.id, T);
@@ -309,11 +314,12 @@ export function createNet(engine, { sea, url, lag = 0, as = '', open = u => new 
   function reconcile(sh, s, T) {
     if (predT === null) { Object.assign(sh, s); predT = T; return; }
     const was = { x: sh.x, z: sh.z, h: sh.h };
-    const bob = { heave: sh.heave, pitch: sh.pitch, roll: sh.roll, heaveV: sh.heaveV, pitchV: sh.pitchV, rollV: sh.rollV };
+    // the replay runs steps already lived through: the guns must not reload twice, and the float is the picture's, kept continuous
+    const keep = { reload: { ...sh.reload }, heave: sh.heave, pitch: sh.pitch, roll: sh.roll, heaveV: sh.heaveV, pitchV: sh.pitchV, rollV: sh.rollV };
     Object.assign(sh, s);
     predT = T;
     advance(sh, Math.max(T, predEnd), true);
-    Object.assign(sh, bob);   // the float is the picture's: keep it continuous
+    Object.assign(sh, keep);
     const dx = was.x - sh.x, dz = was.z - sh.z, d = Math.hypot(dx, dz);
     const c = state.corrections;
     c.n++; c.sum += d; c.max = Math.max(c.max, d);

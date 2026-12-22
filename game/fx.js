@@ -1,12 +1,12 @@
 // @ts-check
-// Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splashes, cannon smoke, muzzle flashes, wood splinters).
+// Voxel effects: foam that rides the waves (wakes, sinking bubbles) and flying cubes (splashes, cannon smoke, muzzle flashes, wood splinters, hen feathers).
 // Only the eyes read these; they live in two swarms because a swarm is a cheap instanced pool that steps on the fixed clock and stops while paused.
 // hint-off(particles): voxel cubes, not sprites, are the look (DESIGN.md "Picture and controls")
 import { THREE } from 'threedog';
 import { waveHeight } from '../sim/waves.js';
 import { seaClock } from './clock.js';
 
-const KIND = { splash: 0, smoke: 1, splinter: 2, flash: 3 };
+const KIND = { splash: 0, smoke: 1, splinter: 2, flash: 3, feather: 4 };
 
 /** @param {any} engine */
 export function createFx(engine) {
@@ -34,6 +34,10 @@ export function createFx(engine) {
     if (kind === KIND.smoke) {
       const k = Math.max(0, 1 - 1.8 * dt); d.vx[i] *= k; d.vz[i] *= k; d.vy[i] = d.vy[i] * k + 0.9 * dt;
       d.scale[i] = d.size[i] * (0.36 * left + Math.sin(Math.PI * (1 - left)) * 0.94);
+    } else if (kind === KIND.feather) {
+      // it stops in the air, then rocks slowly down
+      const k = Math.max(0, 1 - 3 * dt); d.vx[i] *= k; d.vz[i] *= k; d.vy[i] = d.vy[i] * k - 2.4 * dt;
+      d.scale[i] = d.size[i] * Math.min(1, left * 3);
     } else if (kind === KIND.flash) {
       d.scale[i] = d.size[i] * left;
     } else {
@@ -136,6 +140,14 @@ export function createFx(engine) {
       }
       const life = 0.15;
       cubes.spawn({ x, y, z, life, max: life, size: 0.8, kind: KIND.flash, color: 0xffb030 });
+    },
+    /** hen feathers in a puff, drifting down @param {number} x @param {number} y @param {number} z @param {number} n */
+    feathers(x, y, z, n) {
+      for (let i = 0; i < n; i++) {
+        const a = R() * Math.PI * 2, r = 1.5 + R() * 4, life = 1.4 + R() * 1.4;
+        cubes.spawn({ x, y: y + 0.3, z, vx: Math.cos(a) * r, vz: Math.sin(a) * r, vy: 3 + R() * 4, life, max: life, size: 0.14 + R() * 0.12,
+          kind: KIND.feather, spin: (R() - 0.5) * 8, color: R() < 0.7 ? 0xfffaf0 : 0xd9b07a });
+      }
     },
     clear() {
       for (const f of flashes) f.source.remove();

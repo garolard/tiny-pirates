@@ -3,6 +3,7 @@
 .pz-foe .pz-bar { height:6px; border-width:2px; gap:1px; }
 .pz-foe span { display:block; padding:3px 8px; }
 .pz-rival span { color:#ffd178; }   /* another captain, online */
+.pz-foe.hens::after { content:'Hens on deck!'; display:block; padding:2px 8px; color:#fffaf0; background:#a3303a; }   /* reloading and sailing slower */
 .pz-foe.shielded { opacity:.55; }   /* under the spawn shield: cannot be hurt yet */
 .pz-arrow { transform:translate(-50%,-50%); background:#07182ee6; padding:3px 5px; }
 .pz-arrow i {
@@ -166,6 +167,8 @@
 .pz-trade em.ok { color:#73f3e5; } .pz-trade em.hot { color:#ffb08e; }
 .pz-trade .threedog-btn { padding:3px 8px; font-size:11px; margin:0 1px; }
 .pz-trade .threedog-btn:disabled { opacity:.4; }
+.pz-arm > span { flex:1; } .pz-arm > svg { flex:none; width:32px; height:32px; } .pz-arm > button { flex:none; }
+.pz-arm small { display:block; color:#a6c8d6; font-weight:400; font-size:11px; }
 .pz-yard { justify-content:flex-start !important; }
 .pz-trade-note { margin:6px 0 0; color:#a6c8d6; font-weight:400; font-size:12px; min-height:1em; }
 @media(max-width:560px) { .pz-trade th:nth-child(1), .pz-trade td:nth-child(1) { display:none; } }

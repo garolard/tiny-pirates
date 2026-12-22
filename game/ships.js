@@ -1,13 +1,16 @@
 // @ts-check
 // Ships in the picture: one voxel model per ship of the sim (sim/ships.js), posed from its state each frame (heave, pitch, roll, sails, flag),
-// the local captain's stern lantern, and foam off every moving hull. It never changes a ship; the sim owns them.
+// the local captain's stern lantern, hens loose on a deck, and foam off every moving hull. It never changes a ship; the sim owns them.
 import { THREE } from 'threedog';
 import { buildShip } from '../picture/shipModel.js';
+import { henGeometry } from '../picture/henModel.js';
+
+const DECK = 0.75;   // meters: the main deck over the keel line (picture/shipModel.js layer 3)
 
 /** @param {any} engine @param {{ sea: any, fx: any }} deps */
 export function createShips(engine, { sea, fx }) {
   const ships = sea.ships;
-  /** @type {Map<any, ReturnType<typeof buildShip>>} */ const models = new Map();
+  /** @type {Map<any, ReturnType<typeof buildShip> & { weapon: string, hens: THREE.Group | null }>} */ const models = new Map();
   let lantern = /** @type {{ ship: any, light: any } | null} */ (null);
 
   function place(sh, m) {
@@ -18,7 +21,7 @@ export function createShips(engine, { sea, fx }) {
   }
 
   function build(sh) {
-    const m = buildShip(sh.kind, sh.team, engine.picture.materials.voxel);
+    const m = { ...buildShip(sh.kind, sh.team, engine.picture.materials.voxel, sh.weapon), weapon: sh.weapon, hens: null };
     m.group.name = sh.id;
     engine.scene.add(m.group);
     models.set(sh, m);
@@ -43,9 +46,34 @@ export function createShips(engine, { sea, fx }) {
     models.delete(sh);
   }
 
-  /** Models for new ships, none for ships gone */
+  /** Hens loose on deck: three of them dash about, hopping, until the crew has caught them */
+  function chase(sh, m, t) {
+    const loose = sh.hens > 0 && sh.alive;
+    if (loose && !m.hens) {
+      const geometry = henGeometry();
+      m.hens = new THREE.Group();
+      m.hens.name = 'hens';
+      for (let i = 0; i < 3; i++) {
+        const hen = new THREE.Mesh(geometry, engine.picture.materials.voxel);
+        hen.name = 'hen'; hen.castShadow = true;
+        m.hens.add(hen);
+      }
+      m.group.add(m.hens);
+    }
+    if (!m.hens) return;
+    m.hens.visible = loose;
+    if (!loose) return;
+    m.hens.children.forEach((hen, i) => {
+      // each keeps to a stretch of deck the sails leave open (one forward, two amidships), circling and facing where it runs
+      const fore = i === 0, pace = 4 + i, a = t * pace + i * 2.1, wide = sh.beam * (fore ? 0.14 : 0.34), long = sh.length * (fore ? 0.04 : 0.09);
+      hen.position.set(Math.sin(a) * wide, DECK + Math.abs(Math.sin(t * 9 + i)) * 0.6, sh.length * (fore ? 0.37 : 0.02) + Math.cos(a) * long);
+      hen.rotation.y = Math.atan2(Math.cos(a) * wide, -Math.sin(a) * long);
+    });
+  }
+
+  /** Models for new ships and newly fitted guns, none for ships gone */
   function sync() {
-    for (const [sh, m] of models) if (!ships.list.includes(sh)) drop(sh, m);
+    for (const [sh, m] of models) if (!ships.list.includes(sh) || m.weapon !== sh.weapon) drop(sh, m);
     for (const sh of ships.list) if (!models.has(sh)) build(sh);
   }
   engine.events.on('ship:spawn', ({ id }) => { const sh = ships.get(id); if (sh && !models.has(sh)) build(sh); });
@@ -81,6 +109,7 @@ export function createShips(engine, { sea, fx }) {
       const furl = sh.anchored || !sh.alive ? 0.22 : 0.35 + 0.65 * sh.sail;
       for (const s of m.sails) s.scale.y += (furl - s.scale.y) * 0.08;
       if (m.flag) m.flag.rotation.y = Math.sin(t * 7 + sh.x) * 0.35;
+      chase(sh, m, t);
       m.group.visible = sh.sinkT < ships.SINK_SECONDS;
     }
   }

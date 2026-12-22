@@ -1,12 +1,12 @@
 // @ts-check
 // Voxel ships built in code: a hull, a deck with a stern castle, masts, yards, square sails (their own meshes, so they furl when the anchor drops),
-// a flag and gun ports. One model per kind and team; the ship code asks for it by name and never touches the voxels.
+// a flag and gun ports. One model per kind, team and weapon (the Cluckerbuss: flared brass barrels and a coop on deck); the ship code asks for it by name and never touches the voxels.
 import { THREE } from 'threedog';
 import { VoxelGrid, meshVoxels } from './voxel.js';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { attribute, vec3, positionWorld } from 'three/tsl';
 import { cloudShadow } from 'threedog/tsl';
-import { GLASS, WOOD, SAIL, TEAMS } from './palette.js';
+import { GLASS, WOOD, SAIL, TEAMS, HEN, BRASS } from './palette.js';
 import { VOXEL, HULLS, halfWidth, hull as hullOf } from '../sim/hulls.js';
 
 export { VOXEL };
@@ -18,8 +18,9 @@ const LAYER = { '-1': 0.35, 0: 0.68, 1: 0.88, 2: 1.0, 3: 1.0 };
  * @param {keyof typeof HULLS} kind
  * @param {'player' | 'enemy'} team
  * @param {THREE.Material} material  the shared voxel material (vertex colors)
+ * @param {string} [weapon]  sim/weapons.js
  */
-export function buildShip(kind, team, material) {
+export function buildShip(kind, team, material, weapon = 'cannon') {
   const H = HULLS[kind], L = H.length, hw = (H.beam - 1) / 2, colors = TEAMS[team];
   const hull = new VoxelGrid();
   const edge = new Map();   // z -> outermost x on the deck layer
@@ -69,8 +70,18 @@ export function buildShip(kind, team, material) {
   for (const g of guns) {
     const z = Math.round(g.z / VOXEL + L / 2 - 0.5), xe = Math.round(Math.abs(g.x) / VOXEL - 0.9), s = g.side;
     hull.set(s * xe, 2, z, WOOD.port);
-    hull.set(s * (xe + 1), 2, z, 0x38354a);
+    hull.set(s * (xe + 1), 2, z, weapon === 'cluckerbuss' ? BRASS.barrel : 0x38354a);
     hull.set(s * xe, 4, z, WOOD.port);
+    if (weapon === 'cluckerbuss') hull.box(s * (xe + 2), 1, z, s * (xe + 2), 3, z, BRASS.bell);
+  }
+  if (weapon === 'cluckerbuss') {
+    // the coop amidships: slats, hens looking out, a lid
+    const z = Math.round(L * 0.51);
+    hull.box(-2, 4, z - 1, 2, 5, z + 1, WOOD.port);
+    for (const x of [-2, 0, 2]) hull.box(x, 4, z - 1, x, 5, z + 1, WOOD.trim);
+    for (const x of [-1, 1]) hull.set(x, 5, z + 1, HEN.body);
+    hull.box(-2, 6, z - 1, 2, 6, z + 1, WOOD.hullLight);
+    hull.set(1, 7, z, HEN.body); hull.set(1, 8, z, HEN.comb);
   }
 
   // masts and yards

@@ -2,11 +2,13 @@
 // Cannons: broadsides aimed at a point on the water. plan() is the one ballistic solution (the aim preview and the shot both use it);
 // fire() sends a staggered volley; balls fall, hit hulls (a box test in each ship's frame), hit land or splash into the waves. Shore batteries
 // fire at the nearest captain in range. Waves matter twice: the ship's roll lifts or drops the barrels at the moment of firing, and a ball is
-// in the water where the waves are, not at y = 0. Events for the picture and sound: ball:launch, ball:end (hit / land / splash / spent).
+// in the water where the waves are, not at y = 0. A ship's weapon (sim/weapons.js) sets what flies: hens skip off the water and run loose on the deck
+// they hit. Events for the picture and sound: ball:launch, ball:skip, ball:end (hit / land / splash / spent).
 import { waveHeight } from './waves.js';
 import { BATTERIES, GUN_HEIGHT } from './coast.js';
 import { KINDS, hostile } from './ships.js';
 import { safeWaters } from './ports.js';
+import { WEAPONS } from './weapons.js';
 
 export const MUZZLE = 27;        // m/s
 export const RANGE = { min: 8, max: 58 };
@@ -17,7 +19,7 @@ export const SHORE = { RELOAD: 6, SPEED: 22, BARREL: 2.75, NEAR: 6, FAR: 38 };
 
 /**
  * @typedef {{ id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, owner: number, team: string, by: string,
- *   life: number, dmg: number }} Ball
+ *   life: number, dmg: number, shot: string, skips: number }} Ball
  */
 
 /**
@@ -33,13 +35,13 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
     /** @param {number} id */ get: id => flying.find(b => b.id === id) ?? null,
     /**
      * A ball in the air. owner: the firing ship's uid (-1 = a shore gun); its team decides whom it can hurt.
-     * @param {{ x: number, y: number, z: number, vx: number, vy: number, vz: number, owner: number, life?: number, dmg?: number, id?: number }} o
+     * @param {{ x: number, y: number, z: number, vx: number, vy: number, vz: number, owner: number, life?: number, dmg?: number, shot?: string, skips?: number, id?: number }} o
      */
     spawn(o) {
       const shooter = ships.list.find(s => s.uid === o.owner);
       /** @type {Ball} */
       const b = { id: o.id ?? ++serial, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, owner: o.owner, team: shooter?.team ?? 'enemy',
-        by: shooter?.id ?? 'shore', life: o.life ?? BALL_LIFE, dmg: o.dmg ?? 0 };
+        by: shooter?.id ?? 'shore', life: o.life ?? BALL_LIFE, dmg: o.dmg ?? 0, shot: o.shot ?? 'ball', skips: o.skips ?? 0 };
       flying.push(b);
       return b;
     },
@@ -50,9 +52,9 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
   /** Shore guns: where each points (yaw, pitch above level) and its reload; the picture turns its barrel to match */
   const shore = BATTERIES.map(site => ({ ...site, yaw: site.bearing, pitch: 0, reload: 2.5 }));
 
-  function launch(x, y, z, v, owner, dmg, dx, dz) {
-    const b = balls.spawn({ x, y, z, vx: v[0], vy: v[1], vz: v[2], owner, dmg });
-    env.events.emit('ball:launch', { id: b.id, x, y, z, v, dx, dz, shore: owner === -1 });
+  function launch(x, y, z, v, owner, dmg, dx, dz, { shot, skips } = WEAPONS.cannon) {
+    const b = balls.spawn({ x, y, z, vx: v[0], vy: v[1], vz: v[2], owner, dmg, shot, skips });
+    env.events.emit('ball:launch', { id: b.id, x, y, z, v, dx, dz, shore: owner === -1, shot });
   }
 
   // The beach extends below sea level even when a trough exposes it.
@@ -173,6 +175,16 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
     },
   };
 
+  /** A shot with skips left bounces off the water, lower and slower each time; false when it is spent @param {Ball} b */
+  function skip(b) {
+    if (b.skips <= 0) return false;
+    b.skips--;
+    b.vx *= 0.75; b.vz *= 0.75;
+    b.vy = Math.max(2.5, Math.min(4.5, -b.vy * 0.45));
+    env.events.emit('ball:skip', { id: b.id, x: b.x, y: b.y, z: b.z, v: [b.vx, b.vy, b.vz], shot: b.shot });
+    return true;
+  }
+
   /** Move every ball one step: land, hulls, water, or spent @param {number} dt */
   function flyBalls(dt) {
     const t = env.now();
@@ -194,19 +206,20 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
           const rigHit = ly >= 1.3 && Math.abs(lx) < sh.beam / 2 + 0.3;
           if (!hullHit && !rigHit) continue;
           ships.damage(sh, hullHit ? b.dmg : b.dmg * 0.35, b.by);
+          if (b.shot === 'hen') ships.henhouse(sh);
           sh.rollV += (lx > 0 ? -1 : 1) * 0.08;
           end = 'hit';
           break;
         }
         if (!end) {
           const w = waveHeight(env.weather, b.x, b.z, t);
-          if (b.vy < 0 && b.y < w) { b.y = w; end = 'splash'; }
+          if (b.vy < 0 && b.y < w) { b.y = w; if (!skip(b)) end = 'splash'; }
           else if ((b.life -= dt) <= 0) end = 'spent';
         }
       }
       if (!end) continue;
       flying.splice(i, 1);
-      env.events.emit('ball:end', { id: b.id, x: b.x, y: b.y, z: b.z, kind: end });
+      env.events.emit('ball:end', { id: b.id, x: b.x, y: b.y, z: b.z, kind: end, shot: b.shot });
     }
   }
 
@@ -223,8 +236,9 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
       if (!sh.alive) continue;
       const fx0 = Math.sin(sh.h), fz0 = Math.cos(sh.h), rx = Math.cos(sh.h), rz = -Math.sin(sh.h), g = q.gun;
       const x = sh.x + rx * g.x + fx0 * g.z, z = sh.z + rz * g.x + fz0 * g.z, y = sh.heave + g.y + Math.sin(sh.roll) * g.x;
-      const dmg = sh.team === 'player' ? 6 + env.random.next() * 4 : 3.5 + env.random.next() * 3;
-      launch(x, y, z, q.v, sh.uid, dmg, rx * g.side, rz * g.side);
+      const weapon = WEAPONS[sh.weapon];
+      const dmg = (sh.team === 'player' ? 6 + env.random.next() * 4 : 3.5 + env.random.next() * 3) * weapon.damage;
+      launch(x, y, z, q.v, sh.uid, dmg, rx * g.side, rz * g.side, weapon);
     }
   }
 
@@ -235,18 +249,23 @@ export function createCannons(env, { ships, shoreGuns = true, pvp = false }) {
   }
 
   /**
-   * A mirror of the server's balls, for a browser on the shared sea: launched / ended follow the server's ball:launch / ball:end, and follow(dt)
+   * A mirror of the server's balls, for a browser on the shared sea: launched / skipped / ended follow the server's ball:launch / ball:skip / ball:end, and follow(dt)
    * flies them under gravity for the picture. The server alone decides where a ball ends and what it hits.
    */
   const mirror = {
-    /** @param {{ id: number, x: number, y: number, z: number, v: number[], shore?: boolean }} e */
+    /** @param {{ id: number, x: number, y: number, z: number, v: number[], shore?: boolean, shot?: string }} e */
     launched(e) {
       if (balls.get(e.id)) return;
-      flying.push({ id: e.id, x: e.x, y: e.y, z: e.z, vx: e.v[0], vy: e.v[1], vz: e.v[2], owner: -2, team: 'mirror', by: '', life: BALL_LIFE + 2, dmg: 0 });
+      flying.push({ id: e.id, x: e.x, y: e.y, z: e.z, vx: e.v[0], vy: e.v[1], vz: e.v[2], owner: -2, team: 'mirror', by: '', life: BALL_LIFE + 2, dmg: 0, shot: e.shot ?? 'ball', skips: 0 });
       if (!e.shore) return;
       // the battery that fired turns its barrel to the shot and recoils
       const v = e.v, b = shore.reduce((a, s) => Math.hypot(s.x - e.x, s.z - e.z) < Math.hypot(a.x - e.x, a.z - e.z) ? s : a);
       Object.assign(b, { yaw: Math.atan2(v[0], v[2]), pitch: Math.atan2(v[1], Math.hypot(v[0], v[2])), reload: SHORE.RELOAD });
+    },
+    /** @param {{ id: number, x: number, y: number, z: number, v: number[] }} e */
+    skipped(e) {
+      const b = balls.get(e.id);
+      if (b) Object.assign(b, { x: e.x, y: e.y, z: e.z, vx: e.v[0], vy: e.v[1], vz: e.v[2] });
     },
     /** @param {{ id: number, x: number, y: number, z: number }} e */
     ended(e) {

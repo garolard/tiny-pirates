@@ -1,6 +1,7 @@
 // @ts-check
 // The battle: who sails at the start, how the enemy fleet is kept up, and where a sunk captain comes back. There is no victory and no defeat:
-// the sea never runs out of enemies, and a sunk captain wakes moored in a random safe port with half a hull, an empty hold and no gold.
+// the sea never runs out of enemies, and a sunk captain wakes moored in a random safe port with half a hull, an empty hold, no gold
+// and iron cannons (what a port's armory fitted went down with the ship).
 // A new sea puts `fleet` enemies on patrol loops far from every captain; a sunk enemy is replaced a while later.
 import { PORTS, safeWaters } from './ports.js';
 import { KINDS, SINK_SECONDS, SHIELD } from './ships.js';
@@ -31,9 +32,9 @@ export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SI
    * A captain's sloop, anchored inside a port's buoys with its bow to open water. Its id is the captain's id. PvP: nobody should wake in
    * sight of a rival, so the port is a random one with no other captain within NEARBY; failing that, the one with the fewest, and of those the
    * one whose nearest captain is farthest. A port with no free berth is passed over while another has one.
-   * @param {string} captain @param {string} name @param {number} [hp]
+   * @param {string} captain @param {string} name @param {number} [hp] @param {string} [weapon]
    */
-  function moor(captain, name, hp = KINDS.sloop.hp) {
+  function moor(captain, name, hp = KINDS.sloop.hp, weapon = 'cannon') {
     const others = ships.list.filter(s => s.captain && s.captain !== captain && s.alive);
     const rated = PORTS.map(p => {
       const d = others.map(s => Math.hypot(s.x - p.anchor.x, s.z - p.anchor.z));
@@ -44,7 +45,7 @@ export function createBattle(env, { ships, cannons, bots, fleet = () => FLEET_SI
     // the best tier with a free berth, else any berth of the best tier (hulls then push apart)
     const tiers = [...new Set(rated.map(r => r.key))].map(key => rated.filter(r => r.key === key).map(r => r.p));
     const b = env.random.pick(tiers.map(ports => room(berths(ports))).find(list => list.length) ?? berths(tiers[0]));
-    return ships.spawn({ id: captain, captain, kind: 'sloop', team: 'player', name, x: b.x, z: b.z, h: b.h, sail: 0, anchored: true, hp, shield: pvp ? SHIELD : 0 });
+    return ships.spawn({ id: captain, captain, kind: 'sloop', team: 'player', name, x: b.x, z: b.z, h: b.h, sail: 0, anchored: true, hp, weapon, shield: pvp ? SHIELD : 0 });
   }
 
   /** Berths of these ports: each anchorage and a ring BERTH_ROOM around it (inside MOOR), pushed off the land @param {typeof PORTS} ports */

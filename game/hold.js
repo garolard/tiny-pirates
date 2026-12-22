@@ -3,6 +3,7 @@
 // weigh nothing. I opens the ship window (the engine's UI part 'inventory', drawn here): the sloop's state on the left, the hold on the right,
 // with Repair (use a plank) and Throw overboard (op hold.jettison) per cargo row. The ops (ship.repair, hold.jettison) live in sim/hold.js.
 import { KINDS, HULLS } from '../sim/hulls.js';
+import { WEAPONS } from '../sim/weapons.js';
 
 const icon = paths => `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
 export const ICONS = {
@@ -11,6 +12,10 @@ export const ICONS = {
   rum: icon('<path fill="#8a4a26" d="M4 1h8v1h1v12h-1v1H4v-1H3V2h1z"/><path fill="#c98b4c" d="M5 2h2v12H5z"/><path fill="#3a2a2e" d="M3 4h10v1H3zm0 7h10v1H3z"/>'),
   spices: icon('<path fill="#c98b4c" d="M2 3h12v11H2z"/><path fill="#8f5530" d="M2 3h12v1H2zm0 10h12v1H2zM2 3h1v11H2zm11 0h1v11h-1z"/><path fill="#e24735" d="M6 6h4v4H6z"/><path fill="#ffbe58" d="M7 7h2v2H7z"/>'),
   silk: icon('<path fill="#2f7fae" d="M2 4h10v8H2z"/><path fill="#a6e3ff" d="M2 4h10v2H2z"/><path fill="#ffe5ae" d="M12 5h2v6h-2z"/><path fill="#e24735" d="M6 4h1v8H6z"/>'),
+};
+/** Guns, by weapon (sim/weapons.js) */
+export const GUNS = {
+  cluckerbuss: icon('<path fill="#8a5a1c" d="M0 8h9v4H0z"/><path fill="#d98f2b" d="M0 8h9v2H0z"/><path fill="#ffd75e" d="M8 6h2v8H8z"/><path fill="#fffaf0" d="M11 6h4v4h-4zM13 3h2v3h-2z"/><path fill="#e8283a" d="M13 2h2v1h-2z"/><path fill="#ffb02e" d="M15 4h1v1h-1zm-3 6h1v2h-1z"/>'),
 };
 export const BLANK = icon('<path fill="#a6c8d6" d="M3 3h10v10H3z"/>');
 
@@ -51,6 +56,7 @@ export function createHold(engine, { ships }) {
           <section>
             <h2>Ship</h2>
             <div class="pz-row"><span>Class</span><strong>${sh.kind[0].toUpperCase() + sh.kind.slice(1)} · ${HULLS[sh.kind].guns} guns a side</strong></div>
+            <div class="pz-row"><span>Weapon</span><strong>${WEAPONS[sh.weapon].name}</strong></div>
             <div class="pz-row"><span>Hull</span><strong>${Math.ceil(sh.hp)} / ${sh.maxHp} · ${condition}</strong></div>
             <div class="pz-bar">${segs(15, Math.ceil(frac * 15))}</div>
             <div class="pz-row"><span>Top speed</span><strong>${(K.maxSpeed * healthy * 1.94).toFixed(1)} kn${healthy < 0.995 ? ` <em class="bad">−${Math.round((1 - healthy) * 100)}% hull</em>` : ''}</strong></div>

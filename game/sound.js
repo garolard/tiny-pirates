@@ -14,6 +14,7 @@ export const sound = {
     splash: { distance, jitter: { pitch: 0.25 }, voices: 7 },
     impact: { distance, jitter: { pitch: 0.2 }, cooldown: 0.045, voices: 6 },
     sinking: { distance, voices: 3 },
+    cluck: { distance, jitter: { pitch: 0.3, volume: 0.2 }, cooldown: 0.06, voices: 5 },
     timber: { jitter: { pitch: 0.3, volume: 0.25 } },
   },
   ambience: [
@@ -94,6 +95,14 @@ export const sounds = {
     for (const delay of [0.04, 0.09, 0.17]) a.playNoise({ out, delay, freq: 3400 * pitch, vol: 0.14, dur: 0.08 });
     return 0.3;
   },
+  cluck(a, { pitch }, out) {
+    // buk-buk-bGAWK: two short clucks, then a squawk that jumps up and falls off
+    for (const delay of [0, 0.1]) a.playTone({ out, delay, freq: 520 * pitch, to: 390 * pitch, type: 'square', vol: 0.05, dur: 0.06 });
+    a.playTone({ out, delay: 0.21, freq: 560 * pitch, to: 1150 * pitch, type: 'sawtooth', vol: 0.07, dur: 0.09 });
+    a.playTone({ out, delay: 0.29, freq: 1150 * pitch, to: 640 * pitch, type: 'sawtooth', vol: 0.08, dur: 0.24 });
+    a.playNoise({ out, delay: 0.22, freq: 1900 * pitch, vol: 0.1, dur: 0.2 });
+    return 0.6;
+  },
   sinking(a, p, out) {
     a.playTone({ out, freq: 125, to: 32, type: 'triangle', vol: 0.24, dur: 2.4 });
     for (const delay of [0.2, 0.55, 1, 1.55]) {
@@ -120,6 +129,11 @@ export function createSound(engine, ships) {
   });
   engine.events.on('ship:sunk', ({ id }) => { if (id === ships.local) ending = engine.audio.playSfx('result', { bus: 'music' }); });
   engine.events.on('loot:take', ({ got }) => engine.audio.playSfx('coins', { params: { gold: !!got.gold } }));
+  engine.events.on('ship:fitted', ({ id }) => {
+    if (id !== ships.local) return;
+    engine.audio.playSfx('coins', { params: { gold: true } });
+    engine.audio.playSfx('cluck', { bus: 'ui' });
+  });
   engine.events.on('storm:thunder', params => engine.audio.playSfx('thunder', { bus: 'ambience', params }));
   engine.events.on('ship:anchor', ({ id, anchored }) => {
     if (id === ships.player?.id) engine.audio.playSfx('chain', { params: { down: anchored } });
